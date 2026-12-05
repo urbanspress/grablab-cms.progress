@@ -1,5 +1,9 @@
 # GrabLab CMS
 
+![Built with GRAB v1.1.0](docs/badges/built-with-grab.svg)
+![Powered by Grex JS v1.0.0](docs/badges/powered-by-grex-js.svg)
+![Release v1.5.0](docs/badges/release-v1.5.0.svg)
+
 **GrabLab CMS** is a fast, zero-plugin, security-first Content Management System built directly on **GRAB `v1.1.0`** (`use crypto`, `use env`, `use data`, `use cache`, `server.asset`, `--allow-scripts`) and **Grisp**, with native support for **Grex JS `v1.0.0`** and the upcoming **Grex Visual Theme (`grex-builder`)**.
 
 ## Why GrabLab CMS?
