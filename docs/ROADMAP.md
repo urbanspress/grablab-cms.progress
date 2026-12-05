@@ -94,7 +94,7 @@ Scope:
 - **SEO Redirect Manager (`/admin/redirects`):**
   - Capability-gated admin UI and `/api/admin/redirects` CRUD endpoints (`X-CSRF-Token` + RBAC) to inspect all automatic `301 Moved Permanently` redirects generated from `slug_history` on slug renames.
   - Create, edit, toggle, and delete custom manual `301` / `302` redirects with strict cycle/loop prevention, reserved path protection (`/admin`, `/api`, `/static`, `/_health`, `/_ready`), and instant `use cache` invalidation.
-- **Built-In Per-Entry & Per-Image Groxy AI SEO Assist Toggle (`groxy_assist_enabled`):**
+- **Built-In Per-Entry & Per-Image Grex AI SEO Assist Toggle (`groxy_assist_enabled`):**
   - Native toggle baked into every content type editor (Posts, Products, Pages, Custom Types) and every Media Library image item.
   - When toggled ON, clicking **Publish** opens a **Pre-Publish SEO & Performance Grade Review Screen** before making the entry live, displaying `A+`–`F` / `0–100` scores across **On-Page SEO**, **Content & WCAG Accessibility**, **Performance & Clean DOM**, and **Off-Page / Internal Linking Readiness**, with two explicit actions:
     - **"Make This Live"**: Publishes the entry immediately as-is.

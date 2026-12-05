@@ -23,7 +23,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 DEFAULT_GRAB = (
     r"C:\Program Files\GRAB\grab.exe"
     if os.path.exists(r"C:\Program Files\GRAB\grab.exe")
-    else r"C:\Development\GRAB\dist\grab-windows-amd64.exe"
+    else r"C:\Development\grab.progress\dist\grab-windows-amd64.exe"
 )
 GRAB_BIN = os.environ.get("GRAB_BIN", DEFAULT_GRAB)
 

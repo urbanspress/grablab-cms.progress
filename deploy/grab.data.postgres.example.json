@@ -1,0 +1,13 @@
+{
+  "connections": {
+    "main": {
+      "driver": "postgres",
+      "host": "db.example.com",
+      "port": 5432,
+      "database": "grablab",
+      "user": "grablab_app",
+      "password_env": "GRABLAB_APP_PASSWORD",
+      "tls": "verify"
+    }
+  }
+}

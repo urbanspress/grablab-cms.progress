@@ -530,7 +530,7 @@ async function mountChaptersSection(root, api) {
 
   const auditProseIn = Input({ id: "audit-prose", props: { name: "prose", type: "text", label: "Prose to Audit (Hemingway Readability)" } });
   const auditBtn = node("button", { type: "button", class: "cms-btn-secondary" }, "Run Readability Audit");
-  const auditOut = node("p", { class: "cms-muted" }, "Connect Groxy AI in Settings to run live Hemingway readability audits.");
+  const auditOut = node("p", { class: "cms-muted" }, "Connect Grex AI in Settings to run live Hemingway readability audits.");
   auditBtn.addEventListener("click", async () => {
     errSig.set("");
     okSig.set("");
@@ -548,7 +548,7 @@ async function mountChaptersSection(root, api) {
   formCard.appendChild(form.element);
 
   const auditCard = node("section", { class: "cms-card" });
-  auditCard.appendChild(node("h2", {}, "Hemingway Readability Auditor (Groxy AI v1.7.0)"));
+  auditCard.appendChild(node("h2", {}, "Hemingway Readability Auditor (Grex AI v1.7.0)"));
   auditCard.appendChild(auditProseIn.element);
   auditCard.appendChild(auditBtn);
   auditCard.appendChild(auditOut);
@@ -609,7 +609,7 @@ async function mountRadarSection(root, api) {
   const resultsCard = node("section", { class: "cms-card", "aria-live": "polite" });
   resultsCard.appendChild(node("h2", {}, "Bestseller Radar Brief & Unit Economics"));
   const resultsMount = node("section", { class: "cms-stack" });
-  resultsMount.appendChild(node("p", { class: "cms-muted" }, "Run Bestseller Radar against your GRAB-E402 allowlisted Groxy AI v1.8.0 origin."));
+  resultsMount.appendChild(node("p", { class: "cms-muted" }, "Run Bestseller Radar against your GRAB-E402 allowlisted Grex AI v1.8.0 origin."));
   resultsCard.appendChild(resultsMount);
 
   const queryBtn = node("button", { type: "submit" }, "Query Bestseller Radar");
@@ -652,7 +652,7 @@ async function mountRadarSection(root, api) {
   });
 
   const queryCard = node("section", { class: "cms-card" });
-  queryCard.appendChild(node("h2", {}, "Embedded Bestseller Radar (Groxy AI v1.8.0)"));
+  queryCard.appendChild(node("h2", {}, "Embedded Bestseller Radar (Grex AI v1.8.0)"));
   queryCard.appendChild(form.element);
 
   root.appendChild(queryCard);

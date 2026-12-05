@@ -7,7 +7,7 @@
 #   3. ./public/grex   -> /app/public/grex      (/static/grex/ Grex runtime & visual builder assets)
 #
 # SECURITY: Never commit real passwords, signing keys, OAuth secrets, or
-# production IP addresses to Git. Supply secrets via runtime environment or .env.
+# production IP addresses to Git. Load credentials from the private per-site file.
 
 services:
   grablab-cms:
@@ -37,16 +37,16 @@ services:
       - ../public/grex:/app/public/grex:rw
       # Optional: mount a custom Active Theme or production DB manifests read-only:
       # - ../themes:/app/themes:ro
-      # - ./grab.data.prod.json:/app/grab.data.json:ro
+      # - ./grab.data.postgres.example.json:/app/grab.data.json:ro
+      # - ./grab.platform.redis.example.json:/app/grab.platform.json:ro
+
+    env_file:
+      - "${GRABLAB_SECRET_FILE:-${HOME:-${USERPROFILE}}/.config/grablab/${GRAB_PROJECT_NAME:-grablab}.env}"
 
     environment:
-      GRABLAB_MASTER_KEY: ${GRABLAB_MASTER_KEY:?Set GRABLAB_MASTER_KEY in .env or secret manager}
-      GRABLAB_UPLOAD_DIR: /app/uploads
+      GRAB_PROJECT_NAME: ${GRAB_PROJECT_NAME:-grablab}
+      GRABLAB_UPLOAD_DIR: ${GRABLAB_UPLOAD_DIR:-/app/uploads}
       GRABLAB_MAX_UPLOAD_BYTES: ${GRABLAB_MAX_UPLOAD_BYTES:-10485760}
-      # Optional unattended /setup admin bootstrap (only read when users table is empty):
-      GRABLAB_ADMIN_EMAIL: ${GRABLAB_ADMIN_EMAIL:-}
-      GRABLAB_ADMIN_PASSWORD: ${GRABLAB_ADMIN_PASSWORD:-}
-      GRABLAB_ADMIN_NAME: ${GRABLAB_ADMIN_NAME:-}
 
     command:
       - grab
@@ -64,7 +64,7 @@ services:
       - --allow-read
       - /app
       - --allow-write
-      - /app/uploads
+      - ${GRABLAB_UPLOAD_DIR:-/app/uploads}
       - --allow-env
       - GRABLAB_MASTER_KEY,GRABLAB_UPLOAD_DIR,GRABLAB_MAX_UPLOAD_BYTES,GRABLAB_ADMIN_EMAIL,GRABLAB_ADMIN_PASSWORD,GRABLAB_ADMIN_NAME
       - --db-config

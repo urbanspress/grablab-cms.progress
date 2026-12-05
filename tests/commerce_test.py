@@ -23,7 +23,7 @@ def resolve_grab_bin() -> str:
     if env_bin and os.path.exists(env_bin):
         return env_bin
     for cand in (
-        r"C:\Development\GRAB\dist\grab-windows-amd64.exe",
+        r"C:\Development\grab.progress\dist\grab-windows-amd64.exe",
         shutil.which("grab") or "",
     ):
         if cand and os.path.exists(cand):

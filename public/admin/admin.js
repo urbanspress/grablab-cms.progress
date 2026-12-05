@@ -1008,7 +1008,7 @@ function mountSettings(root, api) {
   usersTabContent.appendChild(usersUl);
   usersTabContent.appendChild(userModal.element);
 
-  // Tab 4: Author Mode & Groxy AI Bridge
+  // Tab 4: Author Mode & Grex AI Bridge
   const authorEnSel = Select({
     id: "set-author-enabled",
     props: {
@@ -1025,7 +1025,7 @@ function mountSettings(root, api) {
     id: "set-groxy-origin",
     props: {
       name: "groxy_ai_origin",
-      label: "Groxy AI Origin (GRAB-E402: https://... or http://127.0.0.1:<port>)",
+      label: "Grex AI Origin (GRAB-E402: https://... or http://127.0.0.1:<port>)",
       placeholder: "http://127.0.0.1:8090",
     },
   });

@@ -2,7 +2,7 @@
 
 This directory contains the hardened production deployment template for **GrabLab CMS `v1.0.0`**, built on **GRAB (`>= v1.0.1`, verified on `1.1.0`)**, **Grisp**, and **Grex JS `v1.0.0`**.
 
-> **Zero-Secrets Git Policy:** Never commit real server IP addresses, private domains, database passwords, OAuth secrets, or `GRABLAB_MASTER_KEY` values to Git. Supply all secrets via an untracked `.env` file or your container secret manager.
+> Keep credentials in a private per-site file at `~/.config/grablab/<site>.env`. Keep that file outside the checkout and restrict access to the account that launches GrabLab.
 
 ---
 
@@ -16,34 +16,44 @@ This directory contains the hardened production deployment template for **GrabLa
 | `../uploads` *(or `../storage/uploads`)* | `/app/uploads` | Sanitized binary media uploads (`.png`, `.jpg`, `.webp`, `.gif`, `.pdf`) | `--allow-write /app/uploads` & `GRABLAB_UPLOAD_DIR=/app/uploads` |
 | `../public/grex` | `/app/public/grex` | Served at `/static/grex/` — writable mount for Grex runtime bundles & Grex Theme Builder (`grex-builder`) `tokens.css` updates | `--allow-read /app` & `--static /app/public` (`server.asset`) |
 
-If you prefer housing binary media inside `./storage/uploads`, adjust both the volume mount (`../storage/uploads:/app/storage/uploads:rw`), `GRABLAB_UPLOAD_DIR=/app/storage/uploads`, and `--allow-write /app/storage/uploads`.
+To store media in `./storage/uploads`, change the volume mount to `../storage/uploads:/app/storage/uploads:rw` and set `GRABLAB_UPLOAD_DIR=/app/storage/uploads` in the site `.env`. Compose uses that directory for the GRAB write permission.
 
 ---
 
-## 2. Environment Setup (Copy, Never Commit `.env`)
+## 2. Site settings and credentials
 
-Create an untracked `.env` file alongside `deploy/docker-compose.yml`:
+From the GrabLab checkout, copy [`.env.example`](../.env.example) to `.env` and set `GRAB_PROJECT_NAME` to your site's slug. Keep upload settings, the trusted proxy, and optional Compose settings such as `GRABLAB_PORT` and `GRABLAB_WORKERS` in that file.
 
-```env
-GRABLAB_IMAGE=grablab-cms:v1.0.0
-GRABLAB_PORT=8080
-GRABLAB_MASTER_KEY=replace-with-32-plus-random-bytes-at-runtime
-GRABLAB_MAX_UPLOAD_BYTES=10485760
-GRABLAB_TRUSTED_PROXY=127.0.0.1
-GRABLAB_WORKERS=1
-GRABLAB_WORKER_BASE_PORT=18080
+```sh
+cp -n .env.example .env
+site=grablab # Match GRAB_PROJECT_NAME in your .env.
+install -d -m 700 "$HOME/.config/grablab"
+(
+  umask 077
+  set -C
+  master_key=$(openssl rand -hex 32) &&
+    printf 'GRABLAB_MASTER_KEY=%s\n' "$master_key" > "$HOME/.config/grablab/$site.env"
+)
+```
 
-# Optional: unattended first-run admin bootstrap (used only if users table is empty)
-# GRABLAB_ADMIN_EMAIL=admin@example.com
-# GRABLAB_ADMIN_PASSWORD=replace-with-strong-password
-# GRABLAB_ADMIN_NAME=Site Administrator
+The last command creates a private file for a new installation and refuses to overwrite an existing one. For an existing installation, move the credentials already in use to the private file and remove their old entries from the site `.env`. Remove any unused `POSTGRES_PASSWORD` and `REDIS_PASSWORD` entries. Preserve the current master key so GrabLab can still decrypt stored OAuth credentials.
+
+The default SQLite database and memory cache need no passwords. To use PostgreSQL or Redis, adapt the [PostgreSQL manifest](grab.data.postgres.example.json) or [Redis manifest](grab.platform.redis.example.json) for your service, then mount it read-only as `/app/grab.data.json` or `/app/grab.platform.json`, respectively. The `password_env` fields name the variables GRAB reads from the process environment. Compose loads both from the same private file that holds `GRABLAB_MASTER_KEY`.
+
+- With the sample manifests, add `GRABLAB_APP_PASSWORD` for PostgreSQL and `GRABLAB_REDIS_PASSWORD` for Redis. To use site-specific names such as `ALLENMILES_APP_PASSWORD` and `ALLENMILES_REDIS_PASSWORD`, set each `password_env` field to the matching name in the private file.
+- Create the primary administrator at `/setup` on first launch. If your image supports an unattended bootstrap, put `GRABLAB_ADMIN_EMAIL`, `GRABLAB_ADMIN_PASSWORD`, and `GRABLAB_ADMIN_NAME` in the private file as well.
+
+After migrating the database, start Compose from the checkout root. It uses the project name to locate the private file. Set `GRABLAB_SECRET_FILE` in the site `.env` if you need to specify its absolute path.
+
+```sh
+docker compose --env-file .env -f deploy/docker-compose.yml up -d
 ```
 
 ---
 
 ## 3. First-Time Database Migration & Seed
 
-Run cumulative migrations (`001` → `002` → `003`) and idempotent starter seeding once before accepting traffic:
+Run cumulative migrations (`001` → `002` → `003`) and idempotent starter seeding once before accepting traffic. For Compose, prefix each `grab` command below with `docker compose --env-file .env -f deploy/docker-compose.yml run --rm grablab-cms` from the checkout root. The migration and server then use the same private file.
 
 ```sh
 # 1. Apply migrations (SQLite default shown; swap grab.data.json for PostgreSQL/MariaDB)
@@ -63,22 +73,28 @@ grab run --db-config /app/grab.data.json --allow-db main:read-write /app/migrati
 
 ## 4. Direct CLI (`--read-only` Container / Grisp Bare-Metal)
 
-Equivalent direct `docker run` pattern matching `docker-compose.yml`:
+For a manual Linux launch, import the site settings and trusted private file before starting GRAB. Use shell-compatible assignments in both files, with single quotes around values containing spaces, dollar signs, or hash signs. The direct Docker example below passes credentials by variable name. When using the PostgreSQL or Redis manifest, pass its `password_env` variable by name as well. With bare-metal GRAB, use local paths in your site settings and run `grab serve` in the same shell so it inherits the exported variables.
 
 ```sh
+set -a
+. ./.env
+. "${GRABLAB_SECRET_FILE:-$HOME/.config/grablab/$GRAB_PROJECT_NAME.env}"
+set +a
+
 docker run --rm -d \
   --name grablab-cms \
   --read-only \
   --cap-drop=ALL \
   --security-opt=no-new-privileges:true \
   --tmpfs /tmp:rw,noexec,nosuid,size=64m \
-  -p 127.0.0.1:8080:8080 \
+  -p "127.0.0.1:${GRABLAB_PORT:-8080}:8080" \
   -v "$(pwd)/storage:/app/storage:rw" \
-  -v "$(pwd)/uploads:/app/uploads:rw" \
+  -v "$(pwd)/uploads:$GRABLAB_UPLOAD_DIR:rw" \
   -v "$(pwd)/public/grex:/app/public/grex:rw" \
-  -e GRABLAB_MASTER_KEY="$GRABLAB_MASTER_KEY" \
-  -e GRABLAB_UPLOAD_DIR="/app/uploads" \
-  -e GRABLAB_MAX_UPLOAD_BYTES="10485760" \
+  --env GRAB_PROJECT_NAME \
+  --env GRABLAB_MASTER_KEY \
+  --env GRABLAB_UPLOAD_DIR \
+  --env GRABLAB_MAX_UPLOAD_BYTES \
   grablab-cms:v1.0.0 \
   grab serve \
     --addr 0.0.0.0:8080 \
@@ -86,9 +102,9 @@ docker run --rm -d \
     --allow-scripts \
     --diagnostics production \
     --log-format json \
-    --trusted-proxy 127.0.0.1 \
+    --trusted-proxy "$GRABLAB_TRUSTED_PROXY" \
     --allow-read /app \
-    --allow-write /app/uploads \
+    --allow-write "$GRABLAB_UPLOAD_DIR" \
     --allow-env GRABLAB_MASTER_KEY,GRABLAB_UPLOAD_DIR,GRABLAB_MAX_UPLOAD_BYTES \
     --db-config /app/grab.data.json \
     --allow-db main:read-write \
@@ -112,7 +128,7 @@ docker run --rm -d \
      ```sh
      grab migrate --platform-config deploy/grab.platform.commerce.json --db-config grab.data.json --events-store commerce --allow-db main:migrate --allow-events commerce:work
      ```
-  3. Set `GRABLAB_PAYMENT_WEBHOOK_SECRET` (>= 16 chars) in environment variables (and optionally add `"GRABLAB_PAYMENT_WEBHOOK_SECRET_NEXT"` to `deploy/grab.platform.commerce.json` `webhooks.payment.keys` during key rotation).
+  3. Set `GRABLAB_PAYMENT_WEBHOOK_SECRET` (at least 16 characters) in the private site file. During rotation, put the new value in `GRABLAB_PAYMENT_WEBHOOK_SECRET_NEXT` in the same file and add that variable name to `webhooks.payment.keys` in `deploy/grab.platform.commerce.json`.
   4. Boot with `--platform-config deploy/grab.platform.commerce.json --allow-env ...,GRABLAB_PAYMENT_WEBHOOK_SECRET --allow-events commerce:accept --allow-events commerce:work`.
   5. **Important Multi-Worker Note:** GRAB's SQLite event store is single-process. Production stores running `--workers > 1` while accepting webhooks MUST configure PostgreSQL or MariaDB in `grab.data.json`.
   6. **Optional External Sweep Cron:** Traffic-driven commerce sweeps run automatically (`<= 1` run per 5 min across all workers); high-volume sites may also trigger `grab run --db-config grab.data.json --allow-db main:read-write scripts/commerce_sweep.grab`.

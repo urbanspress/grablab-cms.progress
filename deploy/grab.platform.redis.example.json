@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "caches": {
+    "cms": {
+      "driver": "redis",
+      "namespace": "grablab",
+      "host": "redis.example.com",
+      "port": 6379,
+      "password_env": "GRABLAB_REDIS_PASSWORD",
+      "tls": "verify",
+      "max_keys": 10000,
+      "max_bytes": 16777216
+    }
+  }
+}

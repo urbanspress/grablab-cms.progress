@@ -7,3 +7,4 @@ themes/_test-*
 tmp/
 .env
 .env.*
+!.env.example

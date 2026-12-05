@@ -12625,7 +12625,7 @@ route "POST" "/api/admin/author/radar/query" using req
     if action_kind is "genres"
       set gresp to http.get using (orig_chk.origin joined with "/api/groxy/author/genres"), record {timeout_ms: 5000}
       if not gresp.ok
-        give back author_error using 502, "groxy_bridge_error", ("Groxy AI genres request failed with status " joined with (text.from using gresp.status)), "", "bridge_error"
+        give back author_error using 502, "groxy_bridge_error", ("Grex AI genres request failed with status " joined with (text.from using gresp.status)), "", "bridge_error"
       end
       give back server.json using 200, (json.parse using gresp.body)
     end
@@ -12649,7 +12649,7 @@ route "POST" "/api/admin/author/radar/query" using req
     end
     set rresp to http.post using (orig_chk.origin joined with "/api/groxy/research/bestseller-radar"), req_body, record {headers: hdrs, timeout_ms: 8000}
     if not rresp.ok
-      give back author_error using 502, "groxy_bridge_error", ("Groxy AI radar request failed (" joined with (text.from using rresp.status) joined with ")"), "", "bridge_error"
+      give back author_error using 502, "groxy_bridge_error", ("Grex AI radar request failed (" joined with (text.from using rresp.status) joined with ")"), "", "bridge_error"
     end
     give back server.json using 200, (json.parse using rresp.body)
   catch err
@@ -12849,7 +12849,7 @@ route "POST" "/api/admin/author/readability-audit" using req
     end
     set aresp to http.post using (orig_chk.origin joined with "/api/groxy/author/readability-audit"), (json.stringify using req_map), record {headers: hdrs, timeout_ms: 8000}
     if not aresp.ok
-      give back author_error using 502, "groxy_bridge_error", ("Groxy AI readability audit failed (" joined with (text.from using aresp.status) joined with ")"), "", "bridge_error"
+      give back author_error using 502, "groxy_bridge_error", ("Grex AI readability audit failed (" joined with (text.from using aresp.status) joined with ")"), "", "bridge_error"
     end
     set audit_doc to json.parse using aresp.body
     if payload has "chapter_id" and (payload at "chapter_id") is not nothing
