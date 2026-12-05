@@ -146,3 +146,25 @@ Scope:
 - **Universal profile.** All four authenticated roles share six vertical tabs on `/admin/profile`: My Profile, Security, Notifications, Billing & Subscriptions, Data Export, and Delete Account. Each selected panel uses the responsive card grid. The two-tier admin header stays sticky. The cards expand in place without an internal scrollbar.
 - The dark `.cms-fleetyu-header` uses the gold-to-plum gradient. Urbanist and the six selectable portraits ship locally. Profile cards share `.cms-profile-grid` and expand smoothly with keyboard or pointer input.
 - The owner approved Light and Dark mode and the six-tab design. Stage 4 Pre-Release Cross-Layer Security & Contract Sign-Off (`PASS`). All static, DOM and Python gates passed.
+
+---
+
+## `v1.6.0` — Next-Gen Milestone 2: PostgreSQL 18 `pgx` Visual Query Loops, Conditional Visibility & Global Synced Components
+
+**Status:** Draft / In Review ([`NEXTGEN-ECOSYSTEM-SPEC-001.md`](../../grab.progress/specifications/NEXTGEN-ECOSYSTEM-SPEC-001.md), `ADR-029b`; Backwards-Compatible `MINOR`)
+
+Scope:
+- **PostgreSQL 18 `pgx` Visual Query Loop Compiler (`POST /api/query/preview`):** Compiles declarative `query_descriptor` filters, sorts, and `WHERE EXISTS` taxonomy queries into strictly parameterized `$1..$N` SQL against allowlisted tables (`TEXT` columns, `int64` / `ADR-025c` exact numerics, bounded `limit <= 100`, zero client-supplied SQL).
+- **Typed Dynamic Data Tags & Server-Side Conditional Visibility:** Context-aware escaped bindings and exact `int64` formatters paired with server-evaluated `visibility_rules` so hidden DOM fragments are never emitted to the client.
+- **Global Synced `.grab` Components (`006_nextgen_components_postgres.grab` + paired `.down.sql`):** Adds `global_components` and `global_component_usages` tables, CRUD + usage + detach endpoints (`X-CSRF-Token` + RBAC), `ON DELETE RESTRICT` safety, and atomic `use cache` invalidation.
+
+---
+
+## `v1.7.0` — Next-Gen Milestone 4: Messages & Site Health Inbox, `0–100` Health Meter, `grex_site_memory` & One-Click "Preview & Fix"
+
+**Status:** Draft / In Review ([`NEXTGEN-ECOSYSTEM-SPEC-001.md`](../../grab.progress/specifications/NEXTGEN-ECOSYSTEM-SPEC-001.md), `ADR-029d`; Backwards-Compatible `MINOR`)
+
+Scope:
+- **Additive PostgreSQL 18 Health & Memory Schema (`007_nextgen_health_memory_postgres.grab` + paired `.down.sql`):** Adds `site_health_audits`, `site_health_findings`, `admin_notifications`, and `grex_site_memory` tables (`TEXT` + `BIGINT`/`int64` columns).
+- **Messages & Site Health Panel (`/admin/messages` + `#cms-notif-btn` Bell):** Streams scheduled Grex AI `0–100` Health & Readiness Scorecards into GrabLab's header notification dropdown and inbox using pure semantic HTML5 (`divCount === 0`, `innerHTMLWriteCount === 0`, zero inline `style=""`, single-source `createElementNS` SVG radial meter, Light/Dark WCAG AA).
+- **Operator Brand Memory Controls & One-Click "Preview & Fix":** Exposes inspect/pin/edit/forget controls for `grex_site_memory` and bridges fixable audit findings into Grex AI Milestone 3's Blast-Radius, Sandbox Dry-Run, and `SHA-256` + `.down.sql` Snapshot Restore workflow.

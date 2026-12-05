@@ -56,15 +56,13 @@ set stmt_update_user to data.prepare using db, "UPDATE users SET display_name = 
 set stmt_get_session_with_user to data.prepare using db, "SELECT s.id AS session_id, s.user_id, s.token_hash, s.csrf_secret, s.ip_hash, s.user_agent, s.expires_at, s.created_at AS session_created_at, s.last_seen_at, u.email, u.display_name, u.role, u.email_verified, u.is_active FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = :token_hash", record {params: record {token_hash: "text"}, columns: record {session_id: "text", user_id: "integer", token_hash: "text", csrf_secret: "text", ip_hash: "text", user_agent: "text", expires_at: "text", session_created_at: "text", last_seen_at: "text", email: "text", display_name: "text", role: "text", email_verified: "integer", is_active: "integer"}}
 set stmt_insert_session to data.prepare using db, "INSERT INTO sessions (id, user_id, token_hash, csrf_secret, ip_hash, user_agent, expires_at, created_at, last_seen_at) VALUES (:id, :user_id, :token_hash, :csrf_secret, :ip_hash, :user_agent, :expires_at, :created_at, :last_seen_at)", record {params: record {id: "text", user_id: "integer", token_hash: "text", csrf_secret: "text", ip_hash: "text", user_agent: "text", expires_at: "text", created_at: "text", last_seen_at: "text"}, columns: record {}}
 set stmt_touch_session to data.prepare using db, "UPDATE sessions SET expires_at = :expires_at, last_seen_at = :last_seen_at WHERE id = :id", record {params: record {expires_at: "text", last_seen_at: "text", id: "text"}, columns: record {}}
-set stmt_delete_sessions to data.prepare using db, "DELETE FROM sessions WHERE (:lookup = 'id' AND id = :sv) OR (:lookup = 'token' AND token_hash = :sv) OR (:lookup = 'user' AND user_id = :iv) OR (:lookup = 'expired' AND expires_at < :sv)", record {params: record {lookup: "text", sv: "text", iv: "integer"}, columns: record {}}
+set stmt_delete_sessions to data.prepare using db, "DELETE FROM sessions WHERE (:lookup = 'id' AND id = :sv) OR (:lookup = 'token' AND token_hash = :sv) OR (:lookup = 'user' AND user_id = :iv) OR (:lookup = 'expired' AND expires_at < :sv) OR (:lookup = 'others' AND user_id = :iv AND id <> :sv)", record {params: record {lookup: "text", sv: "text", iv: "integer"}, columns: record {}}
 
 set stmt_update_user_password to data.prepare using db, "UPDATE users SET password_hash = :password_hash, updated_at = :updated_at WHERE id = :id AND password_hash = :previous_hash", record {params: record {previous_hash: "text", password_hash: "text", updated_at: "text", id: "integer"}, columns: record {}}
 set stmt_list_user_sessions to data.prepare using db, "SELECT id, COALESCE(user_agent, '') AS user_agent, created_at, last_seen_at, expires_at FROM sessions WHERE user_id = :user_id AND expires_at > :now_iso ORDER BY last_seen_at DESC, id ASC", record {params: record {user_id: "integer", now_iso: "text"}, columns: record {id: "text", user_agent: "text", created_at: "text", last_seen_at: "text", expires_at: "text"}}
-set stmt_delete_other_sessions to data.prepare using db, "DELETE FROM sessions WHERE user_id = :user_id AND id <> :keep_id", record {params: record {user_id: "integer", keep_id: "text"}, columns: record {}}
-set stmt_list_user_oauth to data.prepare using db, "SELECT provider, provider_email, created_at FROM oauth_accounts WHERE user_id = :user_id ORDER BY provider ASC", record {params: record {user_id: "integer"}, columns: record {provider: "text", provider_email: "text", created_at: "text"}}
 set stmt_count_user_entries to data.prepare using db, "SELECT count(*) AS total FROM entries WHERE author_id = :user_id AND (:status = 'all' OR status = :status)", record {params: record {user_id: "integer", status: "text"}, columns: record {total: "integer"}}
 
-set stmt_get_oauth_account to data.prepare using db, "SELECT id, user_id, provider, provider_user_id, provider_email, created_at, updated_at FROM oauth_accounts WHERE provider = :provider AND provider_user_id = :provider_user_id", record {params: record {provider: "text", provider_user_id: "text"}, columns: record {id: "integer", user_id: "integer", provider: "text", provider_user_id: "text", provider_email: "text", created_at: "text", updated_at: "text"}}
+set stmt_get_oauth_account to data.prepare using db, "SELECT id, user_id, provider, provider_user_id, provider_email, created_at, updated_at FROM oauth_accounts WHERE (:provider <> '' AND provider = :provider AND provider_user_id = :provider_user_id) OR (:provider = '' AND user_id = :user_id) ORDER BY provider ASC", record {params: record {provider: "text", provider_user_id: "text", user_id: "integer"}, columns: record {id: "integer", user_id: "integer", provider: "text", provider_user_id: "text", provider_email: "text", created_at: "text", updated_at: "text"}}
 set stmt_insert_oauth_account to data.prepare using db, "INSERT INTO oauth_accounts (user_id, provider, provider_user_id, provider_email, created_at, updated_at) VALUES (:user_id, :provider, :provider_user_id, :provider_email, :created_at, :updated_at)", record {params: record {user_id: "integer", provider: "text", provider_user_id: "text", provider_email: "text", created_at: "text", updated_at: "text"}, columns: record {}}
 set stmt_update_oauth_account to data.prepare using db, "UPDATE oauth_accounts SET provider_email = :provider_email, updated_at = :updated_at WHERE id = :id", record {params: record {provider_email: "text", updated_at: "text", id: "integer"}, columns: record {}}
 
@@ -77,8 +75,7 @@ set stmt_delete_media to data.prepare using db, "DELETE FROM media WHERE id = :i
 
 set stmt_get_menu to data.prepare using db, "SELECT id, slug, name, location, created_at, updated_at FROM menus WHERE (:lookup = 'all') OR (:lookup = 'id' AND id = :iv) OR (:lookup = 'slug' AND slug = :sv) OR (:lookup = 'location' AND location = :sv) ORDER BY id ASC", record {params: record {lookup: "text", iv: "integer", sv: "text"}, columns: record {id: "integer", slug: "text", name: "text", location: record {type: "text", nullable: yes}, created_at: "text", updated_at: "text"}}
 set stmt_insert_menu to data.prepare using db, "INSERT INTO menus (slug, name, location, created_at, updated_at) VALUES (:slug, :name, :location, :created_at, :updated_at)", record {params: record {slug: "text", name: "text", location: record {type: "text", nullable: yes}, created_at: "text", updated_at: "text"}, columns: record {}}
-set stmt_clear_menu_location to data.prepare using db, "UPDATE menus SET location = NULL, updated_at = :updated_at WHERE location = :location", record {params: record {updated_at: "text", location: "text"}, columns: record {}}
-set stmt_update_menu to data.prepare using db, "UPDATE menus SET name = :name, location = :location, updated_at = :updated_at WHERE id = :id", record {params: record {name: "text", location: record {type: "text", nullable: yes}, updated_at: "text", id: "integer"}, columns: record {}}
+set stmt_update_menu to data.prepare using db, "UPDATE menus SET name = CASE WHEN :id > 0 THEN :name ELSE name END, location = CASE WHEN :id > 0 THEN :location ELSE NULL END, updated_at = :updated_at WHERE (:id > 0 AND id = :id) OR (:id = 0 AND location = :location)", record {params: record {name: "text", location: record {type: "text", nullable: yes}, updated_at: "text", id: "integer"}, columns: record {}}
 set stmt_delete_menu to data.prepare using db, "DELETE FROM menus WHERE id = :id", record {params: record {id: "integer"}, columns: record {}}
 
 set stmt_list_menu_items_by_menu to data.prepare using db, "SELECT mi.id, mi.menu_id, mi.parent_id, mi.label, mi.link_type, mi.entry_id, mi.external_url, mi.target_blank, mi.css_class, mi.sort_order, mi.created_at, mi.updated_at, e.full_path AS entry_full_path, e.status AS entry_status, e.title AS entry_title FROM menu_items mi LEFT JOIN entries e ON e.id = mi.entry_id WHERE (:menu_id > 0 AND mi.menu_id = :menu_id) OR (:menu_id < 0 AND mi.id = (0 - :menu_id)) ORDER BY mi.sort_order ASC, mi.id ASC", record {params: record {menu_id: "integer"}, columns: record {id: "integer", menu_id: "integer", parent_id: record {type: "integer", nullable: yes}, label: "text", link_type: "text", entry_id: record {type: "integer", nullable: yes}, external_url: record {type: "text", nullable: yes}, target_blank: "integer", css_class: "text", sort_order: "integer", created_at: "text", updated_at: "text", entry_full_path: record {type: "text", nullable: yes}, entry_status: record {type: "text", nullable: yes}, entry_title: record {type: "text", nullable: yes}}}
@@ -180,7 +177,33 @@ end
 
 set author_stmts to try_prepare_author_stmts using db
 
-set stmts to record {db: db, cms_cache: cms_cache, commerce_ready: commerce_stmts.ready, commerce: commerce_stmts, author_ready: author_stmts.ready, author: author_stmts, get_setting: stmt_get_setting, upsert_setting_update: stmt_upsert_setting_update, upsert_setting_insert: stmt_upsert_setting_insert, get_type: stmt_get_type, insert_type: stmt_insert_type, get_field_by_key: stmt_get_field_by_key, insert_field: stmt_insert_field, get_entry_by_id: stmt_get_entry_by_id, get_entry_by_full_path: stmt_get_entry_by_full_path, insert_entry: stmt_insert_entry, update_entry: stmt_update_entry, delete_entry_by_id: stmt_delete_entry_by_id, count_entries_filtered: stmt_count_entries_filtered, query_entries_desc: stmt_query_entries_desc, query_entries_asc: stmt_query_entries_asc, find_redirect_by_old_path: stmt_find_redirect_by_old_path, delete_redirect: stmt_delete_redirect, insert_redirect: stmt_insert_redirect, get_theme: stmt_get_theme, insert_theme: stmt_insert_theme, update_theme_manifest: stmt_update_theme_manifest, set_active_theme: stmt_set_active_theme, count_users: stmt_count_users, get_user: stmt_get_user, insert_user: stmt_insert_user, update_user: stmt_update_user, get_session_with_user: stmt_get_session_with_user, insert_session: stmt_insert_session, touch_session: stmt_touch_session, delete_sessions: stmt_delete_sessions, get_oauth_account: stmt_get_oauth_account, insert_oauth_account: stmt_insert_oauth_account, update_oauth_account: stmt_update_oauth_account, count_media: stmt_count_media, list_media: stmt_list_media, get_media: stmt_get_media, insert_media: stmt_insert_media, update_media: stmt_update_media, delete_media: stmt_delete_media, get_menu: stmt_get_menu, insert_menu: stmt_insert_menu, clear_menu_location: stmt_clear_menu_location, update_menu: stmt_update_menu, delete_menu: stmt_delete_menu, list_menu_items_by_menu: stmt_list_menu_items_by_menu, insert_menu_item: stmt_insert_menu_item, delete_menu_items: stmt_delete_menu_items, get_taxonomy: stmt_get_taxonomy, insert_taxonomy: stmt_insert_taxonomy, delete_taxonomy: stmt_delete_taxonomy, get_term: stmt_get_term, insert_term: stmt_insert_term, delete_term: stmt_delete_term, list_entry_terms: stmt_list_entry_terms, delete_entry_terms_by_entry: stmt_delete_entry_terms_by_entry, insert_entry_term: stmt_insert_entry_term, count_entries_by_term: stmt_count_entries_by_term, query_entries_by_term: stmt_query_entries_by_term, update_user_password: stmt_update_user_password, list_user_sessions: stmt_list_user_sessions, delete_other_sessions: stmt_delete_other_sessions, list_user_oauth: stmt_list_user_oauth, count_user_entries: stmt_count_user_entries}
+make try_prepare_nextgen_stmts using target_db
+  try
+    set ng_sc_get to data.prepare using target_db, "SELECT id, slug, name, category, description, tree_json, prop_schema_json, visibility_rules_json, content_sha256, version, status, created_by, created_at_ms, updated_at_ms FROM synced_components WHERE (:mode = 'all') OR (:mode = 'id' AND id = :sv) OR (:mode = 'slug' AND slug = :sv) OR (:mode = 'cat' AND category = :sv) ORDER BY updated_at_ms DESC, id ASC", record {params: record {mode: "text", sv: "text"}, columns: record {id: "text", slug: "text", name: "text", category: "text", description: "text", tree_json: "text", prop_schema_json: "text", visibility_rules_json: "text", content_sha256: "text", version: "integer", status: "text", created_by: "text", created_at_ms: "integer", updated_at_ms: "integer"}}
+    set ng_sc_ins to data.prepare using target_db, "INSERT INTO synced_components (id, slug, name, category, description, tree_json, prop_schema_json, visibility_rules_json, content_sha256, version, status, created_by, created_at_ms, updated_at_ms) VALUES (:id, :slug, :name, :category, :description, :tree_json, :prop_schema_json, :visibility_rules_json, :content_sha256, :version, :status, :created_by, :created_at_ms, :updated_at_ms)", record {params: record {id: "text", slug: "text", name: "text", category: "text", description: "text", tree_json: "text", prop_schema_json: "text", visibility_rules_json: "text", content_sha256: "text", version: "integer", status: "text", created_by: "text", created_at_ms: "integer", updated_at_ms: "integer"}, columns: record {}}
+    set ng_sc_upd to data.prepare using target_db, "UPDATE synced_components SET name = :name, category = :category, description = :description, tree_json = :tree_json, prop_schema_json = :prop_schema_json, visibility_rules_json = :visibility_rules_json, content_sha256 = :content_sha256, version = :version, status = :status, updated_at_ms = :updated_at_ms WHERE id = :id", record {params: record {name: "text", category: "text", description: "text", tree_json: "text", prop_schema_json: "text", visibility_rules_json: "text", content_sha256: "text", version: "integer", status: "text", updated_at_ms: "integer", id: "text"}, columns: record {}}
+    set ng_sc_del to data.prepare using target_db, "DELETE FROM synced_components WHERE id = :id", record {params: record {id: "text"}, columns: record {}}
+
+    set ng_sc_revs to data.prepare using target_db, "SELECT id, component_id, version, tree_json, prop_schema_json, visibility_rules_json, content_sha256, change_note, created_by, created_at_ms FROM synced_component_revisions WHERE (:mode = 'comp' AND component_id = :comp_id) OR (:mode = 'ver' AND component_id = :comp_id AND version = :ver) OR (:mode = 'sha' AND component_id = :comp_id AND content_sha256 = :sha) ORDER BY version DESC", record {params: record {mode: "text", comp_id: "text", ver: "integer", sha: "text"}, columns: record {id: "text", component_id: "text", version: "integer", tree_json: "text", prop_schema_json: "text", visibility_rules_json: "text", content_sha256: "text", change_note: "text", created_by: "text", created_at_ms: "integer"}}
+    set ng_sc_ins_rev to data.prepare using target_db, "INSERT INTO synced_component_revisions (id, component_id, version, tree_json, prop_schema_json, visibility_rules_json, content_sha256, change_note, created_by, created_at_ms) VALUES (:id, :component_id, :version, :tree_json, :prop_schema_json, :visibility_rules_json, :content_sha256, :change_note, :created_by, :created_at_ms)", record {params: record {id: "text", component_id: "text", version: "integer", tree_json: "text", prop_schema_json: "text", visibility_rules_json: "text", content_sha256: "text", change_note: "text", created_by: "text", created_at_ms: "integer"}, columns: record {}}
+
+    set ng_sc_usages to data.prepare using target_db, "SELECT id, component_id, scope_type, scope_key, node_id, overrides_json, updated_at_ms FROM synced_component_usages WHERE (:mode = 'comp' AND component_id = :comp_id) OR (:mode = 'id' AND id = :uid) OR (:mode = 'target' AND component_id = :comp_id AND scope_type = :stype AND scope_key = :skey AND node_id = :nid) ORDER BY updated_at_ms DESC, id ASC", record {params: record {mode: "text", comp_id: "text", uid: "text", stype: "text", skey: "text", nid: "text"}, columns: record {id: "text", component_id: "text", scope_type: "text", scope_key: "text", node_id: "text", overrides_json: "text", updated_at_ms: "integer"}}
+    set ng_sc_ins_usage to data.prepare using target_db, "INSERT INTO synced_component_usages (id, component_id, scope_type, scope_key, node_id, overrides_json, updated_at_ms) VALUES (:id, :component_id, :scope_type, :scope_key, :node_id, :overrides_json, :updated_at_ms)", record {params: record {id: "text", component_id: "text", scope_type: "text", scope_key: "text", node_id: "text", overrides_json: "text", updated_at_ms: "integer"}, columns: record {}}
+    set ng_sc_del_usage to data.prepare using target_db, "DELETE FROM synced_component_usages WHERE id = :id", record {params: record {id: "text"}, columns: record {}}
+
+    set ng_ql_get to data.prepare using target_db, "SELECT id, slug, name, source_table, descriptor_json, compiled_sql, descriptor_sha256, max_limit, statement_timeout_ms, created_by, created_at_ms, updated_at_ms FROM query_loops WHERE (:mode = 'all') OR (:mode = 'id' AND id = :sv) OR (:mode = 'slug' AND slug = :sv) ORDER BY updated_at_ms DESC, id ASC", record {params: record {mode: "text", sv: "text"}, columns: record {id: "text", slug: "text", name: "text", source_table: "text", descriptor_json: "text", compiled_sql: "text", descriptor_sha256: "text", max_limit: "integer", statement_timeout_ms: "integer", created_by: "text", created_at_ms: "integer", updated_at_ms: "integer"}}
+    set ng_ql_ins to data.prepare using target_db, "INSERT INTO query_loops (id, slug, name, source_table, descriptor_json, compiled_sql, descriptor_sha256, max_limit, statement_timeout_ms, created_by, created_at_ms, updated_at_ms) VALUES (:id, :slug, :name, :source_table, :descriptor_json, :compiled_sql, :descriptor_sha256, :max_limit, :statement_timeout_ms, :created_by, :created_at_ms, :updated_at_ms)", record {params: record {id: "text", slug: "text", name: "text", source_table: "text", descriptor_json: "text", compiled_sql: "text", descriptor_sha256: "text", max_limit: "integer", statement_timeout_ms: "integer", created_by: "text", created_at_ms: "integer", updated_at_ms: "integer"}, columns: record {}}
+    set ng_ql_del to data.prepare using target_db, "DELETE FROM query_loops WHERE id = :id", record {params: record {id: "text"}, columns: record {}}
+
+    give back record {ready: yes, err: "", sc_get: ng_sc_get, sc_ins: ng_sc_ins, sc_upd: ng_sc_upd, sc_del: ng_sc_del, sc_revs: ng_sc_revs, sc_ins_rev: ng_sc_ins_rev, sc_usages: ng_sc_usages, sc_ins_usage: ng_sc_ins_usage, sc_del_usage: ng_sc_del_usage, ql_get: ng_ql_get, ql_ins: ng_ql_ins, ql_del: ng_ql_del}
+  catch nerr
+    give back record {ready: no, err: nerr.message}
+  end
+end
+
+set nextgen_stmts to try_prepare_nextgen_stmts using db
+
+set stmts to record {db: db, cms_cache: cms_cache, commerce_ready: commerce_stmts.ready, commerce: commerce_stmts, author_ready: author_stmts.ready, author: author_stmts, nextgen_ready: nextgen_stmts.ready, nextgen: nextgen_stmts, get_setting: stmt_get_setting, upsert_setting_update: stmt_upsert_setting_update, upsert_setting_insert: stmt_upsert_setting_insert, get_type: stmt_get_type, insert_type: stmt_insert_type, get_field_by_key: stmt_get_field_by_key, insert_field: stmt_insert_field, get_entry_by_id: stmt_get_entry_by_id, get_entry_by_full_path: stmt_get_entry_by_full_path, insert_entry: stmt_insert_entry, update_entry: stmt_update_entry, delete_entry_by_id: stmt_delete_entry_by_id, count_entries_filtered: stmt_count_entries_filtered, query_entries_desc: stmt_query_entries_desc, query_entries_asc: stmt_query_entries_asc, find_redirect_by_old_path: stmt_find_redirect_by_old_path, delete_redirect: stmt_delete_redirect, insert_redirect: stmt_insert_redirect, get_theme: stmt_get_theme, insert_theme: stmt_insert_theme, update_theme_manifest: stmt_update_theme_manifest, set_active_theme: stmt_set_active_theme, count_users: stmt_count_users, get_user: stmt_get_user, insert_user: stmt_insert_user, update_user: stmt_update_user, get_session_with_user: stmt_get_session_with_user, insert_session: stmt_insert_session, touch_session: stmt_touch_session, delete_sessions: stmt_delete_sessions, get_oauth_account: stmt_get_oauth_account, insert_oauth_account: stmt_insert_oauth_account, update_oauth_account: stmt_update_oauth_account, count_media: stmt_count_media, list_media: stmt_list_media, get_media: stmt_get_media, insert_media: stmt_insert_media, update_media: stmt_update_media, delete_media: stmt_delete_media, get_menu: stmt_get_menu, insert_menu: stmt_insert_menu, update_menu: stmt_update_menu, delete_menu: stmt_delete_menu, list_menu_items_by_menu: stmt_list_menu_items_by_menu, insert_menu_item: stmt_insert_menu_item, delete_menu_items: stmt_delete_menu_items, get_taxonomy: stmt_get_taxonomy, insert_taxonomy: stmt_insert_taxonomy, delete_taxonomy: stmt_delete_taxonomy, get_term: stmt_get_term, insert_term: stmt_insert_term, delete_term: stmt_delete_term, list_entry_terms: stmt_list_entry_terms, delete_entry_terms_by_entry: stmt_delete_entry_terms_by_entry, insert_entry_term: stmt_insert_entry_term, count_entries_by_term: stmt_count_entries_by_term, query_entries_by_term: stmt_query_entries_by_term, update_user_password: stmt_update_user_password, list_user_sessions: stmt_list_user_sessions, count_user_entries: stmt_count_user_entries}
 
 # ==============================================================================
 # Shared Helpers: Normalization, Identifier & URL Safety, Escaping
@@ -828,7 +851,7 @@ end
 
 make resolve_or_create_oauth_user using stmts, provider, provider_uid, email_norm, display_name, allow_signup
   set now_rec to call dates.now_utc
-  set link to data.one using stmts.get_oauth_account, record {provider: provider, provider_user_id: provider_uid}
+  set link to data.one using stmts.get_oauth_account, record {provider: provider, provider_user_id: provider_uid, user_id: 0}
   if link is not nothing
     set user_row to data.one using stmts.get_user, record {lookup: "id", iv: link.user_id, sv: ""}
     if user_row is nothing or user_row.is_active is not 1
@@ -891,7 +914,7 @@ make is_valid_field_type using ftype
 end
 
 make is_allowed_grex_element using el_name
-  set allowed to ["Fragment", "TemplatePart", "Section", "Container", "Grid", "Stack", "Card", "Heading", "Text", "RichText", "Link", "Button", "Image", "Icon", "Form", "Input", "Select", "Tabs", "Accordion", "Modal", "Nav", "ForEach"]
+  set allowed to ["Fragment", "TemplatePart", "Section", "Container", "Grid", "Stack", "Card", "Heading", "Text", "RichText", "Link", "Button", "Image", "Icon", "Form", "Input", "Select", "Tabs", "Accordion", "Modal", "Nav", "ForEach", "SyncedComponent", "GlobalComponent"]
   for each item in allowed
     if item is el_name
       give back yes
@@ -1156,6 +1179,9 @@ make collect_attr_map_violations using attr_map, scope_name, allow_bindings, che
     end
     if pkl is "srcdoc"
       set out to collections.append using out, record {rule: "GREX-SEC-SRCDOC", message: "Unsafe srcdoc attribute not allowed in " joined with scope_name joined with ": " joined with pk}
+    end
+    if pkl is "style"
+      set out to collections.append using out, record {rule: "zero-inline-style", message: "Inline style attribute is forbidden in " joined with scope_name joined with "; use CSS classes"}
     end
     if pkl is "href" or pkl is "src" or pkl is "action" or pkl is "formaction" or pkl is "poster" or pkl is "cite"
       set url_val to text.from using (attr_map at pk)
@@ -2892,17 +2918,25 @@ make resolve_grex_bind_text using raw_text, ctx
   set out to text.from using raw_text
   set keys to collections.keys using ctx
   for each k in keys
+    set val_str to text.from using (ctx at k)
     set token to "{" joined with k joined with "}"
     if text.contains using out, token
-      set val_str to text.from using (ctx at k)
       set out to text.replace using out, token, val_str
+    end
+    set dbl_token to "{{" joined with k joined with "}}"
+    if text.contains using out, dbl_token
+      set out to text.replace using out, dbl_token, val_str
+    end
+    set sp_token to "{{ " joined with k joined with " }}"
+    if text.contains using out, sp_token
+      set out to text.replace using out, sp_token, val_str
     end
   end
   give back out
 end
 
 make default_tag_for_grex_element using el_name, props
-  if el_name is "Fragment" or el_name is "TemplatePart"
+  if el_name is "Fragment" or el_name is "TemplatePart" or el_name is "SyncedComponent" or el_name is "GlobalComponent"
     give back ""
   end
   if el_name is "Section"
@@ -2951,8 +2985,26 @@ make render_grex_node using stmts, theme, registry, node, ctx, depth
   end
   set el_name to resolve_grex_element_name using node
   set props to {}
-  if node has "props"
+  if node has "props" and (is_record_value using (node at "props"))
     set props to node at "props"
+  end
+
+  if (is_record_value using node) and (node has "visibility_rules") and ((node at "visibility_rules") is not nothing)
+    set vres to evaluate_visibility_rules using (node at "visibility_rules"), ctx
+    if (not vres.ok) or (not vres.visible)
+      give back ""
+    end
+  otherwise
+    if has_map_key using props, "visibility_rules"
+      set vres2 to evaluate_visibility_rules using (props at "visibility_rules"), ctx
+      if (not vres2.ok) or (not vres2.visible)
+        give back ""
+      end
+    end
+  end
+
+  if el_name is "SyncedComponent" or el_name is "GlobalComponent"
+    give back render_synced_component_node using stmts, theme, registry, props, ctx, depth
   end
 
   if el_name is "Nav"
@@ -4120,6 +4172,10 @@ make audit_grex_tree_walk using stmts, node, depth, path_label, state
 end
 
 make render_validated_grex_html using stmts, node, depth
+  give back render_validated_grex_html_with_ctx using stmts, node, {}, depth
+end
+
+make render_validated_grex_html_with_ctx using stmts, node, ctx, depth
   if depth is greater than 24
     give back ""
   end
@@ -4127,6 +4183,22 @@ make render_validated_grex_html using stmts, node, depth
   set props to {}
   if (node has "props") and (is_record_value using (node at "props"))
     set props to node at "props"
+  end
+  if (is_record_value using node) and (node has "visibility_rules") and ((node at "visibility_rules") is not nothing)
+    set vres to evaluate_visibility_rules using (node at "visibility_rules"), ctx
+    if (not vres.ok) or (not vres.visible)
+      give back ""
+    end
+  otherwise
+    if has_map_key using props, "visibility_rules"
+      set vres2 to evaluate_visibility_rules using (props at "visibility_rules"), ctx
+      if (not vres2.ok) or (not vres2.visible)
+        give back ""
+      end
+    end
+  end
+  if el_name is "SyncedComponent" or el_name is "GlobalComponent"
+    give back render_synced_component_node using stmts, {"mode": "visual", "slug": "grex-builder"}, {"hooks": {}, "filters": {}}, props, ctx, depth
   end
   set attrs_map to {}
   if (node has "attrs") and (is_record_value using (node at "attrs"))
@@ -4156,7 +4228,7 @@ make render_validated_grex_html using stmts, node, depth
   end
   if node has "children" and (node at "children") is not nothing
     for each ch in (node at "children")
-      set inner to inner joined with (render_validated_grex_html using stmts, ch, (depth plus 1))
+      set inner to inner joined with (render_validated_grex_html_with_ctx using stmts, ch, ctx, (depth plus 1))
     end
   end
   if tag is ""
@@ -6444,6 +6516,75 @@ make render_single_entry using stmts, entry
 end
 
 make resolve_public_path using stmts, req_path
+  give back resolve_public_path_with_ctx using stmts, req_path, {}
+end
+
+make build_visibility_ctx_from_req using stmts, req, extra_ctx
+  set out to {}
+  if is_record_value using extra_ctx
+    for each ek in (collections.keys using extra_ctx)
+      set out to collections.put using out, ek, (extra_ctx at ek)
+    end
+  end
+  set auth_ok to no
+  set uid to 0
+  set urole to "guest"
+  try
+    set sess to resolve_session using stmts, req
+    if sess is not nothing
+      set auth_ok to yes
+      set uid to sess.user_id
+      set urole to sess.role
+    end
+  catch err
+  end
+  set out to collections.put using out, "auth_is_authenticated", auth_ok
+  set out to collections.put using out, "auth_user_id", uid
+  set out to collections.put using out, "auth_user_role", urole
+  set out to collections.put using out, "route_path", req.path
+  give back out
+end
+
+make render_single_entry_with_ctx using stmts, entry, extra_ctx
+  if stmts.commerce_ready and entry.content_type_slug is "product"
+    give back render_single_entry using stmts, entry
+  end
+  set meta_title to entry.meta_title
+  if meta_title is ""
+    set meta_title to entry.title
+  end
+  set published_at to ""
+  if entry.published_at is not nothing
+    set published_at to entry.published_at
+  end
+  set page_data to {"title": entry.title, "meta_title": meta_title, "meta_description": entry.meta_description, "content_type_label": entry.content_type_label, "full_path": entry.full_path, "published_at": published_at, "body_text": entry.body_html, "custom_fields_summary": entry.custom_fields_json, "entry_status": entry.status, "entry_slug": entry.slug, "entry_content_type": entry.content_type_slug}
+  if entry.author_id is not nothing
+    set page_data to collections.put using page_data, "entry_author_id", entry.author_id
+  end
+  if is_record_value using extra_ctx
+    for each k in (collections.keys using extra_ctx)
+      set page_data to collections.put using page_data, k, (extra_ctx at k)
+    end
+  end
+  try
+    set cf_obj to json.parse using entry.custom_fields_json
+    if (is_record_value using cf_obj) and (cf_obj has "grex_layout") and (is_record_value using (cf_obj at "grex_layout"))
+      set rendered_body to render_validated_grex_html_with_ctx using stmts, (cf_obj at "grex_layout"), page_data, 0
+      set page_data to collections.put using page_data, "body_text", rendered_body
+      set public_cf to {}
+      for each cfk in (collections.keys using cf_obj)
+        if cfk is not "grex_layout"
+          set public_cf to collections.put using public_cf, cfk, (cf_obj at cfk)
+        end
+      end
+      set page_data to collections.put using page_data, "custom_fields_summary", (json.stringify using public_cf)
+    end
+  catch err
+  end
+  give back render_theme_page using stmts, "single", page_data, 200, []
+end
+
+make resolve_public_path_with_ctx using stmts, req_path, extra_ctx
   set norm_path to normalize_path using req_path
   if (has_unsafe_path_chars using req_path) or (is_reserved_path using norm_path)
     give back render_theme_page using stmts, "404", {"requested_path": norm_path}, 404, []
@@ -6451,6 +6592,9 @@ make resolve_public_path using stmts, req_path
 
   set entry to data.one using stmts.get_entry_by_full_path, record {full_path: norm_path}
   if entry is not nothing and entry.status is "published"
+    if (is_record_value using extra_ctx) and (collections.length using (collections.keys using extra_ctx)) is greater than 0
+      give back render_single_entry_with_ctx using stmts, entry, extra_ctx
+    end
     give back render_single_entry using stmts, entry
   end
 
@@ -6899,7 +7043,7 @@ make build_profile_payload using stmts, sess
     set sessions to collections.append using sessions, record {id: s_row.id, user_agent: s_row.user_agent, created_at: s_row.created_at, last_seen_at: s_row.last_seen_at, expires_at: s_row.expires_at, current: is_current}
   end
   set linked to []
-  set oauth_rows to data.query using stmts.list_user_oauth, record {user_id: sess.user_id}
+  set oauth_rows to data.query using stmts.get_oauth_account, record {provider: "", provider_user_id: "", user_id: sess.user_id}
   for each o_row in oauth_rows
     set linked to collections.append using linked, record {provider: o_row.provider, provider_email: o_row.provider_email, linked_at: o_row.created_at}
   end
@@ -6999,7 +7143,7 @@ route "POST" "/api/auth/password" using req
         call data.rollback using tx
         give back server.json using 409, record {error: "Password changed during this request"}
       end
-      call data.execute using stmts.delete_other_sessions, record {user_id: user.id, keep_id: auth.session.session_id}, tx
+      call data.execute using stmts.delete_sessions, record {lookup: "others", iv: user.id, sv: auth.session.session_id}, tx
       call data.commit using tx
     catch tx_err
       call data.rollback using tx
@@ -7017,7 +7161,7 @@ route "POST" "/api/auth/sessions/revoke-others" using req
   if not auth.ok
     give back auth.response
   end
-  call data.execute using stmts.delete_other_sessions, record {user_id: auth.session.user_id, keep_id: auth.session.session_id}
+  call data.execute using stmts.delete_sessions, record {lookup: "others", iv: auth.session.user_id, sv: auth.session.session_id}
   give back server.json using 200, record {ok: yes}
 end
 
@@ -8495,7 +8639,7 @@ route "POST" "/api/admin/menus" using req
     set tx to data.begin using stmts.db
     try
       if loc_val is not nothing
-        call data.execute using stmts.clear_menu_location, record {updated_at: now_rec.iso, location: loc_val}, tx
+        call data.execute using stmts.update_menu, record {name: "", location: loc_val, updated_at: now_rec.iso, id: 0}, tx
       end
       call data.execute using stmts.insert_menu, record {slug: slug, name: name, location: loc_val, created_at: now_rec.iso, updated_at: now_rec.iso}, tx
       set created to data.one using stmts.get_menu, record {lookup: "slug", iv: 0, sv: slug}, tx
@@ -8546,7 +8690,7 @@ route "PUT" "/api/admin/menus/{id}" using req
     set tx to data.begin using stmts.db
     try
       if next_loc is not nothing
-        call data.execute using stmts.clear_menu_location, record {updated_at: now_rec.iso, location: next_loc}, tx
+        call data.execute using stmts.update_menu, record {name: "", location: next_loc, updated_at: now_rec.iso, id: 0}, tx
       end
       call data.execute using stmts.update_menu, record {name: next_name, location: next_loc, updated_at: now_rec.iso, id: menu_id}, tx
       set updated to data.one using stmts.get_menu, record {lookup: "id", iv: menu_id, sv: ""}, tx
@@ -12895,6 +13039,1812 @@ route "POST" "/api/admin/author/{rest}" using req
   give back author_error using 404, "not_found", "Unknown author admin endpoint", "", "not_found"
 end
 
+# ==============================================================================
+# Module 13: Milestone 2A Query Loop Compiler, Visibility & Synced Components
+# ==============================================================================
+
+make ng_error using status_code, err_code, msg, field_name
+  set payload to {"error": err_code, "message": msg}
+  if field_name is not ""
+    set payload to collections.put using payload, "field", field_name
+  end
+  give back server.json using status_code, payload
+end
+
+make ng_parse_strict_int64 using raw_val, field_name
+  if raw_val is nothing
+    give back record {ok: no, val: 0, error: field_name joined with " requires exact int64 value"}
+  end
+  set s to text.trim using (text.from using raw_val)
+  if s is "" or (text.contains using s, ".") or (text.contains using s, "e") or (text.contains using s, "E")
+    give back record {ok: no, val: 0, error: field_name joined with " forbids floating-point or exponential notation"}
+  end
+  set chars to text.split using s, ""
+  set nlen to collections.length using chars
+  if nlen is greater than 20
+    give back record {ok: no, val: 0, error: field_name joined with " exceeds int64 length"}
+  end
+  set idx to 0
+  for each ch in chars
+    if idx is 0 and ch is "-"
+      if nlen is 1
+        give back record {ok: no, val: 0, error: field_name joined with " is invalid int64"}
+      end
+    otherwise
+      if not (text.contains using "0123456789", ch)
+        give back record {ok: no, val: 0, error: field_name joined with " must be base-10 integer"}
+      end
+    end
+    set idx to idx plus 1
+  end
+  try
+    set parsed to text.to_integer using s
+    give back record {ok: yes, val: parsed, error: ""}
+  catch err
+    give back record {ok: no, val: 0, error: field_name joined with " is invalid int64"}
+  end
+end
+
+make ng_is_list_value using v
+  if v is nothing
+    give back no
+  end
+  if is_record_value using v
+    give back no
+  end
+  try
+    set n to collections.length using v
+    give back yes
+  catch err
+    give back no
+  end
+end
+
+make ng_now_ms
+  set now_rec to call dates.now_utc
+  give back now_rec.unix times 1000
+end
+
+make ng_bump_component_caches using stmts
+  call bump_cache_epoch using stmts, "cache_epoch:components"
+  call bump_cache_epoch using stmts, "cache_epoch:query"
+  call bump_cache_epoch using stmts, "cache_epoch:theme"
+end
+
+make ng_is_valid_component_slug using raw
+  set s to text.lower using (text.trim using (text.from using raw))
+  give back is_allowed_chars using s, "abcdefghijklmnopqrstuvwxyz0123456789-", 2, 80
+end
+
+make ng_is_allowed_component_category using cat
+  set allowed to ["header", "footer", "hero", "card", "cta", "pricing", "navigation", "custom"]
+  for each item in allowed
+    if item is cat
+      give back yes
+    end
+  end
+  give back no
+end
+
+make ng_is_allowed_prop_type using pt
+  set allowed to ["text", "url", "media_id", "decimal_str", "int64_str"]
+  for each item in allowed
+    if item is pt
+      give back yes
+    end
+  end
+  give back no
+end
+
+make ng_allowed_query_table_spec using tbl
+  if tbl is "entries"
+    give back record {ok: yes, alias: "e", from_clause: "entries e JOIN content_types ct ON ct.id = e.content_type_id", select_cols: "e.id, e.content_type_id, ct.slug AS content_type_slug, e.slug, e.full_path, e.title, e.status, e.author_id, e.published_at, e.created_at, e.updated_at", entry_id_expr: "e.id", has_ct: yes, default_sort: "published_at", fields: {"id": {"col": "e.id", "kind": "int64"}, "content_type_id": {"col": "e.content_type_id", "kind": "int64"}, "content_type_slug": {"col": "ct.slug", "kind": "text"}, "slug": {"col": "e.slug", "kind": "text"}, "full_path": {"col": "e.full_path", "kind": "text"}, "title": {"col": "e.title", "kind": "text"}, "status": {"col": "e.status", "kind": "text"}, "author_id": {"col": "e.author_id", "kind": "int64"}, "published_at": {"col": "e.published_at", "kind": "text"}, "created_at": {"col": "e.created_at", "kind": "text"}, "updated_at": {"col": "e.updated_at", "kind": "text"}}}
+  end
+  if tbl is "products"
+    give back record {ok: yes, alias: "p", from_clause: "products p JOIN entries e ON e.id = p.entry_id JOIN content_types ct ON ct.id = e.content_type_id", select_cols: "p.id, p.entry_id, p.sku, p.kind, p.price_cents, p.compare_at_cents, p.currency, p.stock_qty, p.weight_g, p.tax_class, p.active, e.slug, e.full_path, e.title, e.status", entry_id_expr: "p.entry_id", has_ct: yes, default_sort: "id", fields: {"id": {"col": "p.id", "kind": "int64"}, "entry_id": {"col": "p.entry_id", "kind": "int64"}, "sku": {"col": "p.sku", "kind": "text"}, "kind": {"col": "p.kind", "kind": "text"}, "price_cents": {"col": "p.price_cents", "kind": "int64"}, "compare_at_cents": {"col": "p.compare_at_cents", "kind": "int64"}, "currency": {"col": "p.currency", "kind": "text"}, "stock_qty": {"col": "p.stock_qty", "kind": "int64"}, "weight_g": {"col": "p.weight_g", "kind": "int64"}, "tax_class": {"col": "p.tax_class", "kind": "text"}, "active": {"col": "p.active", "kind": "int64"}, "status": {"col": "e.status", "kind": "text"}, "title": {"col": "e.title", "kind": "text"}, "slug": {"col": "e.slug", "kind": "text"}, "created_at": {"col": "p.created_at", "kind": "text"}, "updated_at": {"col": "p.updated_at", "kind": "text"}}}
+  end
+  if tbl is "orders"
+    give back record {ok: yes, alias: "o", from_clause: "orders o", select_cols: "o.id, o.number, o.customer_id, o.user_id, o.status, o.subtotal_cents, o.discount_cents, o.tax_cents, o.shipping_cents, o.total_cents, o.currency, o.created_at", entry_id_expr: "", has_ct: no, default_sort: "id", fields: {"id": {"col": "o.id", "kind": "int64"}, "number": {"col": "o.number", "kind": "text"}, "customer_id": {"col": "o.customer_id", "kind": "int64"}, "user_id": {"col": "o.user_id", "kind": "int64"}, "status": {"col": "o.status", "kind": "text"}, "subtotal_cents": {"col": "o.subtotal_cents", "kind": "int64"}, "total_cents": {"col": "o.total_cents", "kind": "int64"}, "currency": {"col": "o.currency", "kind": "text"}, "needs_review": {"col": "o.needs_review", "kind": "int64"}, "created_at": {"col": "o.created_at", "kind": "text"}}}
+  end
+  if tbl is "authors"
+    give back record {ok: yes, alias: "a", from_clause: "authors a JOIN entries e ON e.id = a.entry_id JOIN content_types ct ON ct.id = e.content_type_id", select_cols: "a.id, a.entry_id, a.pen_name, a.active, e.slug, e.full_path, e.title, e.status, a.created_at, a.updated_at", entry_id_expr: "a.entry_id", has_ct: yes, default_sort: "id", fields: {"id": {"col": "a.id", "kind": "int64"}, "entry_id": {"col": "a.entry_id", "kind": "int64"}, "pen_name": {"col": "a.pen_name", "kind": "text"}, "active": {"col": "a.active", "kind": "int64"}, "status": {"col": "e.status", "kind": "text"}, "slug": {"col": "e.slug", "kind": "text"}, "created_at": {"col": "a.created_at", "kind": "text"}}}
+  end
+  if tbl is "series"
+    give back record {ok: yes, alias: "sr", from_clause: "series sr JOIN entries e ON e.id = sr.entry_id JOIN content_types ct ON ct.id = e.content_type_id", select_cols: "sr.id, sr.entry_id, sr.author_id, sr.genre_slug, sr.reading_order_mode, sr.total_planned_books, sr.active, e.slug, e.full_path, e.title, e.status", entry_id_expr: "sr.entry_id", has_ct: yes, default_sort: "id", fields: {"id": {"col": "sr.id", "kind": "int64"}, "author_id": {"col": "sr.author_id", "kind": "int64"}, "genre_slug": {"col": "sr.genre_slug", "kind": "text"}, "total_planned_books": {"col": "sr.total_planned_books", "kind": "int64"}, "active": {"col": "sr.active", "kind": "int64"}, "status": {"col": "e.status", "kind": "text"}, "title": {"col": "e.title", "kind": "text"}, "created_at": {"col": "sr.created_at", "kind": "text"}}}
+  end
+  if tbl is "books"
+    give back record {ok: yes, alias: "b", from_clause: "books b JOIN entries e ON e.id = b.entry_id JOIN content_types ct ON ct.id = e.content_type_id", select_cols: "b.id, b.entry_id, b.author_id, b.series_id, b.series_position, b.isbn_13, b.edition_format, b.page_count, b.word_count, b.genre_slug, b.list_price_cents, b.royalty_rate_bp, b.currency, b.active, e.slug, e.full_path, e.title, e.status", entry_id_expr: "b.entry_id", has_ct: yes, default_sort: "id", fields: {"id": {"col": "b.id", "kind": "int64"}, "author_id": {"col": "b.author_id", "kind": "int64"}, "series_id": {"col": "b.series_id", "kind": "int64"}, "series_position": {"col": "b.series_position", "kind": "int64"}, "isbn_13": {"col": "b.isbn_13", "kind": "text"}, "edition_format": {"col": "b.edition_format", "kind": "text"}, "page_count": {"col": "b.page_count", "kind": "int64"}, "word_count": {"col": "b.word_count", "kind": "int64"}, "genre_slug": {"col": "b.genre_slug", "kind": "text"}, "list_price_cents": {"col": "b.list_price_cents", "kind": "int64"}, "royalty_rate_bp": {"col": "b.royalty_rate_bp", "kind": "int64"}, "active": {"col": "b.active", "kind": "int64"}, "status": {"col": "e.status", "kind": "text"}, "title": {"col": "e.title", "kind": "text"}, "created_at": {"col": "b.created_at", "kind": "text"}}}
+  end
+  if tbl is "chapters"
+    give back record {ok: yes, alias: "c", from_clause: "chapters c JOIN entries e ON e.id = c.entry_id JOIN content_types ct ON ct.id = e.content_type_id", select_cols: "c.id, c.entry_id, c.book_id, c.chapter_number, c.sort_order, c.is_sample, c.word_count, c.reading_minutes, c.readability_score, e.slug, e.full_path, e.title, e.status", entry_id_expr: "c.entry_id", has_ct: yes, default_sort: "chapter_number", fields: {"id": {"col": "c.id", "kind": "int64"}, "book_id": {"col": "c.book_id", "kind": "int64"}, "chapter_number": {"col": "c.chapter_number", "kind": "int64"}, "sort_order": {"col": "c.sort_order", "kind": "int64"}, "is_sample": {"col": "c.is_sample", "kind": "int64"}, "word_count": {"col": "c.word_count", "kind": "int64"}, "reading_minutes": {"col": "c.reading_minutes", "kind": "int64"}, "readability_score": {"col": "c.readability_score", "kind": "int64"}, "status": {"col": "e.status", "kind": "text"}, "title": {"col": "e.title", "kind": "text"}}}
+  end
+  give back record {ok: no}
+end
+
+make ng_escape_like using raw
+  set out to text.replace using raw, "\\", "\\\\"
+  set out to text.replace using out, "%", "\\%"
+  set out to text.replace using out, "_", "\\_"
+  give back "%" joined with out joined with "%"
+end
+
+make compile_query_descriptor using desc
+  if not (is_record_value using desc)
+    give back record {ok: no, error: "query_descriptor must be a JSON object", field: "descriptor"}
+  end
+  set src_tbl to ""
+  if (has_map_key using desc, "source_table") and ((desc at "source_table") is not nothing)
+    set src_tbl to text.trim using (text.from using (desc at "source_table"))
+  end
+  set tspec to ng_allowed_query_table_spec using src_tbl
+  if not tspec.ok
+    give back record {ok: no, error: "Un-allowlisted or invalid source_table: " joined with src_tbl, field: "source_table"}
+  end
+
+  set loop_depth to 0
+  if (has_map_key using desc, "loop_depth") and ((desc at "loop_depth") is not nothing)
+    set ld_res to ng_parse_strict_int64 using (desc at "loop_depth"), "loop_depth"
+    if not ld_res.ok
+      give back record {ok: no, error: ld_res.error, field: "loop_depth"}
+    end
+    set loop_depth to ld_res.val
+    if loop_depth is less than 0 or loop_depth is greater than 3
+      give back record {ok: no, error: "loop_depth must be between 0 and 3", field: "loop_depth"}
+    end
+  end
+
+  set limit_v to 20
+  if (has_map_key using desc, "limit") and ((desc at "limit") is not nothing)
+    set lm_res to ng_parse_strict_int64 using (desc at "limit"), "limit"
+    if not lm_res.ok
+      give back record {ok: no, error: lm_res.error, field: "limit"}
+    end
+    set limit_v to lm_res.val
+    if limit_v is less than 1 or limit_v is greater than 100
+      give back record {ok: no, error: "limit must be between 1 and 100", field: "limit"}
+    end
+  end
+
+  set offset_v to 0
+  if (has_map_key using desc, "offset") and ((desc at "offset") is not nothing)
+    set of_res to ng_parse_strict_int64 using (desc at "offset"), "offset"
+    if not of_res.ok
+      give back record {ok: no, error: of_res.error, field: "offset"}
+    end
+    set offset_v to of_res.val
+    if offset_v is less than 0 or offset_v is greater than 10000
+      give back record {ok: no, error: "offset must be between 0 and 10000", field: "offset"}
+    end
+  end
+
+  set timeout_ms to 2500
+  if (has_map_key using desc, "statement_timeout_ms") and ((desc at "statement_timeout_ms") is not nothing)
+    set tm_res to ng_parse_strict_int64 using (desc at "statement_timeout_ms"), "statement_timeout_ms"
+    if not tm_res.ok
+      give back record {ok: no, error: tm_res.error, field: "statement_timeout_ms"}
+    end
+    set timeout_ms to tm_res.val
+    if timeout_ms is less than 100 or timeout_ms is greater than 5000
+      give back record {ok: no, error: "statement_timeout_ms must be between 100 and 5000", field: "statement_timeout_ms"}
+    end
+  end
+
+  set params to []
+  set where_clauses to []
+
+  set ct_slug to ""
+  if (has_map_key using desc, "content_type_slug") and ((desc at "content_type_slug") is not nothing)
+    set ct_slug to text.trim using (text.from using (desc at "content_type_slug"))
+    if ct_slug is not ""
+      if not tspec.has_ct
+        give back record {ok: no, error: "source_table does not support content_type_slug", field: "content_type_slug"}
+      end
+      if not (is_valid_slug using ct_slug)
+        give back record {ok: no, error: "Invalid content_type_slug", field: "content_type_slug"}
+      end
+      set params to collections.append using params, ct_slug
+      set p_idx to collections.length using params
+      set where_clauses to collections.append using where_clauses, ("ct.slug = $" joined with (text.from using p_idx))
+    end
+  end
+
+  set norm_terms to []
+  if (has_map_key using desc, "taxonomy_terms") and ((desc at "taxonomy_terms") is not nothing)
+    set raw_terms to desc at "taxonomy_terms"
+    if not (ng_is_list_value using raw_terms)
+      give back record {ok: no, error: "taxonomy_terms must be an array", field: "taxonomy_terms"}
+    end
+    if (collections.length using raw_terms) is greater than 16
+      give back record {ok: no, error: "Maximum 16 taxonomy_terms allowed", field: "taxonomy_terms"}
+    end
+    for each tf in raw_terms
+      if tspec.entry_id_expr is ""
+        give back record {ok: no, error: "source_table does not support taxonomy_terms", field: "taxonomy_terms"}
+      end
+      if not (is_record_value using tf)
+        give back record {ok: no, error: "taxonomy_terms element must be an object", field: "taxonomy_terms"}
+      end
+      set tx_slug to ""
+      set tm_slug to ""
+      if (has_map_key using tf, "taxonomy") and ((tf at "taxonomy") is not nothing)
+        set tx_slug to text.trim using (text.from using (tf at "taxonomy"))
+      end
+      if (has_map_key using tf, "term_slug") and ((tf at "term_slug") is not nothing)
+        set tm_slug to text.trim using (text.from using (tf at "term_slug"))
+      end
+      if (not (is_valid_slug using tx_slug)) or (not (is_valid_slug using tm_slug))
+        give back record {ok: no, error: "Invalid taxonomy or term_slug identifier", field: "taxonomy_terms"}
+      end
+      set params to collections.append using params, tx_slug
+      set p1 to text.from using (collections.length using params)
+      set params to collections.append using params, tm_slug
+      set p2 to text.from using (collections.length using params)
+      set ex_sql to "EXISTS (SELECT 1 FROM entry_terms et INNER JOIN terms t ON t.id = et.term_id INNER JOIN taxonomies tx ON tx.id = t.taxonomy_id WHERE et.entry_id = " joined with tspec.entry_id_expr joined with " AND tx.slug = $" joined with p1 joined with " AND t.slug = $" joined with p2 joined with ")"
+      set where_clauses to collections.append using where_clauses, ex_sql
+      set norm_terms to collections.append using norm_terms, {"taxonomy": tx_slug, "term_slug": tm_slug}
+    end
+  end
+
+  set norm_filters to []
+  if (has_map_key using desc, "filters") and ((desc at "filters") is not nothing)
+    set raw_filters to desc at "filters"
+    if not (ng_is_list_value using raw_filters)
+      give back record {ok: no, error: "filters must be an array", field: "filters"}
+    end
+    if (collections.length using raw_filters) is greater than 16
+      give back record {ok: no, error: "Maximum 16 filters allowed", field: "filters"}
+    end
+    for each flt in raw_filters
+      if not (is_record_value using flt)
+        give back record {ok: no, error: "Filter must be an object", field: "filters"}
+      end
+      set fkey to ""
+      set fop to ""
+      if (has_map_key using flt, "field") and ((flt at "field") is not nothing)
+        set fkey to text.trim using (text.from using (flt at "field"))
+      end
+      if (has_map_key using flt, "op") and ((flt at "op") is not nothing)
+        set fop to text.lower using (text.trim using (text.from using (flt at "op")))
+      end
+      if not (is_valid_field_key using fkey) or (not (has_map_key using tspec.fields, fkey))
+        give back record {ok: no, error: "Un-allowlisted filter field: " joined with fkey, field: "filters.field"}
+      end
+      set fspec to tspec.fields at fkey
+      set fval to nothing
+      if has_map_key using flt, "value"
+        set fval to flt at "value"
+      end
+
+      if fop is "is_null"
+        set where_clauses to collections.append using where_clauses, ((fspec at "col") joined with " IS NULL")
+        set norm_filters to collections.append using norm_filters, {"field": fkey, "op": "is_null", "kind": (fspec at "kind"), "value": nothing}
+      otherwise
+        if fop is "not_null"
+          set where_clauses to collections.append using where_clauses, ((fspec at "col") joined with " IS NOT NULL")
+          set norm_filters to collections.append using norm_filters, {"field": fkey, "op": "not_null", "kind": (fspec at "kind"), "value": nothing}
+        otherwise
+          if fop is "contains"
+            if (fspec at "kind") is not "text"
+              give back record {ok: no, error: "contains operator requires TEXT field", field: "filters.op"}
+            end
+            if fval is nothing
+              give back record {ok: no, error: "contains operator requires value", field: "filters.value"}
+            end
+            set sval to text.from using fval
+            set params to collections.append using params, (ng_escape_like using sval)
+            set p_idx to text.from using (collections.length using params)
+            set where_clauses to collections.append using where_clauses, ((fspec at "col") joined with " ILIKE $" joined with p_idx joined with " ESCAPE '\\'")
+            set norm_filters to collections.append using norm_filters, {"field": fkey, "op": "contains", "kind": "text", "value": sval}
+          otherwise
+            if fop is "in"
+              if not (ng_is_list_value using fval)
+                give back record {ok: no, error: "in operator requires array value", field: "filters.value"}
+              end
+              set list_len to collections.length using fval
+              if list_len is 0 or list_len is greater than 32
+                give back record {ok: no, error: "in operator requires 1..32 values", field: "filters.value"}
+              end
+              set ph_list to []
+              set norm_in to []
+              for each elem in fval
+                if (fspec at "kind") is "int64"
+                  set iv_res to ng_parse_strict_int64 using elem, ("filters." joined with fkey)
+                  if not iv_res.ok
+                    give back record {ok: no, error: iv_res.error, field: "filters.value"}
+                  end
+                  set params to collections.append using params, iv_res.val
+                  set norm_in to collections.append using norm_in, iv_res.val
+                otherwise
+                  set s_elem to text.from using elem
+                  set params to collections.append using params, s_elem
+                  set norm_in to collections.append using norm_in, s_elem
+                end
+                set ph_list to collections.append using ph_list, ("$" joined with (text.from using (collections.length using params)))
+              end
+              set where_clauses to collections.append using where_clauses, ((fspec at "col") joined with " IN (" joined with (text.join using ph_list, ", ") joined with ")")
+              set norm_filters to collections.append using norm_filters, {"field": fkey, "op": "in", "kind": (fspec at "kind"), "value": norm_in}
+            otherwise
+              set sql_op to ""
+              if fop is "eq"
+                set sql_op to "="
+              end
+              if fop is "neq"
+                set sql_op to "<>"
+              end
+              if fop is "gt"
+                set sql_op to ">"
+              end
+              if fop is "gte"
+                set sql_op to ">="
+              end
+              if fop is "lt"
+                set sql_op to "<"
+              end
+              if fop is "lte"
+                set sql_op to "<="
+              end
+              if sql_op is ""
+                give back record {ok: no, error: "Un-allowlisted filter operator: " joined with fop, field: "filters.op"}
+              end
+              if (fspec at "kind") is "int64"
+                set sv_res to ng_parse_strict_int64 using fval, ("filters." joined with fkey)
+                if not sv_res.ok
+                  give back record {ok: no, error: sv_res.error, field: "filters.value"}
+                end
+                set params to collections.append using params, sv_res.val
+                set norm_filters to collections.append using norm_filters, {"field": fkey, "op": fop, "kind": "int64", "value": sv_res.val}
+              otherwise
+                if fval is nothing
+                  give back record {ok: no, error: "Filter value required", field: "filters.value"}
+                end
+                set sv_txt to text.from using fval
+                if (text.length using sv_txt) is greater than 512
+                  give back record {ok: no, error: "Filter text value exceeds 512 bytes", field: "filters.value"}
+                end
+                set params to collections.append using params, sv_txt
+                set norm_filters to collections.append using norm_filters, {"field": fkey, "op": fop, "kind": "text", "value": sv_txt}
+              end
+              set p_idx to text.from using (collections.length using params)
+              set where_clauses to collections.append using where_clauses, ((fspec at "col") joined with " " joined with sql_op joined with " $" joined with p_idx)
+            end
+          end
+        end
+      end
+    end
+  end
+
+  set order_clauses to []
+  set norm_sorts to []
+  if (has_map_key using desc, "sort") and ((desc at "sort") is not nothing)
+    set raw_sorts to desc at "sort"
+    if not (ng_is_list_value using raw_sorts)
+      give back record {ok: no, error: "sort must be an array", field: "sort"}
+    end
+    if (collections.length using raw_sorts) is greater than 4
+      give back record {ok: no, error: "Maximum 4 sort clauses allowed", field: "sort"}
+    end
+    for each srt in raw_sorts
+      if not (is_record_value using srt)
+        give back record {ok: no, error: "Sort entry must be an object", field: "sort"}
+      end
+      set skey to ""
+      set sdir to "desc"
+      if (has_map_key using srt, "field") and ((srt at "field") is not nothing)
+        set skey to text.trim using (text.from using (srt at "field"))
+      end
+      if (has_map_key using srt, "dir") and ((srt at "dir") is not nothing)
+        set sdir to text.lower using (text.trim using (text.from using (srt at "dir")))
+      end
+      if not (is_valid_field_key using skey) or (not (has_map_key using tspec.fields, skey))
+        give back record {ok: no, error: "Un-allowlisted sort field: " joined with skey, field: "sort.field"}
+      end
+      if sdir is not "asc" and sdir is not "desc"
+        give back record {ok: no, error: "Invalid sort direction: " joined with sdir, field: "sort.dir"}
+      end
+      set fspec to tspec.fields at skey
+      set order_clauses to collections.append using order_clauses, ((fspec at "col") joined with " " joined with (text.upper using sdir))
+      set norm_sorts to collections.append using norm_sorts, {"field": skey, "dir": sdir, "kind": (fspec at "kind")}
+    end
+  end
+  if (collections.length using order_clauses) is 0
+    set def_key to tspec.default_sort
+    set def_spec to tspec.fields at def_key
+    set order_clauses to collections.append using order_clauses, ((def_spec at "col") joined with " DESC")
+    set norm_sorts to collections.append using norm_sorts, {"field": def_key, "dir": "desc", "kind": (def_spec at "kind")}
+  end
+  set order_clauses to collections.append using order_clauses, (tspec.alias joined with ".id DESC")
+
+  set where_sql to ""
+  if (collections.length using where_clauses) is greater than 0
+    set where_sql to " WHERE " joined with (text.join using where_clauses, " AND ")
+  end
+  set params to collections.append using params, limit_v
+  set p_lim to text.from using (collections.length using params)
+  set params to collections.append using params, offset_v
+  set p_off to text.from using (collections.length using params)
+
+  set compiled_sql to "SELECT " joined with tspec.select_cols joined with " FROM " joined with tspec.from_clause joined with where_sql joined with " ORDER BY " joined with (text.join using order_clauses, ", ") joined with " LIMIT $" joined with p_lim joined with " OFFSET $" joined with p_off
+  set canon_obj to {"source_table": src_tbl, "content_type_slug": ct_slug, "taxonomy_terms": norm_terms, "filters": norm_filters, "sort": norm_sorts, "limit": limit_v, "offset": offset_v, "statement_timeout_ms": timeout_ms, "loop_depth": loop_depth}
+  set desc_sha to crypto.sha256_hex using (json.stringify using canon_obj)
+  give back record {ok: yes, compiled_sql: compiled_sql, params: params, descriptor_sha256: desc_sha, normalized: canon_obj, error: "", field: ""}
+end
+
+make ng_format_query_row_for_table using tbl, row
+  if tbl is "entries"
+    give back {"id": row.id, "id_str": (text.from using row.id), "content_type_id": row.content_type_id, "content_type_slug": row.content_type_slug, "slug": row.slug, "full_path": row.full_path, "title": row.title, "status": row.status, "published_at": row.published_at, "created_at": row.created_at, "updated_at": row.updated_at}
+  end
+  if tbl is "products"
+    give back {"id": row.id, "id_str": (text.from using row.id), "entry_id": row.entry_id, "sku": row.sku, "kind": row.kind, "price_cents": row.price_cents, "price_cents_str": (text.from using row.price_cents), "price_formatted": (format_cents_usd using row.price_cents), "compare_at_cents": row.compare_at_cents, "currency": row.currency, "stock_qty": row.stock_qty, "weight_g": row.weight_g, "tax_class": row.tax_class, "active": row.active, "slug": row.slug, "full_path": row.full_path, "title": row.title, "status": row.status, "created_at": row.created_at, "updated_at": row.updated_at}
+  end
+  if tbl is "orders"
+    give back {"id": row.id, "id_str": (text.from using row.id), "number": row.number, "customer_id": row.customer_id, "user_id": row.user_id, "status": row.status, "subtotal_cents": row.subtotal_cents, "subtotal_cents_str": (text.from using row.subtotal_cents), "total_cents": row.total_cents, "total_cents_str": (text.from using row.total_cents), "total_formatted": (format_cents_usd using row.total_cents), "currency": row.currency, "needs_review": row.needs_review, "created_at": row.created_at}
+  end
+  if tbl is "authors"
+    give back {"id": row.id, "id_str": (text.from using row.id), "entry_id": row.entry_id, "pen_name": row.pen_name, "active": row.active, "slug": row.slug, "full_path": row.full_path, "title": row.title, "status": row.status, "created_at": row.created_at, "updated_at": row.updated_at}
+  end
+  if tbl is "series"
+    give back {"id": row.id, "id_str": (text.from using row.id), "entry_id": row.entry_id, "author_id": row.author_id, "genre_slug": row.genre_slug, "reading_order_mode": row.reading_order_mode, "total_planned_books": row.total_planned_books, "active": row.active, "slug": row.slug, "full_path": row.full_path, "title": row.title, "status": row.status, "created_at": row.created_at}
+  end
+  if tbl is "books"
+    give back {"id": row.id, "id_str": (text.from using row.id), "entry_id": row.entry_id, "author_id": row.author_id, "series_id": row.series_id, "series_position": row.series_position, "isbn_13": row.isbn_13, "edition_format": row.edition_format, "page_count": row.page_count, "word_count": row.word_count, "genre_slug": row.genre_slug, "list_price_cents": row.list_price_cents, "list_price_cents_str": (text.from using row.list_price_cents), "list_price_formatted": (format_cents_usd using row.list_price_cents), "royalty_rate_bp": row.royalty_rate_bp, "currency": row.currency, "active": row.active, "slug": row.slug, "full_path": row.full_path, "title": row.title, "status": row.status, "created_at": row.created_at}
+  end
+  give back {"id": row.id, "id_str": (text.from using row.id), "entry_id": row.entry_id, "book_id": row.book_id, "chapter_number": row.chapter_number, "sort_order": row.sort_order, "is_sample": row.is_sample, "word_count": row.word_count, "reading_minutes": row.reading_minutes, "readability_score": row.readability_score, "slug": row.slug, "full_path": row.full_path, "title": row.title, "status": row.status}
+end
+
+make ng_row_matches_filter using item, flt
+  set fkey to flt at "field"
+  set fop to flt at "op"
+  set fkind to flt at "kind"
+  set exp_val to flt at "value"
+  set actual to nothing
+  if has_map_key using item, fkey
+    set actual to item at fkey
+  end
+  if fop is "is_null"
+    give back actual is nothing
+  end
+  if fop is "not_null"
+    give back actual is not nothing
+  end
+  if actual is nothing
+    give back no
+  end
+  if fop is "contains"
+    give back text.contains using (text.lower using (text.from using actual)), (text.lower using (text.from using exp_val))
+  end
+  if fop is "in"
+    for each cand in exp_val
+      if fkind is "int64"
+        if actual is cand
+          give back yes
+        end
+      otherwise
+        if (text.from using actual) is (text.from using cand)
+          give back yes
+        end
+      end
+    end
+    give back no
+  end
+  if fkind is "int64"
+    set ai_res to ng_parse_strict_int64 using actual, fkey
+    if not ai_res.ok
+      give back no
+    end
+    set av to ai_res.val
+    if fop is "eq"
+      give back av is exp_val
+    end
+    if fop is "neq"
+      give back av is not exp_val
+    end
+    if fop is "gt"
+      give back av is greater than exp_val
+    end
+    if fop is "gte"
+      give back av is at least exp_val
+    end
+    if fop is "lt"
+      give back av is less than exp_val
+    end
+    if fop is "lte"
+      give back av is at most exp_val
+    end
+    give back no
+  end
+  set as to text.from using actual
+  set es to text.from using exp_val
+  if fop is "eq"
+    give back as is es
+  end
+  if fop is "neq"
+    give back as is not es
+  end
+  if fop is "gt"
+    give back as is greater than es
+  end
+  if fop is "gte"
+    give back as is at least es
+  end
+  if fop is "lt"
+    give back as is less than es
+  end
+  if fop is "lte"
+    give back as is at most es
+  end
+  give back no
+end
+
+make ng_compare_items using a, b, sorts
+  for each srt in sorts
+    set fkey to srt at "field"
+    set sdir to srt at "dir"
+    set fkind to srt at "kind"
+    set va to nothing
+    set vb to nothing
+    if has_map_key using a, fkey
+      set va to a at fkey
+    end
+    if has_map_key using b, fkey
+      set vb to b at fkey
+    end
+    if va is not vb
+      set cmp to 0
+      if fkind is "int64"
+        set na to 0
+        set nb to 0
+        if va is not nothing
+          set pa to ng_parse_strict_int64 using va, fkey
+          if pa.ok
+            set na to pa.val
+          end
+        end
+        if vb is not nothing
+          set pb to ng_parse_strict_int64 using vb, fkey
+          if pb.ok
+            set nb to pb.val
+          end
+        end
+        if na is less than nb
+          set cmp to -1
+        end
+        if na is greater than nb
+          set cmp to 1
+        end
+      otherwise
+        set sa to ""
+        set sb to ""
+        if va is not nothing
+          set sa to text.from using va
+        end
+        if vb is not nothing
+          set sb to text.from using vb
+        end
+        if sa is less than sb
+          set cmp to -1
+        end
+        if sa is greater than sb
+          set cmp to 1
+        end
+      end
+      if cmp is not 0
+        if sdir is "desc"
+          give back 0 minus cmp
+        end
+        give back cmp
+      end
+    end
+  end
+  if (a at "id") is less than (b at "id")
+    give back 1
+  end
+  if (a at "id") is greater than (b at "id")
+    give back -1
+  end
+  give back 0
+end
+
+make execute_compiled_query_loop using stmts, desc
+  set comp to compile_query_descriptor using desc
+  if not comp.ok
+    give back record {ok: no, status: 422, error: comp.error, field: comp.field}
+  end
+  set norm to comp.normalized
+  set tbl to norm at "source_table"
+  set raw_rows to []
+  if tbl is "entries"
+    set raw_rows to data.query using stmts.query_entries_desc, record {filter_type: 0, content_type_id: 0, filter_status: 0, status: "", sort_by: "id", limit_rows: 5000, offset_rows: 0}
+  end
+  if tbl is "products" and stmts.commerce_ready
+    set raw_rows to data.query using stmts.commerce.products, record {mode: "all", iv: 0, sv: ""}
+  end
+  if tbl is "orders" and stmts.commerce_ready
+    set raw_rows to data.query using stmts.commerce.get_orders, record {mode: "all", iv: 0, sv: ""}
+  end
+  if tbl is "authors" and stmts.author_ready
+    set raw_rows to data.query using stmts.author.authors, record {mode: "all", iv: 0, sv: ""}
+  end
+  if tbl is "series" and stmts.author_ready
+    set raw_rows to data.query using stmts.author.series, record {mode: "all", iv: 0, sv: ""}
+  end
+  if tbl is "books" and stmts.author_ready
+    set raw_rows to data.query using stmts.author.books, record {mode: "all", iv: 0, sv: ""}
+  end
+  if tbl is "chapters" and stmts.author_ready
+    set raw_rows to data.query using stmts.author.chapters, record {mode: "all", iv: 0, sv: ""}
+  end
+
+  set term_filters to norm at "taxonomy_terms"
+  set has_term_filter to (collections.length using term_filters) is greater than 0
+  set allowed_entry_ids to {}
+  if has_term_filter
+    set first_term to yes
+    for each tf in term_filters
+      set cur_set to {}
+      set tx_row to data.one using stmts.get_taxonomy, record {lookup: "slug", iv: 0, sv: (tf at "taxonomy")}
+      if tx_row is not nothing
+        set tm_row to data.one using stmts.get_term, record {lookup: "tax_slug", id: 0, taxonomy_id: tx_row.id, slug: (tf at "term_slug")}
+        if tm_row is not nothing
+          set trows to data.query using stmts.query_entries_by_term, (build_term_in_params using [tm_row.id], 0, 0, 0, "", 5000, 0)
+          for each tr in trows
+            set cur_set to collections.put using cur_set, (text.from using tr.id), yes
+          end
+        end
+      end
+      if first_term
+        set allowed_entry_ids to cur_set
+        set first_term to no
+      otherwise
+        set next_set to {}
+        for each ek in (collections.keys using allowed_entry_ids)
+          if has_map_key using cur_set, ek
+            set next_set to collections.put using next_set, ek, yes
+          end
+        end
+        set allowed_entry_ids to next_set
+      end
+    end
+  end
+
+  set ct_slug to norm at "content_type_slug"
+  set filters to norm at "filters"
+  set matched to []
+  for each r in raw_rows
+    set item to ng_format_query_row_for_table using tbl, r
+    set keep to yes
+    if ct_slug is not ""
+      if has_map_key using item, "content_type_slug"
+        if (item at "content_type_slug") is not ct_slug
+          set keep to no
+        end
+      end
+    end
+    if keep and has_term_filter
+      set eid_key to ""
+      if tbl is "entries"
+        set eid_key to text.from using (item at "id")
+      otherwise
+        if has_map_key using item, "entry_id"
+          set eid_key to text.from using (item at "entry_id")
+        end
+      end
+      if eid_key is "" or (not (has_map_key using allowed_entry_ids, eid_key))
+        set keep to no
+      end
+    end
+    if keep
+      for each flt in filters
+        if not (ng_row_matches_filter using item, flt)
+          set keep to no
+        end
+      end
+    end
+    if keep
+      set matched to collections.append using matched, item
+    end
+  end
+
+  set sorts to norm at "sort"
+  set sorted to []
+  for each it in matched
+    set inserted to no
+    set next_sorted to []
+    for each existing in sorted
+      if (not inserted) and ((ng_compare_items using it, existing, sorts) is less than 0)
+        set next_sorted to collections.append using next_sorted, it
+        set inserted to yes
+      end
+      set next_sorted to collections.append using next_sorted, existing
+    end
+    if not inserted
+      set next_sorted to collections.append using next_sorted, it
+    end
+    set sorted to next_sorted
+  end
+
+  set total_items to collections.length using sorted
+  set lim to norm at "limit"
+  set off to norm at "offset"
+  set page_items to []
+  if off is less than total_items
+    set end_idx to off plus lim
+    if end_idx is greater than total_items
+      set end_idx to total_items
+    end
+    set page_items to collections.slice using sorted, off, end_idx
+  end
+
+  give back record {ok: yes, status: 200, data: {"items": page_items, "pagination": {"total_items": total_items, "total_items_str": (text.from using total_items), "limit": lim, "offset": off, "has_more": (off plus lim) is less than total_items}, "compiled_sql": comp.compiled_sql, "params": comp.params, "descriptor_sha256": comp.descriptor_sha256}}
+end
+
+make ng_resolve_visibility_subject using subj, ctx
+  if subj is "auth.is_authenticated" or subj is "auth.signed_in"
+    set b to no
+    if has_map_key using ctx, "auth_is_authenticated"
+      set b to is_truthy_val using (ctx at "auth_is_authenticated")
+    end
+    give back record {ok: yes, kind: "bool", found: yes, val: b}
+  end
+  if subj is "user.role" or subj is "auth.role"
+    set r to "guest"
+    if (has_map_key using ctx, "auth_user_role") and ((ctx at "auth_user_role") is not nothing)
+      set r_raw to text.lower using (text.trim using (text.from using (ctx at "auth_user_role")))
+      if r_raw is not ""
+        set r to r_raw
+      end
+    end
+    give back record {ok: yes, kind: "text", found: yes, val: r}
+  end
+  if subj is "user.id"
+    set uid to 0
+    if (has_map_key using ctx, "auth_user_id") and ((ctx at "auth_user_id") is not nothing)
+      set pr to ng_parse_strict_int64 using (ctx at "auth_user_id"), "user.id"
+      if pr.ok
+        set uid to pr.val
+      end
+    end
+    give back record {ok: yes, kind: "int64", found: (uid is greater than 0), val: uid}
+  end
+  if subj is "route.slug"
+    set rs to ""
+    if (has_map_key using ctx, "route_slug") and ((ctx at "route_slug") is not nothing)
+      set rs to text.from using (ctx at "route_slug")
+    end
+    give back record {ok: yes, kind: "text", found: (rs is not ""), val: rs}
+  end
+  if subj is "route.type"
+    set rt to ""
+    if (has_map_key using ctx, "route_type") and ((ctx at "route_type") is not nothing)
+      set rt to text.from using (ctx at "route_type")
+    end
+    give back record {ok: yes, kind: "text", found: (rt is not ""), val: rt}
+  end
+  if subj is "route.path"
+    set rp to ""
+    if (has_map_key using ctx, "route_path") and ((ctx at "route_path") is not nothing)
+      set rp to text.from using (ctx at "route_path")
+    end
+    give back record {ok: yes, kind: "text", found: (rp is not ""), val: rp}
+  end
+  if subj is "query.count" or subj is "query.total_count"
+    set qc to 0
+    if (has_map_key using ctx, "query_count") and ((ctx at "query_count") is not nothing)
+      set qp to ng_parse_strict_int64 using (ctx at "query_count"), "query.count"
+      if qp.ok
+        set qc to qp.val
+      end
+    end
+    give back record {ok: yes, kind: "int64", found: yes, val: qc}
+  end
+  if subj is "time.utc_ms"
+    set tm to call ng_now_ms
+    if (has_map_key using ctx, "time_utc_ms") and ((ctx at "time_utc_ms") is not nothing)
+      set tp to ng_parse_strict_int64 using (ctx at "time_utc_ms"), "time.utc_ms"
+      if tp.ok
+        set tm to tp.val
+      end
+    end
+    give back record {ok: yes, kind: "int64", found: yes, val: tm}
+  end
+  if subj is "entry.status" or subj is "entry.slug" or subj is "entry.content_type" or subj is "entry.author_id" or (text.starts_with using subj, "entry.")
+    set ekey to text.replace using subj, "entry.custom_fields.", ""
+    set ekey to text.replace using ekey, "entry.custom_field.", ""
+    set ekey to text.replace using ekey, "entry.", ""
+    if not (is_valid_field_key using ekey)
+      give back record {ok: no, error: "Invalid entry visibility subject: " joined with subj}
+    end
+    set flat_key to "entry_" joined with ekey
+    if (has_map_key using ctx, flat_key) and ((ctx at flat_key) is not nothing)
+      set fv to ctx at flat_key
+      if ekey is "author_id" or ekey is "price_cents" or ekey is "stock_qty" or ekey is "word_count" or ekey is "list_price_cents"
+        set ip to ng_parse_strict_int64 using fv, subj
+        if ip.ok
+          give back record {ok: yes, kind: "int64", found: yes, val: ip.val}
+        end
+      end
+      give back record {ok: yes, kind: "text", found: yes, val: (text.from using fv)}
+    end
+    if (has_map_key using ctx, "entry_fields") and (is_record_value using (ctx at "entry_fields"))
+      set ef to ctx at "entry_fields"
+      if (has_map_key using ef, ekey) and ((ef at ekey) is not nothing)
+        set efv to ef at ekey
+        set ip2 to ng_parse_strict_int64 using efv, subj
+        if ip2.ok
+          give back record {ok: yes, kind: "int64", found: yes, val: ip2.val}
+        end
+        give back record {ok: yes, kind: "text", found: yes, val: (text.from using efv)}
+      end
+    end
+    give back record {ok: yes, kind: "text", found: no, val: ""}
+  end
+  give back record {ok: no, error: "Un-allowlisted visibility subject: " joined with subj}
+end
+
+make ng_eval_single_visibility_rule using rule, ctx
+  if not (is_record_value using rule)
+    give back record {ok: no, match: no, error: "Visibility rule must be an object"}
+  end
+  set subj to ""
+  set op to ""
+  if (has_map_key using rule, "subject") and ((rule at "subject") is not nothing)
+    set subj to text.trim using (text.from using (rule at "subject"))
+  end
+  if (has_map_key using rule, "op") and ((rule at "op") is not nothing)
+    set op to text.lower using (text.trim using (text.from using (rule at "op")))
+  end
+  set sres to ng_resolve_visibility_subject using subj, ctx
+  if not sres.ok
+    give back record {ok: no, match: no, error: sres.error}
+  end
+
+  if op is "exists"
+    give back record {ok: yes, match: sres.found, error: ""}
+  end
+  if op is "not_exists"
+    give back record {ok: yes, match: (not sres.found), error: ""}
+  end
+
+  set rval to nothing
+  if has_map_key using rule, "value"
+    set rval to rule at "value"
+  end
+
+  if sres.kind is "bool"
+    set eb to is_truthy_val using rval
+    if op is "eq"
+      give back record {ok: yes, match: (sres.val is eb), error: ""}
+    end
+    if op is "neq"
+      give back record {ok: yes, match: (sres.val is not eb), error: ""}
+    end
+    give back record {ok: no, match: no, error: "Boolean visibility subject supports only eq/neq"}
+  end
+
+  set is_num_op to (op is "gt" or op is "gte" or op is "lt" or op is "lte")
+  if sres.kind is "int64" or is_num_op
+    if not sres.found
+      give back record {ok: yes, match: (op is "neq"), error: ""}
+    end
+    set av_res to ng_parse_strict_int64 using sres.val, subj
+    if not av_res.ok
+      give back record {ok: yes, match: no, error: ""}
+    end
+    if op is "in" or op is "not_in"
+      if not (ng_is_list_value using rval)
+        give back record {ok: no, match: no, error: "in/not_in requires array"}
+      end
+      set matched_n to no
+      for each item in rval
+        set iv_res to ng_parse_strict_int64 using item, subj
+        if not iv_res.ok
+          give back record {ok: no, match: no, error: iv_res.error}
+        end
+        if av_res.val is iv_res.val
+          set matched_n to yes
+        end
+      end
+      if op is "in"
+        give back record {ok: yes, match: matched_n, error: ""}
+      end
+      give back record {ok: yes, match: (not matched_n), error: ""}
+    end
+    set ev_res to ng_parse_strict_int64 using rval, subj
+    if not ev_res.ok
+      give back record {ok: no, match: no, error: ev_res.error}
+    end
+    if op is "eq"
+      give back record {ok: yes, match: (av_res.val is ev_res.val), error: ""}
+    end
+    if op is "neq"
+      give back record {ok: yes, match: (av_res.val is not ev_res.val), error: ""}
+    end
+    if op is "gt"
+      give back record {ok: yes, match: (av_res.val is greater than ev_res.val), error: ""}
+    end
+    if op is "gte"
+      give back record {ok: yes, match: (av_res.val is at least ev_res.val), error: ""}
+    end
+    if op is "lt"
+      give back record {ok: yes, match: (av_res.val is less than ev_res.val), error: ""}
+    end
+    if op is "lte"
+      give back record {ok: yes, match: (av_res.val is at most ev_res.val), error: ""}
+    end
+    give back record {ok: no, match: no, error: "Unsupported numeric visibility operator: " joined with op}
+  end
+
+  set astr to text.from using sres.val
+  if not sres.found
+    set astr to ""
+  end
+  if op is "eq"
+    give back record {ok: yes, match: (astr is (text.from using rval)), error: ""}
+  end
+  if op is "neq"
+    give back record {ok: yes, match: (astr is not (text.from using rval)), error: ""}
+  end
+  if op is "contains"
+    give back record {ok: yes, match: (text.contains using (text.lower using astr), (text.lower using (text.from using rval))), error: ""}
+  end
+  if op is "in" or op is "not_in"
+    if not (ng_is_list_value using rval)
+      give back record {ok: no, match: no, error: "in/not_in requires array"}
+    end
+    set matched_s to no
+    for each item in rval
+      if astr is (text.from using item)
+        set matched_s to yes
+      end
+    end
+    if op is "in"
+      give back record {ok: yes, match: matched_s, error: ""}
+    end
+    give back record {ok: yes, match: (not matched_s), error: ""}
+  end
+  give back record {ok: no, match: no, error: "Un-allowlisted visibility operator: " joined with op}
+end
+
+make evaluate_visibility_rules using rules_obj, ctx
+  if rules_obj is nothing
+    give back record {ok: yes, visible: yes, error: ""}
+  end
+  if not (is_record_value using rules_obj)
+    give back record {ok: no, visible: no, error: "visibility_rules must be a JSON object"}
+  end
+  if not (has_map_key using rules_obj, "rules")
+    give back record {ok: yes, visible: yes, error: ""}
+  end
+  set rules_list to rules_obj at "rules"
+  if not (ng_is_list_value using rules_list)
+    give back record {ok: no, visible: no, error: "visibility_rules.rules must be an array"}
+  end
+  set rlen to collections.length using rules_list
+  if rlen is 0
+    give back record {ok: yes, visible: yes, error: ""}
+  end
+  if rlen is greater than 12
+    give back record {ok: no, visible: no, error: "Maximum 12 visibility rules allowed"}
+  end
+  set mode to "all"
+  if (has_map_key using rules_obj, "mode") and ((rules_obj at "mode") is not nothing)
+    set mode to text.lower using (text.trim using (text.from using (rules_obj at "mode")))
+  end
+  if mode is not "all" and mode is not "any"
+    give back record {ok: no, visible: no, error: "visibility_rules.mode must be 'all' or 'any'"}
+  end
+  for each r in rules_list
+    set rr to ng_eval_single_visibility_rule using r, ctx
+    if not rr.ok
+      give back record {ok: no, visible: no, error: rr.error}
+    end
+    if mode is "all" and (not rr.match)
+      give back record {ok: yes, visible: no, error: ""}
+    end
+    if mode is "any" and rr.match
+      give back record {ok: yes, visible: yes, error: ""}
+    end
+  end
+  give back record {ok: yes, visible: (mode is "all"), error: ""}
+end
+
+make ng_compute_component_sha256 using slug, category, tree_obj, prop_schema_obj, vis_obj
+  set payload to {"slug": slug, "category": category, "tree": tree_obj, "prop_schema": prop_schema_obj, "visibility_rules": vis_obj}
+  give back crypto.sha256_hex using (json.stringify using payload)
+end
+
+make ng_apply_component_overrides using tree_obj, prop_schema_obj, overrides_obj
+  set merged_ctx to {}
+  if is_record_value using prop_schema_obj
+    for each pk in (collections.keys using prop_schema_obj)
+      set pdef to prop_schema_obj at pk
+      if (is_record_value using pdef) and (has_map_key using pdef, "default") and ((pdef at "default") is not nothing)
+        set merged_ctx to collections.put using merged_ctx, pk, (pdef at "default")
+      end
+    end
+  end
+  if is_record_value using overrides_obj
+    for each okk in (collections.keys using overrides_obj)
+      if is_valid_field_key using okk
+        set merged_ctx to collections.put using merged_ctx, okk, (overrides_obj at okk)
+      end
+    end
+  end
+  give back merged_ctx
+end
+
+make render_synced_component_node using stmts, theme, registry, props, ctx, depth
+  if not stmts.nextgen_ready
+    give back ""
+  end
+  set crow to nothing
+  if (has_map_key using props, "component_id") and ((props at "component_id") is not nothing)
+    set crow to data.one using stmts.nextgen.sc_get, record {mode: "id", sv: (text.from using (props at "component_id"))}
+  otherwise
+    if (has_map_key using props, "slug") and ((props at "slug") is not nothing)
+      set crow to data.one using stmts.nextgen.sc_get, record {mode: "slug", sv: (text.from using (props at "slug"))}
+    end
+  end
+  if crow is nothing or crow.status is not "active"
+    give back ""
+  end
+  try
+    set vis_obj to json.parse using crow.visibility_rules_json
+    set vres to evaluate_visibility_rules using vis_obj, ctx
+    if (not vres.ok) or (not vres.visible)
+      give back ""
+    end
+  catch err
+  end
+  try
+    set comp_tree to json.parse using crow.tree_json
+    set pschema to json.parse using crow.prop_schema_json
+    set overrides to {}
+    if (has_map_key using props, "overrides") and (is_record_value using (props at "overrides"))
+      set overrides to props at "overrides"
+    end
+    set merged_props_ctx to ng_apply_component_overrides using comp_tree, pschema, overrides
+    set next_ctx to ctx
+    for each mk in (collections.keys using merged_props_ctx)
+      set next_ctx to collections.put using next_ctx, mk, (merged_props_ctx at mk)
+    end
+    give back render_grex_node using stmts, theme, registry, comp_tree, next_ctx, (depth plus 1)
+  catch err
+    give back ""
+  end
+end
+
+make ng_format_component_row using row, usages_count
+  set tree_obj to {}
+  set pschema_obj to {}
+  set vis_obj to {}
+  try
+    set tree_obj to json.parse using row.tree_json
+  catch err
+  end
+  try
+    set pschema_obj to json.parse using row.prop_schema_json
+  catch err
+  end
+  try
+    set vis_obj to json.parse using row.visibility_rules_json
+  catch err
+  end
+  give back {"id": row.id, "slug": row.slug, "name": row.name, "category": row.category, "description": row.description, "tree": tree_obj, "prop_schema": pschema_obj, "visibility_rules": vis_obj, "content_sha256": row.content_sha256, "version": row.version, "version_str": (text.from using row.version), "status": row.status, "usages_count": usages_count, "usages_count_str": (text.from using usages_count), "created_by": row.created_by, "created_at_ms": row.created_at_ms, "created_at_ms_str": (text.from using row.created_at_ms), "updated_at_ms": row.updated_at_ms, "updated_at_ms_str": (text.from using row.updated_at_ms)}
+end
+
+make ng_parse_json_body using req
+  try
+    set payload to server.parse_json using req
+    give back record {ok: yes, data: payload, error: ""}
+  catch err
+    give back record {ok: no, data: nothing, error: err.message}
+  end
+end
+
+route "POST" "/api/query/preview" using req
+  set auth to require_api_auth using stmts, req, "entries:read", yes
+  if not auth.ok
+    give back auth.response
+  end
+  if not stmts.nextgen_ready
+    give back ng_error using 503, "nextgen_schema_unavailable", ("Next-Gen 006 schema is not migrated yet: " joined with stmts.nextgen.err), ""
+  end
+  set jres to ng_parse_json_body using req
+  if not jres.ok
+    give back ng_error using 400, "invalid_json", "Invalid JSON payload", ""
+  end
+  set payload to jres.data
+  try
+    set desc to payload
+    if (is_record_value using payload) and (payload has "query_descriptor") and (is_record_value using (payload at "query_descriptor"))
+      set desc to payload at "query_descriptor"
+    end
+    set res to execute_compiled_query_loop using stmts, desc
+    if not res.ok
+      give back ng_error using res.status, "invalid_query_descriptor", res.error, res.field
+    end
+    give back server.json using 200, res.data
+  catch err
+    give back ng_error using 500, "execution_error", err.message, ""
+  end
+end
+
+route "GET" "/api/query-loops" using req
+  set auth to require_api_auth using stmts, req, "entries:read", no
+  if not auth.ok
+    give back auth.response
+  end
+  if not stmts.nextgen_ready
+    give back ng_error using 503, "nextgen_schema_unavailable", ("Next-Gen 006 schema is not migrated yet: " joined with stmts.nextgen.err), ""
+  end
+  set rows to data.query using stmts.nextgen.ql_get, record {mode: "all", sv: ""}
+  set out to []
+  for each r in rows
+    set desc_obj to {}
+    try
+      set desc_obj to json.parse using r.descriptor_json
+    catch err
+    end
+    set out to collections.append using out, {"id": r.id, "slug": r.slug, "name": r.name, "source_table": r.source_table, "descriptor": desc_obj, "compiled_sql": r.compiled_sql, "descriptor_sha256": r.descriptor_sha256, "max_limit": r.max_limit, "max_limit_str": (text.from using r.max_limit), "statement_timeout_ms": r.statement_timeout_ms, "statement_timeout_ms_str": (text.from using r.statement_timeout_ms), "created_by": r.created_by, "created_at_ms": r.created_at_ms, "updated_at_ms": r.updated_at_ms}
+  end
+  give back server.json using 200, {"query_loops": out}
+end
+
+route "POST" "/api/query-loops" using req
+  set auth to require_api_auth using stmts, req, "entries:create", yes
+  if not auth.ok
+    give back auth.response
+  end
+  if not stmts.nextgen_ready
+    give back ng_error using 503, "nextgen_schema_unavailable", ("Next-Gen 006 schema is not migrated yet: " joined with stmts.nextgen.err), ""
+  end
+  set jres to ng_parse_json_body using req
+  if not jres.ok
+    give back ng_error using 400, "invalid_json", "Invalid JSON payload", ""
+  end
+  set payload to jres.data
+  try
+    set slug_raw to ""
+    set name_raw to ""
+    if payload has "slug" and (payload at "slug") is not nothing
+      set slug_raw to text.lower using (text.trim using (text.from using (payload at "slug")))
+    end
+    if payload has "name" and (payload at "name") is not nothing
+      set name_raw to text.trim using (text.from using (payload at "name"))
+    end
+    if not (ng_is_valid_component_slug using slug_raw)
+      give back ng_error using 422, "invalid_slug", "Query loop slug must match ^[a-z0-9-]{2,80}$", "slug"
+    end
+    if (text.length using name_raw) is less than 1 or (text.length using name_raw) is greater than 120
+      give back ng_error using 422, "invalid_name", "Query loop name must be 1..120 characters", "name"
+    end
+    set desc to {}
+    if payload has "descriptor" and (is_record_value using (payload at "descriptor"))
+      set desc to payload at "descriptor"
+    otherwise
+      if payload has "query_descriptor" and (is_record_value using (payload at "query_descriptor"))
+        set desc to payload at "query_descriptor"
+      end
+    end
+    set comp to compile_query_descriptor using desc
+    if not comp.ok
+      give back ng_error using 422, "invalid_query_descriptor", comp.error, comp.field
+    end
+    set existing to data.one using stmts.nextgen.ql_get, record {mode: "slug", sv: slug_raw}
+    if existing is not nothing
+      give back ng_error using 409, "slug_exists", "Query loop slug already exists", "slug"
+    end
+    set ql_id to "ql_" joined with (crypto.random_hex using 16)
+    set now_ms to call ng_now_ms
+    set norm to comp.normalized
+    set actor to "user:" joined with (text.from using auth.session.user_id)
+    call data.execute using stmts.nextgen.ql_ins, record {id: ql_id, slug: slug_raw, name: name_raw, source_table: (norm at "source_table"), descriptor_json: (json.stringify using norm), compiled_sql: comp.compiled_sql, descriptor_sha256: comp.descriptor_sha256, max_limit: (norm at "limit"), statement_timeout_ms: (norm at "statement_timeout_ms"), created_by: actor, created_at_ms: now_ms, updated_at_ms: now_ms}
+    give back server.json using 201, {"ok": yes, "query_loop": {"id": ql_id, "slug": slug_raw, "name": name_raw, "source_table": (norm at "source_table"), "descriptor": norm, "compiled_sql": comp.compiled_sql, "descriptor_sha256": comp.descriptor_sha256, "max_limit": (norm at "limit"), "statement_timeout_ms": (norm at "statement_timeout_ms"), "created_at_ms": now_ms, "updated_at_ms": now_ms}}
+  catch err
+    give back ng_error using 500, "execution_error", err.message, ""
+  end
+end
+
+route "POST" "/api/query-loops/{id}/execute" using req
+  set auth to require_api_auth using stmts, req, "entries:read", yes
+  if not auth.ok
+    give back auth.response
+  end
+  if not stmts.nextgen_ready
+    give back ng_error using 503, "nextgen_schema_unavailable", ("Next-Gen 006 schema is not migrated yet: " joined with stmts.nextgen.err), ""
+  end
+  set ql to data.one using stmts.nextgen.ql_get, record {mode: "id", sv: req.params.id}
+  if ql is nothing
+    give back ng_error using 404, "not_found", "Query loop not found", ""
+  end
+  try
+    set desc to json.parse using ql.descriptor_json
+    set res to execute_compiled_query_loop using stmts, desc
+    if not res.ok
+      give back ng_error using res.status, "invalid_query_descriptor", res.error, res.field
+    end
+    give back server.json using 200, res.data
+  catch err
+    give back ng_error using 500, "execution_error", err.message, ""
+  end
+end
+
+route "DELETE" "/api/query-loops/{id}" using req
+  set auth to require_api_auth using stmts, req, "entries:delete:any", yes
+  if not auth.ok
+    give back auth.response
+  end
+  if not stmts.nextgen_ready
+    give back ng_error using 503, "nextgen_schema_unavailable", ("Next-Gen 006 schema is not migrated yet: " joined with stmts.nextgen.err), ""
+  end
+  set ql to data.one using stmts.nextgen.ql_get, record {mode: "id", sv: req.params.id}
+  if ql is nothing
+    give back ng_error using 404, "not_found", "Query loop not found", ""
+  end
+  call data.execute using stmts.nextgen.ql_del, record {id: ql.id}
+  give back server.json using 200, {"ok": yes, "deleted_id": ql.id}
+end
+
+route "POST" "/api/visibility/evaluate" using req
+  set auth to require_api_auth using stmts, req, "entries:read", yes
+  if not auth.ok
+    give back auth.response
+  end
+  set jres to ng_parse_json_body using req
+  if not jres.ok
+    give back ng_error using 400, "invalid_json", "Invalid JSON payload", ""
+  end
+  set payload to jres.data
+  try
+    set vis_ctx to {"auth_is_authenticated": yes, "auth_user_id": auth.session.user_id, "auth_user_role": auth.session.role, "route_path": req.path}
+    if payload has "context" and (is_record_value using (payload at "context"))
+      set sim to payload at "context"
+      if has_map_key using sim, "is_authenticated"
+        set vis_ctx to collections.put using vis_ctx, "auth_is_authenticated", (is_truthy_val using (sim at "is_authenticated"))
+      end
+      if (has_map_key using sim, "user_role") and ((sim at "user_role") is not nothing)
+        set vis_ctx to collections.put using vis_ctx, "auth_user_role", (text.from using (sim at "user_role"))
+      end
+      if (has_map_key using sim, "user_id") and ((sim at "user_id") is not nothing)
+        set vis_ctx to collections.put using vis_ctx, "auth_user_id", (sim at "user_id")
+      end
+      if (has_map_key using sim, "query_count") and ((sim at "query_count") is not nothing)
+        set vis_ctx to collections.put using vis_ctx, "query_count", (sim at "query_count")
+      end
+      if (has_map_key using sim, "route_slug") and ((sim at "route_slug") is not nothing)
+        set vis_ctx to collections.put using vis_ctx, "route_slug", (text.from using (sim at "route_slug"))
+      end
+      if (has_map_key using sim, "route_type") and ((sim at "route_type") is not nothing)
+        set vis_ctx to collections.put using vis_ctx, "route_type", (text.from using (sim at "route_type"))
+      end
+      if (has_map_key using sim, "entry_fields") and (is_record_value using (sim at "entry_fields"))
+        set vis_ctx to collections.put using vis_ctx, "entry_fields", (sim at "entry_fields")
+      end
+      if (has_map_key using sim, "entry_status") and ((sim at "entry_status") is not nothing)
+        set vis_ctx to collections.put using vis_ctx, "entry_status", (text.from using (sim at "entry_status"))
+      end
+    end
+
+    set visible to yes
+    if payload has "visibility_rules" and (payload at "visibility_rules") is not nothing
+      set vres to evaluate_visibility_rules using (payload at "visibility_rules"), vis_ctx
+      if not vres.ok
+        give back ng_error using 422, "invalid_visibility_rules", vres.error, "visibility_rules"
+      end
+      set visible to vres.visible
+    end
+
+    set rendered_html to ""
+    if payload has "tree" and (is_record_value using (payload at "tree"))
+      set val_res to validate_grex_node using (payload at "tree"), 0
+      if not val_res.ok
+        give back ng_error using 422, "invalid_grex_tree", val_res.error, "tree"
+      end
+      set rendered_html to render_validated_grex_html_with_ctx using stmts, (payload at "tree"), vis_ctx, 0
+    end
+    give back server.json using 200, {"ok": yes, "visible": visible, "rendered_html": rendered_html}
+  catch err
+    give back ng_error using 500, "execution_error", err.message, ""
+  end
+end
+
+route "GET" "/api/components" using req
+  set auth to require_api_auth using stmts, req, "entries:read", no
+  if not auth.ok
+    give back auth.response
+  end
+  if not stmts.nextgen_ready
+    give back ng_error using 503, "nextgen_schema_unavailable", ("Next-Gen 006 schema is not migrated yet: " joined with stmts.nextgen.err), ""
+  end
+  set rows to data.query using stmts.nextgen.sc_get, record {mode: "all", sv: ""}
+  set out to []
+  for each r in rows
+    set urows to data.query using stmts.nextgen.sc_usages, record {mode: "comp", comp_id: r.id, uid: "", stype: "", skey: "", nid: ""}
+    set out to collections.append using out, (ng_format_component_row using r, (collections.length using urows))
+  end
+  give back server.json using 200, {"components": out}
+end
+
+route "POST" "/api/components" using req
+  set auth to require_api_auth using stmts, req, "entries:publish", yes
+  if not auth.ok
+    give back auth.response
+  end
+  if not stmts.nextgen_ready
+    give back ng_error using 503, "nextgen_schema_unavailable", ("Next-Gen 006 schema is not migrated yet: " joined with stmts.nextgen.err), ""
+  end
+  set jres to ng_parse_json_body using req
+  if not jres.ok
+    give back ng_error using 400, "invalid_json", "Invalid JSON payload", ""
+  end
+  set payload to jres.data
+  try
+    set slug_raw to ""
+    set name_raw to ""
+    set cat_raw to "custom"
+    set desc_raw to ""
+    if payload has "slug" and (payload at "slug") is not nothing
+      set slug_raw to text.lower using (text.trim using (text.from using (payload at "slug")))
+    end
+    if payload has "name" and (payload at "name") is not nothing
+      set name_raw to text.trim using (text.from using (payload at "name"))
+    end
+    if payload has "category" and (payload at "category") is not nothing
+      set cat_raw to text.lower using (text.trim using (text.from using (payload at "category")))
+    end
+    if payload has "description" and (payload at "description") is not nothing
+      set desc_raw to text.trim using (text.from using (payload at "description"))
+    end
+    if not (ng_is_valid_component_slug using slug_raw)
+      give back ng_error using 422, "invalid_slug", "Component slug must match ^[a-z0-9-]{2,80}$", "slug"
+    end
+    if (text.length using name_raw) is less than 1 or (text.length using name_raw) is greater than 120
+      give back ng_error using 422, "invalid_name", "Component name must be 1..120 characters", "name"
+    end
+    if not (ng_is_allowed_component_category using cat_raw)
+      give back ng_error using 422, "invalid_category", "Unsupported component category", "category"
+    end
+    if not (payload has "tree") or (not (is_record_value using (payload at "tree")))
+      give back ng_error using 422, "invalid_tree", "Component tree JSON object is required", "tree"
+    end
+    set tree_obj to payload at "tree"
+    set val_tree to validate_grex_node using tree_obj, 0
+    if not val_tree.ok
+      give back ng_error using 422, "invalid_grex_tree", val_tree.error, "tree"
+    end
+
+    set pschema_obj to {}
+    if payload has "prop_schema" and (payload at "prop_schema") is not nothing
+      if not (is_record_value using (payload at "prop_schema"))
+        give back ng_error using 422, "invalid_prop_schema", "prop_schema must be an object", "prop_schema"
+      end
+      set pschema_obj to payload at "prop_schema"
+      for each pk in (collections.keys using pschema_obj)
+        set pdef to pschema_obj at pk
+        if not (is_record_value using pdef) or (not (has_map_key using pdef, "type")) or (not (ng_is_allowed_prop_type using (text.from using (pdef at "type"))))
+          give back ng_error using 422, "invalid_prop_schema", "Invalid prop_schema type for " joined with pk, "prop_schema"
+        end
+      end
+    end
+
+    set vis_obj to {}
+    if payload has "visibility_rules" and (payload at "visibility_rules") is not nothing
+      set vchk to evaluate_visibility_rules using (payload at "visibility_rules"), {"auth_is_authenticated": no, "auth_user_role": "guest"}
+      if not vchk.ok
+        give back ng_error using 422, "invalid_visibility_rules", vchk.error, "visibility_rules"
+      end
+      set vis_obj to payload at "visibility_rules"
+    end
+
+    set existing to data.one using stmts.nextgen.sc_get, record {mode: "slug", sv: slug_raw}
+    if existing is not nothing
+      give back ng_error using 409, "slug_exists", "Synced component slug already exists", "slug"
+    end
+
+    set cmp_id to "cmp_" joined with (crypto.random_hex using 16)
+    set rev_id to "rev_" joined with (crypto.random_hex using 16)
+    set now_ms to call ng_now_ms
+    set digest to ng_compute_component_sha256 using slug_raw, cat_raw, tree_obj, pschema_obj, vis_obj
+    set actor to "user:" joined with (text.from using auth.session.user_id)
+    set tree_s to json.stringify using tree_obj
+    set pschema_s to json.stringify using pschema_obj
+    set vis_s to json.stringify using vis_obj
+
+    set tx to data.begin using stmts.db
+    try
+      call data.execute using stmts.nextgen.sc_ins, record {id: cmp_id, slug: slug_raw, name: name_raw, category: cat_raw, description: desc_raw, tree_json: tree_s, prop_schema_json: pschema_s, visibility_rules_json: vis_s, content_sha256: digest, version: 1, status: "active", created_by: actor, created_at_ms: now_ms, updated_at_ms: now_ms}, tx
+      call data.execute using stmts.nextgen.sc_ins_rev, record {id: rev_id, component_id: cmp_id, version: 1, tree_json: tree_s, prop_schema_json: pschema_s, visibility_rules_json: vis_s, content_sha256: digest, change_note: "Initial component snapshot", created_by: actor, created_at_ms: now_ms}, tx
+      call data.commit using tx
+    catch tx_err
+      call data.rollback using tx
+      give back ng_error using 500, "db_error", tx_err.message, ""
+    end
+    call ng_bump_component_caches using stmts
+    set created_row to data.one using stmts.nextgen.sc_get, record {mode: "id", sv: cmp_id}
+    give back server.json using 201, {"ok": yes, "component": (ng_format_component_row using created_row, 0)}
+  catch err
+    give back ng_error using 500, "execution_error", err.message, ""
+  end
+end
+
+route "GET" "/api/components/{id}" using req
+  set auth to require_api_auth using stmts, req, "entries:read", no
+  if not auth.ok
+    give back auth.response
+  end
+  if not stmts.nextgen_ready
+    give back ng_error using 503, "nextgen_schema_unavailable", ("Next-Gen 006 schema is not migrated yet: " joined with stmts.nextgen.err), ""
+  end
+  set row to data.one using stmts.nextgen.sc_get, record {mode: "id", sv: req.params.id}
+  if row is nothing
+    give back ng_error using 404, "not_found", "Synced component not found", ""
+  end
+  set urows to data.query using stmts.nextgen.sc_usages, record {mode: "comp", comp_id: row.id, uid: "", stype: "", skey: "", nid: ""}
+  give back server.json using 200, {"component": (ng_format_component_row using row, (collections.length using urows))}
+end
+
+make handle_component_update using stmts, req, auth
+  if not stmts.nextgen_ready
+    give back ng_error using 503, "nextgen_schema_unavailable", ("Next-Gen 006 schema is not migrated yet: " joined with stmts.nextgen.err), ""
+  end
+  set existing to data.one using stmts.nextgen.sc_get, record {mode: "id", sv: req.params.id}
+  if existing is nothing
+    give back ng_error using 404, "not_found", "Synced component not found", ""
+  end
+  set jres to ng_parse_json_body using req
+  if not jres.ok
+    give back ng_error using 400, "invalid_json", "Invalid JSON payload", ""
+  end
+  set payload to jres.data
+  try
+    set next_name to existing.name
+    set next_cat to existing.category
+    set next_desc to existing.description
+    set next_status to existing.status
+    set tree_obj to json.parse using existing.tree_json
+    set pschema_obj to json.parse using existing.prop_schema_json
+    set vis_obj to json.parse using existing.visibility_rules_json
+    set change_note to "Component updated"
+
+    if payload has "name" and (payload at "name") is not nothing
+      set next_name to text.trim using (text.from using (payload at "name"))
+      if (text.length using next_name) is less than 1 or (text.length using next_name) is greater than 120
+        give back ng_error using 422, "invalid_name", "Component name must be 1..120 characters", "name"
+      end
+    end
+    if payload has "category" and (payload at "category") is not nothing
+      set next_cat to text.lower using (text.trim using (text.from using (payload at "category")))
+      if not (ng_is_allowed_component_category using next_cat)
+        give back ng_error using 422, "invalid_category", "Unsupported component category", "category"
+      end
+    end
+    if payload has "description" and (payload at "description") is not nothing
+      set next_desc to text.trim using (text.from using (payload at "description"))
+    end
+    if payload has "status" and (payload at "status") is not nothing
+      set next_status to text.lower using (text.trim using (text.from using (payload at "status")))
+      if next_status is not "active" and next_status is not "archived"
+        give back ng_error using 422, "invalid_status", "Status must be active or archived", "status"
+      end
+    end
+    if payload has "tree" and (payload at "tree") is not nothing
+      if not (is_record_value using (payload at "tree"))
+        give back ng_error using 422, "invalid_tree", "Component tree must be a JSON object", "tree"
+      end
+      set val_tree to validate_grex_node using (payload at "tree"), 0
+      if not val_tree.ok
+        give back ng_error using 422, "invalid_grex_tree", val_tree.error, "tree"
+      end
+      set tree_obj to payload at "tree"
+    end
+    if payload has "prop_schema" and (payload at "prop_schema") is not nothing
+      if not (is_record_value using (payload at "prop_schema"))
+        give back ng_error using 422, "invalid_prop_schema", "prop_schema must be an object", "prop_schema"
+      end
+      set pschema_obj to payload at "prop_schema"
+    end
+    if payload has "visibility_rules" and (payload at "visibility_rules") is not nothing
+      set vchk to evaluate_visibility_rules using (payload at "visibility_rules"), {"auth_is_authenticated": no, "auth_user_role": "guest"}
+      if not vchk.ok
+        give back ng_error using 422, "invalid_visibility_rules", vchk.error, "visibility_rules"
+      end
+      set vis_obj to payload at "visibility_rules"
+    end
+    if payload has "change_note" and (payload at "change_note") is not nothing
+      set change_note to text.trim using (text.from using (payload at "change_note"))
+    end
+
+    set next_ver to existing.version plus 1
+    set now_ms to call ng_now_ms
+    set digest to ng_compute_component_sha256 using existing.slug, next_cat, tree_obj, pschema_obj, vis_obj
+    set rev_id to "rev_" joined with (crypto.random_hex using 16)
+    set actor to "user:" joined with (text.from using auth.session.user_id)
+    set tree_s to json.stringify using tree_obj
+    set pschema_s to json.stringify using pschema_obj
+    set vis_s to json.stringify using vis_obj
+
+    set tx to data.begin using stmts.db
+    try
+      call data.execute using stmts.nextgen.sc_upd, record {name: next_name, category: next_cat, description: next_desc, tree_json: tree_s, prop_schema_json: pschema_s, visibility_rules_json: vis_s, content_sha256: digest, version: next_ver, status: next_status, updated_at_ms: now_ms, id: existing.id}, tx
+      call data.execute using stmts.nextgen.sc_ins_rev, record {id: rev_id, component_id: existing.id, version: next_ver, tree_json: tree_s, prop_schema_json: pschema_s, visibility_rules_json: vis_s, content_sha256: digest, change_note: change_note, created_by: actor, created_at_ms: now_ms}, tx
+      call data.commit using tx
+    catch tx_err
+      call data.rollback using tx
+      give back ng_error using 500, "db_error", tx_err.message, ""
+    end
+    call ng_bump_component_caches using stmts
+    set urows to data.query using stmts.nextgen.sc_usages, record {mode: "comp", comp_id: existing.id, uid: "", stype: "", skey: "", nid: ""}
+    set ucnt to collections.length using urows
+    set updated_row to data.one using stmts.nextgen.sc_get, record {mode: "id", sv: existing.id}
+    give back server.json using 200, {"ok": yes, "component": (ng_format_component_row using updated_row, ucnt), "propagated_usages_count": ucnt}
+  catch err
+    give back ng_error using 500, "execution_error", err.message, ""
+  end
+end
+
+route "PUT" "/api/components/{id}" using req
+  set auth to require_api_auth using stmts, req, "entries:publish", yes
+  if not auth.ok
+    give back auth.response
+  end
+  give back handle_component_update using stmts, req, auth
+end
+
+route "PATCH" "/api/components/{id}" using req
+  set auth to require_api_auth using stmts, req, "entries:publish", yes
+  if not auth.ok
+    give back auth.response
+  end
+  give back handle_component_update using stmts, req, auth
+end
+
+route "DELETE" "/api/components/{id}" using req
+  set auth to require_api_auth using stmts, req, "entries:delete:any", yes
+  if not auth.ok
+    give back auth.response
+  end
+  if not stmts.nextgen_ready
+    give back ng_error using 503, "nextgen_schema_unavailable", ("Next-Gen 006 schema is not migrated yet: " joined with stmts.nextgen.err), ""
+  end
+  set existing to data.one using stmts.nextgen.sc_get, record {mode: "id", sv: req.params.id}
+  if existing is nothing
+    give back ng_error using 404, "not_found", "Synced component not found", ""
+  end
+  set urows to data.query using stmts.nextgen.sc_usages, record {mode: "comp", comp_id: existing.id, uid: "", stype: "", skey: "", nid: ""}
+  if (collections.length using urows) is greater than 0
+    set blocking to []
+    for each u in urows
+      set blocking to collections.append using blocking, {"id": u.id, "scope_type": u.scope_type, "scope_key": u.scope_key, "node_id": u.node_id}
+    end
+    give back server.json using 409, {"error": "component_in_use", "message": "Cannot delete Synced Component while active usages exist (ON DELETE RESTRICT)", "usages": blocking}
+  end
+  call data.execute using stmts.nextgen.sc_del, record {id: existing.id}
+  call ng_bump_component_caches using stmts
+  give back server.json using 200, {"ok": yes, "deleted_id": existing.id}
+end
+
+route "GET" "/api/components/{id}/revisions" using req
+  set auth to require_api_auth using stmts, req, "entries:read", no
+  if not auth.ok
+    give back auth.response
+  end
+  if not stmts.nextgen_ready
+    give back ng_error using 503, "nextgen_schema_unavailable", ("Next-Gen 006 schema is not migrated yet: " joined with stmts.nextgen.err), ""
+  end
+  set existing to data.one using stmts.nextgen.sc_get, record {mode: "id", sv: req.params.id}
+  if existing is nothing
+    give back ng_error using 404, "not_found", "Synced component not found", ""
+  end
+  set revs to data.query using stmts.nextgen.sc_revs, record {mode: "comp", comp_id: existing.id, ver: 0, sha: ""}
+  set out to []
+  for each rv in revs
+    set out to collections.append using out, {"id": rv.id, "component_id": rv.component_id, "version": rv.version, "version_str": (text.from using rv.version), "content_sha256": rv.content_sha256, "change_note": rv.change_note, "created_by": rv.created_by, "created_at_ms": rv.created_at_ms}
+  end
+  give back server.json using 200, {"revisions": out}
+end
+
+route "POST" "/api/components/{id}/rollback" using req
+  set auth to require_api_auth using stmts, req, "entries:publish", yes
+  if not auth.ok
+    give back auth.response
+  end
+  if not stmts.nextgen_ready
+    give back ng_error using 503, "nextgen_schema_unavailable", ("Next-Gen 006 schema is not migrated yet: " joined with stmts.nextgen.err), ""
+  end
+  set existing to data.one using stmts.nextgen.sc_get, record {mode: "id", sv: req.params.id}
+  if existing is nothing
+    give back ng_error using 404, "not_found", "Synced component not found", ""
+  end
+  set jres to ng_parse_json_body using req
+  if not jres.ok
+    give back ng_error using 400, "invalid_json", "Invalid JSON payload", ""
+  end
+  set payload to jres.data
+  try
+    set target_rev to nothing
+    if payload has "target_version" and (payload at "target_version") is not nothing
+      set tv_res to ng_parse_strict_int64 using (payload at "target_version"), "target_version"
+      if not tv_res.ok
+        give back ng_error using 422, "invalid_target_version", tv_res.error, "target_version"
+      end
+      set target_rev to data.one using stmts.nextgen.sc_revs, record {mode: "ver", comp_id: existing.id, ver: tv_res.val, sha: ""}
+    otherwise
+      if payload has "target_sha256" and (payload at "target_sha256") is not nothing
+        set sha_s to text.lower using (text.trim using (text.from using (payload at "target_sha256")))
+        set target_rev to data.one using stmts.nextgen.sc_revs, record {mode: "sha", comp_id: existing.id, ver: 0, sha: sha_s}
+      otherwise
+        give back ng_error using 422, "missing_target", "target_version or target_sha256 is required", ""
+      end
+    end
+    if target_rev is nothing
+      give back ng_error using 404, "revision_not_found", "Target component revision not found", ""
+    end
+
+    set tree_obj to json.parse using target_rev.tree_json
+    set pschema_obj to json.parse using target_rev.prop_schema_json
+    set vis_obj to json.parse using target_rev.visibility_rules_json
+    set recomputed to ng_compute_component_sha256 using existing.slug, existing.category, tree_obj, pschema_obj, vis_obj
+    if recomputed is not target_rev.content_sha256
+      give back ng_error using 422, "snapshot_digest_mismatch", "Revision SHA-256 verification failed; rollback aborted", "target_sha256"
+    end
+
+    set next_ver to existing.version plus 1
+    set now_ms to call ng_now_ms
+    set rev_id to "rev_" joined with (crypto.random_hex using 16)
+    set actor to "user:" joined with (text.from using auth.session.user_id)
+    set note to "Rollback to v" joined with (text.from using target_rev.version)
+
+    set tx to data.begin using stmts.db
+    try
+      call data.execute using stmts.nextgen.sc_upd, record {name: existing.name, category: existing.category, description: existing.description, tree_json: target_rev.tree_json, prop_schema_json: target_rev.prop_schema_json, visibility_rules_json: target_rev.visibility_rules_json, content_sha256: recomputed, version: next_ver, status: existing.status, updated_at_ms: now_ms, id: existing.id}, tx
+      call data.execute using stmts.nextgen.sc_ins_rev, record {id: rev_id, component_id: existing.id, version: next_ver, tree_json: target_rev.tree_json, prop_schema_json: target_rev.prop_schema_json, visibility_rules_json: target_rev.visibility_rules_json, content_sha256: recomputed, change_note: note, created_by: actor, created_at_ms: now_ms}, tx
+      call data.commit using tx
+    catch tx_err
+      call data.rollback using tx
+      give back ng_error using 500, "db_error", tx_err.message, ""
+    end
+    call ng_bump_component_caches using stmts
+    set urows to data.query using stmts.nextgen.sc_usages, record {mode: "comp", comp_id: existing.id, uid: "", stype: "", skey: "", nid: ""}
+    set ucnt to collections.length using urows
+    set restored_row to data.one using stmts.nextgen.sc_get, record {mode: "id", sv: existing.id}
+    give back server.json using 200, {"ok": yes, "rolled_back_to_version": target_rev.version, "component": (ng_format_component_row using restored_row, ucnt), "propagated_usages_count": ucnt}
+  catch err
+    give back ng_error using 500, "execution_error", err.message, ""
+  end
+end
+
+route "GET" "/api/components/{id}/usages" using req
+  set auth to require_api_auth using stmts, req, "entries:read", no
+  if not auth.ok
+    give back auth.response
+  end
+  if not stmts.nextgen_ready
+    give back ng_error using 503, "nextgen_schema_unavailable", ("Next-Gen 006 schema is not migrated yet: " joined with stmts.nextgen.err), ""
+  end
+  set existing to data.one using stmts.nextgen.sc_get, record {mode: "id", sv: req.params.id}
+  if existing is nothing
+    give back ng_error using 404, "not_found", "Synced component not found", ""
+  end
+  set urows to data.query using stmts.nextgen.sc_usages, record {mode: "comp", comp_id: existing.id, uid: "", stype: "", skey: "", nid: ""}
+  set out to []
+  for each u in urows
+    set ov to {}
+    try
+      set ov to json.parse using u.overrides_json
+    catch err
+    end
+    set out to collections.append using out, {"id": u.id, "component_id": u.component_id, "scope_type": u.scope_type, "scope_key": u.scope_key, "node_id": u.node_id, "overrides": ov, "updated_at_ms": u.updated_at_ms}
+  end
+  give back server.json using 200, {"usages": out}
+end
+
+route "POST" "/api/components/{id}/usages" using req
+  set auth to require_api_auth using stmts, req, "entries:publish", yes
+  if not auth.ok
+    give back auth.response
+  end
+  if not stmts.nextgen_ready
+    give back ng_error using 503, "nextgen_schema_unavailable", ("Next-Gen 006 schema is not migrated yet: " joined with stmts.nextgen.err), ""
+  end
+  set existing to data.one using stmts.nextgen.sc_get, record {mode: "id", sv: req.params.id}
+  if existing is nothing
+    give back ng_error using 404, "not_found", "Synced component not found", ""
+  end
+  set jres to ng_parse_json_body using req
+  if not jres.ok
+    give back ng_error using 400, "invalid_json", "Invalid JSON payload", ""
+  end
+  set payload to jres.data
+  try
+    set stype to "template"
+    set skey to ""
+    set nid to ""
+    set ov_obj to {}
+    if payload has "scope_type" and (payload at "scope_type") is not nothing
+      set stype to text.lower using (text.trim using (text.from using (payload at "scope_type")))
+    end
+    if stype is not "template" and stype is not "part" and stype is not "entry"
+      give back ng_error using 422, "invalid_scope_type", "scope_type must be template, part, or entry", "scope_type"
+    end
+    if payload has "scope_key" and (payload at "scope_key") is not nothing
+      set skey to text.trim using (text.from using (payload at "scope_key"))
+    end
+    if payload has "node_id" and (payload at "node_id") is not nothing
+      set nid to text.trim using (text.from using (payload at "node_id"))
+    end
+    if (text.length using skey) is less than 1 or (text.length using skey) is greater than 190
+      give back ng_error using 422, "invalid_scope_key", "scope_key must be 1..190 characters", "scope_key"
+    end
+    if (text.length using nid) is less than 1 or (text.length using nid) is greater than 128
+      give back ng_error using 422, "invalid_node_id", "node_id must be 1..128 characters", "node_id"
+    end
+    if payload has "overrides" and (is_record_value using (payload at "overrides"))
+      set ov_obj to payload at "overrides"
+    end
+    set now_ms to call ng_now_ms
+    set ov_s to json.stringify using ov_obj
+    set prev to data.one using stmts.nextgen.sc_usages, record {mode: "target", comp_id: existing.id, uid: "", stype: stype, skey: skey, nid: nid}
+    if prev is not nothing
+      set utx to data.begin using stmts.db
+      try
+        call data.execute using stmts.nextgen.sc_del_usage, record {id: prev.id}, utx
+        call data.execute using stmts.nextgen.sc_ins_usage, record {id: prev.id, component_id: existing.id, scope_type: stype, scope_key: skey, node_id: nid, overrides_json: ov_s, updated_at_ms: now_ms}, utx
+        call data.commit using utx
+      catch utx_err
+        call data.rollback using utx
+        give back ng_error using 500, "db_error", utx_err.message, ""
+      end
+      give back server.json using 200, {"ok": yes, "usage": {"id": prev.id, "component_id": existing.id, "scope_type": stype, "scope_key": skey, "node_id": nid, "overrides": ov_obj, "updated_at_ms": now_ms}}
+    end
+    set uid to "use_" joined with (crypto.random_hex using 16)
+    call data.execute using stmts.nextgen.sc_ins_usage, record {id: uid, component_id: existing.id, scope_type: stype, scope_key: skey, node_id: nid, overrides_json: ov_s, updated_at_ms: now_ms}
+    give back server.json using 201, {"ok": yes, "usage": {"id": uid, "component_id": existing.id, "scope_type": stype, "scope_key": skey, "node_id": nid, "overrides": ov_obj, "updated_at_ms": now_ms}}
+  catch err
+    give back ng_error using 500, "execution_error", err.message, ""
+  end
+end
+
+route "POST" "/api/components/{id}/detach" using req
+  set auth to require_api_auth using stmts, req, "entries:publish", yes
+  if not auth.ok
+    give back auth.response
+  end
+  if not stmts.nextgen_ready
+    give back ng_error using 503, "nextgen_schema_unavailable", ("Next-Gen 006 schema is not migrated yet: " joined with stmts.nextgen.err), ""
+  end
+  set existing to data.one using stmts.nextgen.sc_get, record {mode: "id", sv: req.params.id}
+  if existing is nothing
+    give back ng_error using 404, "not_found", "Synced component not found", ""
+  end
+  set jres to ng_parse_json_body using req
+  if not jres.ok
+    give back ng_error using 400, "invalid_json", "Invalid JSON payload", ""
+  end
+  set payload to jres.data
+  try
+    set usage_row to nothing
+    if payload has "usage_id" and (payload at "usage_id") is not nothing
+      set usage_row to data.one using stmts.nextgen.sc_usages, record {mode: "id", comp_id: existing.id, uid: (text.from using (payload at "usage_id")), stype: "", skey: "", nid: ""}
+    otherwise
+      if (payload has "scope_type") and (payload has "scope_key") and (payload has "node_id")
+        set usage_row to data.one using stmts.nextgen.sc_usages, record {mode: "target", comp_id: existing.id, uid: "", stype: (text.from using (payload at "scope_type")), skey: (text.from using (payload at "scope_key")), nid: (text.from using (payload at "node_id"))}
+      end
+    end
+    if usage_row is nothing or usage_row.component_id is not existing.id
+      give back ng_error using 404, "usage_not_found", "Synced component usage binding not found", ""
+    end
+    set tree_obj to json.parse using existing.tree_json
+    set pschema_obj to json.parse using existing.prop_schema_json
+    set ov_obj to json.parse using usage_row.overrides_json
+    set merged_ctx to ng_apply_component_overrides using tree_obj, pschema_obj, ov_obj
+    call data.execute using stmts.nextgen.sc_del_usage, record {id: usage_row.id}
+    call ng_bump_component_caches using stmts
+    give back server.json using 200, {"ok": yes, "detached": yes, "component_id": existing.id, "usage_id": usage_row.id, "detached_tree": tree_obj, "resolved_props": merged_ctx}
+  catch err
+    give back ng_error using 500, "execution_error", err.message, ""
+  end
+end
+
 route "GET" "/api/{rest}" using req
   give back server.json using 404, record {error: "Unknown API endpoint", path: req.path}
 end
@@ -13355,7 +15305,7 @@ route "GET" "/{slug}" using req
     give back render_theme_page using stmts, "archive", {"archive_label": archive_type.label_plural, "archive_slug": slug_norm, "meta_description": archive_type.label_plural joined with " archive", "entry_count": cnt, "published_count": cnt, "entries_summary": summary, "current_path": full_path}, 200, items
   end
 
-  give back resolve_public_path using stmts, full_path
+  give back resolve_public_path_with_ctx using stmts, full_path, (build_visibility_ctx_from_req using stmts, req, {"route_slug": slug_norm, "route_type": "single"})
 end
 
 route "GET" "/{type_prefix}/{slug}" using req
@@ -13371,7 +15321,7 @@ route "GET" "/{type_prefix}/{slug}" using req
     give back render_taxonomy_archive using stmts, tax_row, slug_norm, full_path, req
   end
 
-  give back resolve_public_path using stmts, full_path
+  give back resolve_public_path_with_ctx using stmts, full_path, (build_visibility_ctx_from_req using stmts, req, {"route_slug": slug_norm, "route_type": prefix_norm})
 end
 
 # ==============================================================================
