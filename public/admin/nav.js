@@ -129,6 +129,7 @@ export function buildNavModel(role, authorEnabled = false) {
     more.push({ href: "/admin/messages", text: "Messages" });
   }
   if (role === "admin" || role === "editor") {
+    more.push({ href: "/admin/forms", text: "Forms" });
     more.push({ href: "/admin/store/shoppers", text: "Shoppers" });
   }
   if (role === "admin") {
@@ -370,6 +371,7 @@ function getSearchRoutes(role) {
   ];
   if (role === "admin" || role === "editor") {
     routes.push(
+      { label: "Forms & Submissions", keys: ["form", "forms", "submissions", "webhook"], path: "/admin/forms" },
       { label: "Navigation Menus", keys: ["menu", "menus", "nav"], path: "/admin/menus" },
       { label: "Taxonomies & Terms", keys: ["taxonomy", "taxonomies", "category", "tag"], path: "/admin/taxonomies" },
       { label: "Commerce", keys: ["commerce", "store", "shop", "product", "order", "coupon"], path: "/admin/store" },

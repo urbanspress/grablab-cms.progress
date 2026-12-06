@@ -88,10 +88,10 @@ Scope:
 - *Note:* Stage 3 implementation and Stage 4 Pre-Release Cross-Layer Security & Contract Sign-Off (`PASS`) are complete; `v1.2.0` below extends this core with provider-specific webhook adapters and the email outbox.
 
 ### Re-Slotted Prior Scope (Version Slot To Be Decided By Project Owner)
-**Status:** Planned (Specification Pending Approval) — formerly labeled `v1.1.0`.
+**Status:** Partially Assigned — **SEO Redirect Manager (`/admin/redirects`)** is now formally scheduled in **Milestone 5D (`v1.11.0`)** under [`specifications/GRABLAB-POWER-SUITE-SPEC-001.md`](../specifications/GRABLAB-POWER-SUITE-SPEC-001.md); **Built-In Groxy AI SEO Assist (`groxy_assist_enabled`)** remains Planned (version slot TBD).
 
 Scope:
-- **SEO Redirect Manager (`/admin/redirects`):**
+- **SEO Redirect Manager (`/admin/redirects` -> Slotted into `v1.11.0` / Milestone 5D):**
   - Capability-gated admin UI and `/api/admin/redirects` CRUD endpoints (`X-CSRF-Token` + RBAC) to inspect all automatic `301 Moved Permanently` redirects generated from `slug_history` on slug renames.
   - Create, edit, toggle, and delete custom manual `301` / `302` redirects with strict cycle/loop prevention, reserved path protection (`/admin`, `/api`, `/static`, `/_health`, `/_ready`), and instant `use cache` invalidation.
 - **Built-In Per-Entry & Per-Image Grex AI SEO Assist Toggle (`groxy_assist_enabled`):**
@@ -168,3 +168,66 @@ Scope:
 - **Additive PostgreSQL 18 Health & Memory Schema (`007_nextgen_health_memory_postgres.grab` + paired `.down.sql`):** Adds `site_health_audits`, `site_health_findings`, `admin_notifications`, and `grex_site_memory` tables (`TEXT` + `BIGINT`/`int64` columns).
 - **Messages & Site Health Panel (`/admin/messages` + `#cms-notif-btn` Bell):** Streams scheduled Grex AI `0–100` Health & Readiness Scorecards into GrabLab's header notification dropdown and inbox using pure semantic HTML5 (`divCount === 0`, `innerHTMLWriteCount === 0`, zero inline `style=""`, single-source `createElementNS` SVG radial meter, Light/Dark WCAG AA).
 - **Operator Brand Memory Controls & One-Click "Preview & Fix":** Exposes inspect/pin/edit/forget controls for `grex_site_memory` and bridges fixable audit findings into Grex AI Milestone 3's Blast-Radius, Sandbox Dry-Run, and `SHA-256` + `.down.sql` Snapshot Restore workflow.
+
+---
+
+# GrabLab CMS Power Suite (`v1.8.0` – `v1.12.0`)
+
+> **Mandatory 2026 Visual UI Standard (Shopify Polaris + Wix Studio Aesthetic — Zero `<div>` Soup):**  
+> All Milestone `5A`–`5E` admin interfaces reject legacy 2010s WordPress-style dense screens in favor of pure semantic HTML5 (`<header>`, `<nav>`, `<main>`, `<section>`, `<article>`, `<aside>`, `<dialog>`, `<fieldset>`, `<progress>`): **Elevated Bento Cards & Hairline Surfaces** (`1px` borders, `10px–12px` radii, `20px–28px` whitespace, Light + Dark WCAG AA/AAA), **3-Pane Wix Studio Visual Builders** (Left palette, Center live preview canvas, Right `<aside>` inspector for `5A`, `5D`, and `5E`), and **Shopify Polaris `<dialog>`/`<aside>` Slide-Over Drawers** paired with color-coded status pills (`Published`, `Scheduled`, `Approved`, `In Review`, `Draft`) and `tabular-nums` alignment (`divCount === 0`, `innerHTMLWriteCount === 0`, zero inline `style=""`, single-source `createElementNS` SVG icons).
+
+---
+
+## `v1.8.0` — Milestone 5A: Visual Form Builder & Submission Workflows
+
+**Status:** Approved — Implementation In Progress ([`specifications/GRABLAB-POWER-SUITE-SPEC-001.md`](../specifications/GRABLAB-POWER-SUITE-SPEC-001.md); Backwards-Compatible `MINOR`)
+
+Scope:
+- **Reversible Migration `008` (`cms_forms`, `cms_form_fields`, `cms_form_submissions`):** SQLite, PostgreSQL 18 (`TEXT` + `BIGINT`, zero `VARCHAR(n)`), and MariaDB parity with paired `.down.sql` rollbacks and dedicated `power_db` statement budget (`<= 12` statements, keeping `main` at `127/128`).
+- **3-Pane Wix Studio Visual Form Builder & Semantic Renderer:** Left field palette, live interactive center `<form>`/`<fieldset>` preview canvas (`divCount === 0`), and right `<aside>` contextual field & webhook inspector.
+- **Anti-Spam, 3x Retry Webhooks & Submissions Inbox (`/admin/forms`):** Honeypot + minimum dwell time + `cache.limit` per-IP rate limiting (`429`), `GRAB-E402` SSRF-safe signed webhook delivery with up to 3 automatic exponential-backoff retries + manual replay, and Shopify-style Submissions Inbox with `<dialog>` slide-over detail drawer and formula-safe CSV export.
+
+---
+
+## `v1.9.0` — Milestone 5B: Multi-Role Editorial & Approval Workflows
+
+**Status:** Approved — Queued After `v1.8.0` ([`specifications/GRABLAB-POWER-SUITE-SPEC-001.md`](../specifications/GRABLAB-POWER-SUITE-SPEC-001.md); Backwards-Compatible `MINOR`)
+
+Scope:
+- **Reversible Migration `009` (`cms_editorial_reviews`, `cms_entry_schedules`, `cms_entry_revisions`):** `TEXT` + `BIGINT` schema with `.down.sql` rollbacks across SQLite, PostgreSQL 18, and MariaDB.
+- **Role-Gated State Machine & Leased Scheduler:** Enforces `draft -> in_review -> approved -> scheduled -> published` governance (`author` cannot self-approve/publish) with color-coded status pills and a multi-worker fenced/leased background publish & unpublish scheduler + deterministic cache invalidation.
+- **Slide-Over Review Threads & Revision Diffs (`/admin/editorial`):** Anchored inline editorial comment drawer (`<dialog>`) with resolve/reopen controls plus semantic side-by-side revision diff viewer (`<ins>`/`<del>`) and non-destructive 1-click restore.
+
+---
+
+## `v1.10.0` — Milestone 5C: Smart Media & Digital Asset Vault
+
+**Status:** Approved — Queued After `v1.9.0` ([`specifications/GRABLAB-POWER-SUITE-SPEC-001.md`](../specifications/GRABLAB-POWER-SUITE-SPEC-001.md); Backwards-Compatible `MINOR`)
+
+Scope:
+- **Reversible Migration `010` (`cms_media_folders`, `cms_media_asset_meta`, `cms_media_variants`, `cms_download_tokens`):** Additive `TEXT` + `BIGINT` schema with `.down.sql` rollbacks and zero breaking changes to legacy `media`.
+- **Offline `CGO_ENABLED=0` WebP Variants & Exact `int64` Focal-Point Picker:** Pure-Go responsive WebP variant generation (`320`, `640`, `1024`, `1600`), interactive `<figure>` + `<svg>` focal-point crosshair (`0..10000` basis points, zero inline `style=""`), and hardened mandatory WCAG alt-text `422` gate.
+- **Polaris Asset Vault & Signed Download Links (`/admin/media`):** Card-grid asset browser with folder sidebar, slide-over `<dialog>` asset inspector, and SHA-256-hashed expiring/revokable download tokens (`/downloads/:token`) supporting both confined local storage and opt-in S3 / Backblaze B2 SigV4 pre-signed URLs.
+
+---
+
+## `v1.11.0` — Milestone 5D: Visual Menu, Navigation & Redirect Manager
+
+**Status:** Approved — Queued After `v1.10.0` ([`specifications/GRABLAB-POWER-SUITE-SPEC-001.md`](../specifications/GRABLAB-POWER-SUITE-SPEC-001.md); Backwards-Compatible `MINOR`)
+
+Scope:
+- **Reversible Migration `011` (`cms_menus`, `cms_menu_items`, `cms_redirects`, `cms_not_found_logs`):** `TEXT` + `BIGINT` schema with `.down.sql` rollbacks preserving full `v0.4` `menus` compatibility.
+- **3-Pane Wix Studio Nested Menu Builder (`/admin/menus`):** Drag-and-drop + full keyboard (`Alt+Arrow`) nested tree builder (max depth `4`) with server-evaluated per-item Conditional Visibility (`internal/nextgen/visibility`) so hidden links never leak to HTML.
+- **Redirect Engine & 404 Hit Monitor (`/admin/redirects`):** Manual `301`/`302` + automatic `slug_history` management with DFS cycle/loop prevention, reserved-prefix protection, atomic `hit_count` tracking, bounded 404 logger, and slide-over 1-click "Map 404 -> Redirect" drawer.
+
+---
+
+## `v1.12.0` — Milestone 5E: Multi-Language (`i18n`) Content & Automated SEO / Sitemap Engine + 1-Click Safe Updater
+
+**Status:** Approved — Queued After `v1.11.0` ([`specifications/GRABLAB-POWER-SUITE-SPEC-001.md`](../specifications/GRABLAB-POWER-SUITE-SPEC-001.md); Backwards-Compatible `MINOR`)
+
+Scope:
+- **Reversible Migration `012` (`cms_locales`, `cms_entry_localizations`, `cms_seo_templates`):** `TEXT` + `BIGINT` schema with `.down.sql` rollbacks and zero breaking changes to root default-locale URLs.
+- **Side-by-Side Locale Switcher & `hreflang` Engine:** Root default locale (`en`) + prefixed active locales (`/:locale/:slug`), automatic `<html lang dir>`, canonical + reciprocal `<link rel="alternate" hreflang="...">` tags, and translation drift pills (`Needs Update`).
+- **Automated `/sitemap.xml`, `/robots.txt` & 3-Pane SEO Studio (`/admin/seo`):** Dynamic XML sitemap with `xhtml:link` alternates (paginated `> 5,000` URLs), editable `/robots.txt`, live Google Search card preview with `<progress>` length meters (`tabular-nums`), and XSS-safe JSON-LD schema builders (`Article`, `Product`, `Book`, `FAQ`).
+- **1-Click Safe GrabLab Updater (`/admin/updates`):** Admin-only release checker against `urbanspress/grablab-cms.stable` verifying `SHA256SUMS.txt`, creating an automatic `SHA-256` + `.down.sql` pre-update snapshot, and supporting 1-click rollback.

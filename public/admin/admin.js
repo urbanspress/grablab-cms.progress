@@ -1841,6 +1841,13 @@ function resolveAdminRoute(pathname) {
   if (clean === "/admin/messages") {
     return { page: "messages", title: "Messages & Site Health", subtitle: "Scheduled Grex AI 0-100 health scorecards, Preview & Fix actions, and Brand & Site Memory" };
   }
+  if (clean === "/admin/forms") {
+    return { page: "forms", title: "Forms & Submissions", subtitle: "Visual form studio, spam protection, webhook delivery logs, and submissions inbox" };
+  }
+  if (clean.startsWith("/admin/forms/") && clean.endsWith("/builder")) {
+    const parts = clean.split("/");
+    return { page: "forms_builder", formId: parts[3] || "", title: "Visual Form Builder", subtitle: "Three-pane semantic form studio, field inspector, and webhook configuration" };
+  }
   if (clean === "/admin/posts") {
     return { page: "posts", title: "Posts", subtitle: "Create, edit, publish, and manage blog posts" };
   }
@@ -1910,6 +1917,18 @@ function mountAdminView(page, root, api, role) {
   } else if (page === "messages") {
     import("./messages.js").then((mod) => {
       const view = mod.mountMessages(root, api, role);
+      activeViewDispose = () => view.dispose();
+    });
+  } else if (page === "forms") {
+    import("./forms.js").then((mod) => {
+      const view = mod.mountForms(root, api, role);
+      activeViewDispose = () => view.dispose();
+    });
+  } else if (page === "forms_builder") {
+    const parts = (window.location.pathname || "").split("/");
+    const fid = parts[3] || "";
+    import("./forms.js").then((mod) => {
+      const view = mod.mountFormBuilder(root, api, role, fid);
       activeViewDispose = () => view.dispose();
     });
   } else if (page === "overview") {

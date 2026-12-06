@@ -211,7 +211,42 @@ end
 
 set health_stmts to try_prepare_health_stmts using db
 
-set stmts to record {db: db, cms_cache: cms_cache, commerce_ready: commerce_stmts.ready, commerce: commerce_stmts, author_ready: author_stmts.ready, author: author_stmts, nextgen_ready: nextgen_stmts.ready, nextgen: nextgen_stmts, health_ready: health_stmts.ready, health: health_stmts, get_setting: stmt_get_setting, upsert_setting_update: stmt_upsert_setting_update, upsert_setting_insert: stmt_upsert_setting_insert, get_type: stmt_get_type, insert_type: stmt_insert_type, get_field_by_key: stmt_get_field_by_key, insert_field: stmt_insert_field, get_entry: stmt_get_entry, insert_entry: stmt_insert_entry, update_entry: stmt_update_entry, delete_entry: stmt_delete_entry, query_entries_by_term: stmt_query_entries_by_term, query_entries: stmt_query_entries, find_redirect_by_old_path: stmt_find_redirect_by_old_path, delete_redirect: stmt_delete_redirect, insert_redirect: stmt_insert_redirect, get_theme: stmt_get_theme, insert_theme: stmt_insert_theme, update_theme: stmt_update_theme, get_user: stmt_get_user, insert_user: stmt_insert_user, update_user: stmt_update_user, get_oauth: stmt_get_oauth, insert_oauth: stmt_insert_oauth, update_oauth: stmt_update_oauth, get_session_with_user: stmt_get_session_with_user, insert_session: stmt_insert_session, touch_session: stmt_touch_session, delete_sessions: stmt_delete_sessions, list_media: stmt_list_media, insert_media: stmt_insert_media, update_media: stmt_update_media, delete_media: stmt_delete_media, get_menu: stmt_get_menu, insert_menu: stmt_insert_menu, update_menu: stmt_update_menu, delete_menu: stmt_delete_menu, list_menu_items_by_menu: stmt_list_menu_items_by_menu, insert_menu_item: stmt_insert_menu_item, delete_menu_items: stmt_delete_menu_items, get_taxonomy: stmt_get_taxonomy, insert_taxonomy: stmt_insert_taxonomy, delete_taxonomy: stmt_delete_taxonomy, get_term: stmt_get_term, insert_term: stmt_insert_term, delete_term: stmt_delete_term, list_entry_terms: stmt_list_entry_terms, delete_entry_terms_by_entry: stmt_delete_entry_terms_by_entry, insert_entry_term: stmt_insert_entry_term}
+make try_open_power_db using fallback_db
+  try
+    set pdb to data.open using "power"
+    give back record {dedicated: yes, alias: "power", db: pdb}
+  catch perr
+    give back record {dedicated: no, alias: "main", db: fallback_db}
+  end
+end
+
+set power_db_ctx to try_open_power_db using db
+
+make try_prepare_power_forms_stmts using target_db
+  try
+    set pf_form_get to data.prepare using target_db, "SELECT id, slug, title, description, status, submit_label, success_message, redirect_url, honeypot_field_name, rate_limit_per_min, min_submit_ms, webhook_url, webhook_secret_enc, webhook_enabled, created_by, created_at_ms, updated_at_ms FROM cms_forms WHERE (:mode = 'all') OR (:mode = 'id' AND id = :sv) OR (:mode = 'slug' AND slug = :sv) ORDER BY updated_at_ms DESC, id ASC", record {params: record {mode: "text", sv: "text"}, columns: record {id: "text", slug: "text", title: "text", description: "text", status: "text", submit_label: "text", success_message: "text", redirect_url: "text", honeypot_field_name: "text", rate_limit_per_min: "integer", min_submit_ms: "integer", webhook_url: "text", webhook_secret_enc: "text", webhook_enabled: "integer", created_by: "text", created_at_ms: "integer", updated_at_ms: "integer"}}
+    set pf_form_ins to data.prepare using target_db, "INSERT INTO cms_forms (id, slug, title, description, status, submit_label, success_message, redirect_url, honeypot_field_name, rate_limit_per_min, min_submit_ms, webhook_url, webhook_secret_enc, webhook_enabled, created_by, created_at_ms, updated_at_ms) VALUES (:id, :slug, :title, :description, :status, :submit_label, :success_message, :redirect_url, :honeypot_field_name, :rate_limit_per_min, :min_submit_ms, :webhook_url, :webhook_secret_enc, :webhook_enabled, :created_by, :created_at_ms, :updated_at_ms)", record {params: record {id: "text", slug: "text", title: "text", description: "text", status: "text", submit_label: "text", success_message: "text", redirect_url: "text", honeypot_field_name: "text", rate_limit_per_min: "integer", min_submit_ms: "integer", webhook_url: "text", webhook_secret_enc: "text", webhook_enabled: "integer", created_by: "text", created_at_ms: "integer", updated_at_ms: "integer"}, columns: record {}}
+    set pf_form_upd to data.prepare using target_db, "UPDATE cms_forms SET slug = :slug, title = :title, description = :description, status = :status, submit_label = :submit_label, success_message = :success_message, redirect_url = :redirect_url, honeypot_field_name = :honeypot_field_name, rate_limit_per_min = :rate_limit_per_min, min_submit_ms = :min_submit_ms, webhook_url = :webhook_url, webhook_secret_enc = :webhook_secret_enc, webhook_enabled = :webhook_enabled, updated_at_ms = :updated_at_ms WHERE id = :id", record {params: record {slug: "text", title: "text", description: "text", status: "text", submit_label: "text", success_message: "text", redirect_url: "text", honeypot_field_name: "text", rate_limit_per_min: "integer", min_submit_ms: "integer", webhook_url: "text", webhook_secret_enc: "text", webhook_enabled: "integer", updated_at_ms: "integer", id: "text"}, columns: record {}}
+    set pf_form_del to data.prepare using target_db, "DELETE FROM cms_forms WHERE id = :id", record {params: record {id: "text"}, columns: record {}}
+
+    set pf_field_get to data.prepare using target_db, "SELECT id, form_id, field_key, field_type, label, placeholder, help_text, is_required, options_json, validation_json, sort_order, width_cols, created_at_ms, updated_at_ms FROM cms_form_fields WHERE form_id = :form_id ORDER BY sort_order ASC, id ASC", record {params: record {form_id: "text"}, columns: record {id: "text", form_id: "text", field_key: "text", field_type: "text", label: "text", placeholder: "text", help_text: "text", is_required: "integer", options_json: "text", validation_json: "text", sort_order: "integer", width_cols: "integer", created_at_ms: "integer", updated_at_ms: "integer"}}
+    set pf_field_ins to data.prepare using target_db, "INSERT INTO cms_form_fields (id, form_id, field_key, field_type, label, placeholder, help_text, is_required, options_json, validation_json, sort_order, width_cols, created_at_ms, updated_at_ms) VALUES (:id, :form_id, :field_key, :field_type, :label, :placeholder, :help_text, :is_required, :options_json, :validation_json, :sort_order, :width_cols, :created_at_ms, :updated_at_ms)", record {params: record {id: "text", form_id: "text", field_key: "text", field_type: "text", label: "text", placeholder: "text", help_text: "text", is_required: "integer", options_json: "text", validation_json: "text", sort_order: "integer", width_cols: "integer", created_at_ms: "integer", updated_at_ms: "integer"}, columns: record {}}
+    set pf_field_del to data.prepare using target_db, "DELETE FROM cms_form_fields WHERE form_id = :form_id", record {params: record {form_id: "text"}, columns: record {}}
+
+    set pf_sub_get to data.prepare using target_db, "SELECT id, form_id, status, payload_json, submitter_ip_hash, user_agent, webhook_status, webhook_http_code, webhook_attempts, webhook_last_error, payload_sha256, created_at_ms, updated_at_ms FROM cms_form_submissions WHERE (:mode = 'list' AND form_id = :form_id AND (:status = '' OR status = :status)) OR (:mode = 'id' AND id = :sv AND form_id = :form_id) ORDER BY created_at_ms DESC, id DESC LIMIT :limit_rows OFFSET :offset_rows", record {params: record {mode: "text", form_id: "text", status: "text", sv: "text", limit_rows: "integer", offset_rows: "integer"}, columns: record {id: "text", form_id: "text", status: "text", payload_json: "text", submitter_ip_hash: "text", user_agent: "text", webhook_status: "text", webhook_http_code: "integer", webhook_attempts: "integer", webhook_last_error: "text", payload_sha256: "text", created_at_ms: "integer", updated_at_ms: "integer"}}
+    set pf_sub_ins to data.prepare using target_db, "INSERT INTO cms_form_submissions (id, form_id, status, payload_json, submitter_ip_hash, user_agent, webhook_status, webhook_http_code, webhook_attempts, webhook_last_error, payload_sha256, created_at_ms, updated_at_ms) VALUES (:id, :form_id, :status, :payload_json, :submitter_ip_hash, :user_agent, :webhook_status, :webhook_http_code, :webhook_attempts, :webhook_last_error, :payload_sha256, :created_at_ms, :updated_at_ms)", record {params: record {id: "text", form_id: "text", status: "text", payload_json: "text", submitter_ip_hash: "text", user_agent: "text", webhook_status: "text", webhook_http_code: "integer", webhook_attempts: "integer", webhook_last_error: "text", payload_sha256: "text", created_at_ms: "integer", updated_at_ms: "integer"}, columns: record {}}
+    set pf_sub_upd to data.prepare using target_db, "UPDATE cms_form_submissions SET status = :status, webhook_status = :webhook_status, webhook_http_code = :webhook_http_code, webhook_attempts = :webhook_attempts, webhook_last_error = :webhook_last_error, updated_at_ms = :updated_at_ms WHERE id = :id AND form_id = :form_id", record {params: record {status: "text", webhook_status: "text", webhook_http_code: "integer", webhook_attempts: "integer", webhook_last_error: "text", updated_at_ms: "integer", id: "text", form_id: "text"}, columns: record {}}
+    set pf_sub_del to data.prepare using target_db, "DELETE FROM cms_form_submissions WHERE id = :id AND form_id = :form_id", record {params: record {id: "text", form_id: "text"}, columns: record {}}
+
+    give back record {ready: yes, err: "", form_get: pf_form_get, form_ins: pf_form_ins, form_upd: pf_form_upd, form_del: pf_form_del, field_get: pf_field_get, field_ins: pf_field_ins, field_del: pf_field_del, sub_get: pf_sub_get, sub_ins: pf_sub_ins, sub_upd: pf_sub_upd, sub_del: pf_sub_del}
+  catch pferr
+    give back record {ready: no, err: pferr.message}
+  end
+end
+
+set power_forms_stmts to try_prepare_power_forms_stmts using power_db_ctx.db
+
+set stmts to record {db: db, power_db: power_db_ctx.db, power_db_alias: power_db_ctx.alias, power_db_dedicated: power_db_ctx.dedicated, power_forms_ready: power_forms_stmts.ready, power_forms: power_forms_stmts, cms_cache: cms_cache, commerce_ready: commerce_stmts.ready, commerce: commerce_stmts, author_ready: author_stmts.ready, author: author_stmts, nextgen_ready: nextgen_stmts.ready, nextgen: nextgen_stmts, health_ready: health_stmts.ready, health: health_stmts, get_setting: stmt_get_setting, upsert_setting_update: stmt_upsert_setting_update, upsert_setting_insert: stmt_upsert_setting_insert, get_type: stmt_get_type, insert_type: stmt_insert_type, get_field_by_key: stmt_get_field_by_key, insert_field: stmt_insert_field, get_entry: stmt_get_entry, insert_entry: stmt_insert_entry, update_entry: stmt_update_entry, delete_entry: stmt_delete_entry, query_entries_by_term: stmt_query_entries_by_term, query_entries: stmt_query_entries, find_redirect_by_old_path: stmt_find_redirect_by_old_path, delete_redirect: stmt_delete_redirect, insert_redirect: stmt_insert_redirect, get_theme: stmt_get_theme, insert_theme: stmt_insert_theme, update_theme: stmt_update_theme, get_user: stmt_get_user, insert_user: stmt_insert_user, update_user: stmt_update_user, get_oauth: stmt_get_oauth, insert_oauth: stmt_insert_oauth, update_oauth: stmt_update_oauth, get_session_with_user: stmt_get_session_with_user, insert_session: stmt_insert_session, touch_session: stmt_touch_session, delete_sessions: stmt_delete_sessions, list_media: stmt_list_media, insert_media: stmt_insert_media, update_media: stmt_update_media, delete_media: stmt_delete_media, get_menu: stmt_get_menu, insert_menu: stmt_insert_menu, update_menu: stmt_update_menu, delete_menu: stmt_delete_menu, list_menu_items_by_menu: stmt_list_menu_items_by_menu, insert_menu_item: stmt_insert_menu_item, delete_menu_items: stmt_delete_menu_items, get_taxonomy: stmt_get_taxonomy, insert_taxonomy: stmt_insert_taxonomy, delete_taxonomy: stmt_delete_taxonomy, get_term: stmt_get_term, insert_term: stmt_insert_term, delete_term: stmt_delete_term, list_entry_terms: stmt_list_entry_terms, delete_entry_terms_by_entry: stmt_delete_entry_terms_by_entry, insert_entry_term: stmt_insert_entry_term}
 
 # ==============================================================================
 # Shared Helpers: Normalization, Identifier & URL Safety, Escaping
@@ -297,6 +332,9 @@ make is_reserved_path using raw_path
     give back yes
   end
   if p is "/shop/cart" or p is "/shop/checkout" or p is "/shop/order" or (text.starts_with using p, "/shop/order/")
+    give back yes
+  end
+  if p is "/forms" or (text.starts_with using p, "/forms/")
     give back yes
   end
   if p is "/_health" or p is "/_ready" or p is "/robots.txt" or p is "/sitemap.xml" or p is "/favicon.ico"
@@ -486,7 +524,7 @@ make role_has_capability using role, cap
     give back yes
   end
   if role is "editor"
-    set editor_caps to ["admin:access", "entries:read", "entries:read_all", "entries:create", "entries:update:own", "entries:update:any", "entries:publish", "entries:delete:own", "entries:delete:any", "media:read", "media:upload", "media:update_own", "media:update_any", "media:delete_own", "media:delete_any", "menus:manage", "taxonomies:manage", "commerce:manage", "author:manage"]
+    set editor_caps to ["admin:access", "entries:read", "entries:read_all", "entries:create", "entries:update:own", "entries:update:any", "entries:publish", "entries:delete:own", "entries:delete:any", "media:read", "media:upload", "media:update_own", "media:update_any", "media:delete_own", "media:delete_any", "menus:manage", "taxonomies:manage", "commerce:manage", "author:manage", "forms:manage"]
     for each item in editor_caps
       if item is cap
         give back yes
@@ -3199,6 +3237,9 @@ make render_theme_page using stmts, slot_name, page_data, status, query_items
       set grex_script to "\n  <script defer src=\"" joined with (escape_html using grex_js_url) joined with "\"></script>"
     end
     set doc_html to "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>" joined with (escape_html using meta_title) joined with " — " joined with (escape_html using (settings at "site_title")) joined with "</title>\n  " joined with css_links joined with "\n  " joined with head_meta_html joined with grex_script joined with "\n</head>\n<body>\n" joined with body_inner joined with "\n</body>\n</html>\n"
+    if (has_map_key using merged, "_slot_form_html") and (text.contains using doc_html, "__GRABLAB_FORM_SLOT__")
+      set doc_html to text.replace using doc_html, "__GRABLAB_FORM_SLOT__", (text.from using (merged at "_slot_form_html"))
+    end
     give back server.response using record {status: status, headers: {"Content-Type": "text/html; charset=utf-8"}, body: doc_html}
   end
 
@@ -3259,6 +3300,9 @@ make render_theme_page using stmts, slot_name, page_data, status, query_items
   end
   if (has_map_key using merged, "_slot_series_books_html") and (text.contains using html_out, "<!-- @slot:series_books_html -->")
     set html_out to text.replace using html_out, "<!-- @slot:series_books_html -->", (text.from using (merged at "_slot_series_books_html"))
+  end
+  if (has_map_key using merged, "_slot_form_html") and (text.contains using html_out, "<p>__GRABLAB_FORM_SLOT__</p>")
+    set html_out to text.replace using html_out, "<p>__GRABLAB_FORM_SLOT__</p>", (text.from using (merged at "_slot_form_html"))
   end
 
   give back server.response using record {status: status, headers: {"Content-Type": "text/html; charset=utf-8"}, body: html_out}
@@ -6852,6 +6896,22 @@ route "GET" "/admin/messages" using req
     give back gate.response
   end
   give back render_admin_dashboard using stmts, gate.session, "messages", "Messages & Site Health", "Scheduled Grex AI 0-100 health scorecards, Preview & Fix actions, and Brand & Site Memory"
+end
+
+route "GET" "/admin/forms" using req
+  set gate to require_admin_html using stmts, req, "forms:manage"
+  if not gate.ok
+    give back gate.response
+  end
+  give back render_admin_dashboard using stmts, gate.session, "forms", "Forms & Submissions", "Visual form studio, spam protection, webhook delivery logs, and submissions inbox"
+end
+
+route "GET" "/admin/forms/{id}/builder" using req
+  set gate to require_admin_html using stmts, req, "forms:manage"
+  if not gate.ok
+    give back gate.response
+  end
+  give back render_admin_dashboard using stmts, gate.session, "forms_builder", "Visual Form Builder", "Three-pane semantic form studio, field inspector, and webhook configuration"
 end
 
 route "GET" "/admin/profile" using req
@@ -15826,6 +15886,1205 @@ end
 
 route "POST" "/api/grex/memory/{memory_id}/delete" using req
   give back hm_handle_delete_memory using stmts, req
+end
+
+# ==============================================================================
+# Module 15: Milestone 5A Visual Form Builder, Spam Guard, 3x Webhooks & Inbox
+# ==============================================================================
+
+make pf_allow_loopback_webhooks
+  try
+    if env.has using "GRABLAB_ALLOW_LOOPBACK_WEBHOOKS"
+      set v to text.trim using (text.from using (env.get using "GRABLAB_ALLOW_LOOPBACK_WEBHOOKS"))
+      give back v is "1"
+    end
+    give back no
+  catch err
+    give back no
+  end
+end
+
+make pf_is_valid_slug using raw
+  set s to text.lower using (text.trim using (text.from using raw))
+  give back is_allowed_chars using s, "abcdefghijklmnopqrstuvwxyz0123456789-", 2, 80
+end
+
+make pf_is_valid_field_key using raw
+  set s to text.lower using (text.trim using (text.from using raw))
+  if not (is_allowed_chars using s, "abcdefghijklmnopqrstuvwxyz0123456789_", 1, 64)
+    give back no
+  end
+  set ch0 to (text.split using s, "") at 0
+  give back text.contains using "abcdefghijklmnopqrstuvwxyz", ch0
+end
+
+make pf_is_valid_field_type using ftype
+  set allowed to ["text", "email", "textarea", "number", "int64", "select", "radio", "checkbox", "date", "url", "tel", "hidden"]
+  for each item in allowed
+    if item is ftype
+      give back yes
+    end
+  end
+  give back no
+end
+
+make pf_is_valid_email using raw
+  set s to text.trim using (text.from using raw)
+  if (text.length using s) is less than 5 or (text.length using s) is greater than 254 or (text.contains using s, " ")
+    give back no
+  end
+  set parts to text.split using s, "@"
+  if (collections.length using parts) is not 2
+    give back no
+  end
+  set local_p to parts at 0
+  set dom_p to parts at 1
+  if local_p is "" or dom_p is "" or (not (text.contains using dom_p, ".")) or (text.starts_with using dom_p, ".") or (text.ends_with using dom_p, ".")
+    give back no
+  end
+  give back yes
+end
+
+make pf_validate_webhook_url using raw_url
+  set u to text.trim using (text.from using raw_url)
+  if u is ""
+    give back record {ok: yes, url: "", error: ""}
+  end
+  if (text.contains using u, " ") or (text.contains using u, "\r") or (text.contains using u, "\n") or (text.contains using u, "\t") or (text.contains using u, "\\") or (text.contains using u, "#") or (text.contains using u, "@")
+    give back record {ok: no, url: "", error: "GRAB-E402: webhook_url contains forbidden whitespace, backslash, userinfo, or fragment"}
+  end
+  set u_lower to text.lower using u
+  set allow_loop to call pf_allow_loopback_webhooks
+  if allow_loop and (text.starts_with using u_lower, "http://127.0.0.1:")
+    give back record {ok: yes, url: u, error: ""}
+  end
+  if not (text.starts_with using u_lower, "https://")
+    give back record {ok: no, url: "", error: "GRAB-E402: webhook_url must use https://"}
+  end
+  set rest to text.replace using u_lower, "https://", ""
+  set slash_parts to text.split using rest, "/"
+  set host_port to slash_parts at 0
+  set colon_parts to text.split using host_port, ":"
+  set host to colon_parts at 0
+  if host is "" or host is "localhost" or (text.ends_with using host, ".local") or (text.ends_with using host, ".internal")
+    give back record {ok: no, url: "", error: "GRAB-E402: private or loopback webhook host blocked"}
+  end
+  if (text.starts_with using host, "127.") or (text.starts_with using host, "10.") or (text.starts_with using host, "169.254.") or (text.starts_with using host, "192.168.") or (text.starts_with using host, "0.") or (text.contains using host, "::1") or (text.contains using host, "[::")
+    give back record {ok: no, url: "", error: "GRAB-E402: private, loopback, or metadata IP webhook host blocked"}
+  end
+  set octets to text.split using host, "."
+  if (collections.length using octets) is 4 and (octets at 0) is "172"
+    try
+      set o2 to text.to_integer using (octets at 1)
+      if o2 is at least 16 and o2 is at most 31
+        give back record {ok: no, url: "", error: "GRAB-E402: private 172.16/12 webhook host blocked"}
+      end
+    catch err
+    end
+  end
+  give back record {ok: yes, url: u, error: ""}
+end
+
+make pf_aead_key using raw_mkey
+  set n to text.length using raw_mkey
+  if n is 32 or n is 64
+    give back raw_mkey
+  end
+  give back crypto.sha256_hex using raw_mkey
+end
+
+make pf_sign_dwell_token using form_id, ts_ms
+  set mkey to call get_master_key
+  if mkey is ""
+    set mkey to "grablab-default-dwell-salt"
+  end
+  give back crypto.sha256_hex using (mkey joined with "|dwell|" joined with form_id joined with "|" joined with (text.from using ts_ms))
+end
+
+make pf_sign_webhook_payload using secret_plain, ts_ms, body_json
+  give back "sha256=" joined with (crypto.sha256_hex using (secret_plain joined with "." joined with (text.from using ts_ms) joined with "." joined with body_json))
+end
+
+make pf_format_field_row using row
+  set opts to []
+  try
+    set opts to json.parse using row.options_json
+  catch err
+    set opts to []
+  end
+  set val_obj to {}
+  try
+    set val_obj to json.parse using row.validation_json
+  catch err
+    set val_obj to {}
+  end
+  give back {"id": row.id, "form_id": row.form_id, "field_key": row.field_key, "field_type": row.field_type, "label": row.label, "placeholder": row.placeholder, "help_text": row.help_text, "is_required": (row.is_required is 1), "options": opts, "validation": val_obj, "sort_order": row.sort_order, "sort_order_str": (text.from using row.sort_order), "width_cols": row.width_cols, "width_cols_str": (text.from using row.width_cols), "created_at_ms": row.created_at_ms, "updated_at_ms": row.updated_at_ms}
+end
+
+make pf_format_form_row using stmts, row, include_fields
+  set subs_rows to data.query using stmts.power_forms.sub_get, record {mode: "list", form_id: row.id, status: "", sv: "", limit_rows: 1000, offset_rows: 0}
+  set total_cnt to collections.length using subs_rows
+  set unread_cnt to 0
+  set spam_cnt to 0
+  set delivered_cnt to 0
+  set failed_cnt to 0
+  for each sr in subs_rows
+    if sr.status is "unread"
+      set unread_cnt to unread_cnt plus 1
+    end
+    if sr.status is "spam"
+      set spam_cnt to spam_cnt plus 1
+    end
+    if sr.webhook_status is "delivered"
+      set delivered_cnt to delivered_cnt plus 1
+    end
+    if sr.webhook_status is "failed"
+      set failed_cnt to failed_cnt plus 1
+    end
+  end
+  set fields_out to []
+  if include_fields
+    set f_rows to data.query using stmts.power_forms.field_get, record {form_id: row.id}
+    for each fr in f_rows
+      set fields_out to collections.append using fields_out, (pf_format_field_row using fr)
+    end
+  end
+  set out to {"id": row.id, "slug": row.slug, "title": row.title, "description": row.description, "status": row.status, "submit_label": row.submit_label, "success_message": row.success_message, "redirect_url": row.redirect_url, "honeypot_field_name": row.honeypot_field_name, "rate_limit_per_min": row.rate_limit_per_min, "rate_limit_per_min_str": (text.from using row.rate_limit_per_min), "min_submit_ms": row.min_submit_ms, "min_submit_ms_str": (text.from using row.min_submit_ms), "webhook_url": row.webhook_url, "webhook_enabled": (row.webhook_enabled is 1), "has_webhook_secret": (row.webhook_secret_enc is not ""), "public_url": ("/forms/" joined with row.slug), "submission_count": total_cnt, "submission_count_str": (text.from using total_cnt), "unread_count": unread_cnt, "unread_count_str": (text.from using unread_cnt), "spam_count": spam_cnt, "spam_count_str": (text.from using spam_cnt), "delivered_count": delivered_cnt, "delivered_count_str": (text.from using delivered_cnt), "failed_count": failed_cnt, "failed_count_str": (text.from using failed_cnt), "created_by": row.created_by, "created_at_ms": row.created_at_ms, "created_at_ms_str": (text.from using row.created_at_ms), "updated_at_ms": row.updated_at_ms, "updated_at_ms_str": (text.from using row.updated_at_ms)}
+  if include_fields
+    set out to collections.put using out, "fields", fields_out
+  end
+  give back out
+end
+
+make pf_format_submission_row using row
+  set pay_obj to {}
+  try
+    set pay_obj to json.parse using row.payload_json
+  catch err
+    set pay_obj to {}
+  end
+  give back {"id": row.id, "form_id": row.form_id, "status": row.status, "payload": pay_obj, "submitter_ip_hash": row.submitter_ip_hash, "user_agent": row.user_agent, "webhook_status": row.webhook_status, "webhook_http_code": row.webhook_http_code, "webhook_http_code_str": (text.from using row.webhook_http_code), "webhook_attempts": row.webhook_attempts, "webhook_attempts_str": (text.from using row.webhook_attempts), "webhook_last_error": row.webhook_last_error, "payload_sha256": row.payload_sha256, "created_at_ms": row.created_at_ms, "created_at_ms_str": (text.from using row.created_at_ms), "updated_at_ms": row.updated_at_ms, "updated_at_ms_str": (text.from using row.updated_at_ms)}
+end
+
+make pf_render_semantic_form_html using form_row, fields_rows, rendered_ts_ms, dwell_sig
+  set parts to []
+  set parts to collections.append using parts, ("<form class=\"cms-public-form\" method=\"post\" action=\"/api/forms/" joined with (escape_html using form_row.slug) joined with "/submit\" data-form-slug=\"" joined with (escape_html using form_row.slug) joined with "\">")
+  set parts to collections.append using parts, "<fieldset class=\"cms-form-fieldset\">"
+  set parts to collections.append using parts, ("<legend class=\"cms-form-legend\">" joined with (escape_html using form_row.title) joined with "</legend>")
+  if (text.trim using form_row.description) is not ""
+    set parts to collections.append using parts, ("<p class=\"cms-form-description\">" joined with (escape_html using form_row.description) joined with "</p>")
+  end
+  set parts to collections.append using parts, ("<input type=\"hidden\" name=\"_gl_ts\" value=\"" joined with (text.from using rendered_ts_ms) joined with "\">")
+  set parts to collections.append using parts, ("<input type=\"hidden\" name=\"_gl_sig\" value=\"" joined with (escape_html using dwell_sig) joined with "\">")
+
+  set hp_name to form_row.honeypot_field_name
+  if hp_name is ""
+    set hp_name to "company_website"
+  end
+  set parts to collections.append using parts, ("<p class=\"cms-hp-trap\" aria-hidden=\"true\"><label for=\"hp_" joined with (escape_html using hp_name) joined with "\">Leave blank</label><input type=\"text\" id=\"hp_" joined with (escape_html using hp_name) joined with "\" name=\"" joined with (escape_html using hp_name) joined with "\" tabindex=\"-1\" autocomplete=\"off\" value=\"\"></p>")
+
+  for each fld in fields_rows
+    set fid to "cf_" joined with (escape_html using form_row.slug) joined with "_" joined with (escape_html using fld.field_key)
+    set req_attr to ""
+    if fld.is_required is 1
+      set req_attr to " required"
+    end
+    if fld.field_type is "hidden"
+      set parts to collections.append using parts, ("<input type=\"hidden\" id=\"" joined with fid joined with "\" name=\"" joined with (escape_html using fld.field_key) joined with "\" value=\"\">")
+    otherwise
+      set wclass to "cms-form-field cms-col-12"
+      if fld.width_cols is 6
+        set wclass to "cms-form-field cms-col-6"
+      end
+      set parts to collections.append using parts, ("<p class=\"" joined with wclass joined with "\">")
+      if fld.field_type is "checkbox"
+        set parts to collections.append using parts, ("<label class=\"cms-checkbox-option\" for=\"" joined with fid joined with "\"><input type=\"checkbox\" id=\"" joined with fid joined with "\" name=\"" joined with (escape_html using fld.field_key) joined with "\" value=\"true\"" joined with req_attr joined with "> " joined with (escape_html using fld.label) joined with "</label>")
+      otherwise
+        if fld.field_type is "radio"
+          set opts to []
+          try
+            set opts to json.parse using fld.options_json
+          catch err
+          end
+          set parts to collections.append using parts, ("<span class=\"cms-form-label\">" joined with (escape_html using fld.label) joined with "</span>")
+          set o_idx to 0
+          for each opt in opts
+            set o_str to text.from using opt
+            set rid to fid joined with "_" joined with (text.from using o_idx)
+            set r_req to ""
+            if o_idx is 0 and fld.is_required is 1
+              set r_req to " required"
+            end
+            set parts to collections.append using parts, ("<label class=\"cms-radio-option\" for=\"" joined with rid joined with "\"><input type=\"radio\" id=\"" joined with rid joined with "\" name=\"" joined with (escape_html using fld.field_key) joined with "\" value=\"" joined with (escape_html using o_str) joined with "\"" joined with r_req joined with "> " joined with (escape_html using o_str) joined with "</label>")
+            set o_idx to o_idx plus 1
+          end
+        otherwise
+          set req_mark to ""
+          if fld.is_required is 1
+            set req_mark to " <abbr title=\"required\">*</abbr>"
+          end
+          set parts to collections.append using parts, ("<label class=\"cms-form-label\" for=\"" joined with fid joined with "\">" joined with (escape_html using fld.label) joined with req_mark joined with "</label>")
+          if fld.field_type is "textarea"
+            set parts to collections.append using parts, ("<textarea id=\"" joined with fid joined with "\" name=\"" joined with (escape_html using fld.field_key) joined with "\" placeholder=\"" joined with (escape_html using fld.placeholder) joined with "\"" joined with req_attr joined with "></textarea>")
+          otherwise
+            if fld.field_type is "select"
+              set opts to []
+              try
+                set opts to json.parse using fld.options_json
+              catch err
+              end
+              set parts to collections.append using parts, ("<select id=\"" joined with fid joined with "\" name=\"" joined with (escape_html using fld.field_key) joined with "\"" joined with req_attr joined with ">")
+              for each opt in opts
+                set o_str to text.from using opt
+                set parts to collections.append using parts, ("<option value=\"" joined with (escape_html using o_str) joined with "\">" joined with (escape_html using o_str) joined with "</option>")
+              end
+              set parts to collections.append using parts, "</select>"
+            otherwise
+              set itype to fld.field_type
+              set extra_attr to ""
+              if fld.field_type is "int64" or fld.field_type is "number"
+                set itype to "number"
+                set extra_attr to " inputmode=\"numeric\" step=\"1\""
+              end
+              set parts to collections.append using parts, ("<input type=\"" joined with (escape_html using itype) joined with "\" id=\"" joined with fid joined with "\" name=\"" joined with (escape_html using fld.field_key) joined with "\" placeholder=\"" joined with (escape_html using fld.placeholder) joined with "\"" joined with extra_attr joined with req_attr joined with ">")
+            end
+          end
+        end
+      end
+      if (text.trim using fld.help_text) is not ""
+        set parts to collections.append using parts, ("<small class=\"cms-form-help\">" joined with (escape_html using fld.help_text) joined with "</small>")
+      end
+      set parts to collections.append using parts, "</p>"
+    end
+  end
+
+  set parts to collections.append using parts, ("<p class=\"cms-form-actions\"><button type=\"submit\" class=\"cms-btn-primary\">" joined with (escape_html using form_row.submit_label) joined with "</button></p>")
+  set parts to collections.append using parts, "</fieldset></form>"
+  give back text.join using parts, ""
+end
+
+make pf_deliver_webhook_with_retry using form_row, sub_id, payload_obj, ts_ms
+  if form_row.webhook_enabled is not 1 or (text.trim using form_row.webhook_url) is ""
+    give back record {status: "none", http_code: 0, attempts: 0, last_error: ""}
+  end
+
+  set uchk to pf_validate_webhook_url using form_row.webhook_url
+  if not uchk.ok
+    give back record {status: "failed", http_code: 0, attempts: 0, last_error: uchk.error}
+  end
+
+  set secret_plain to ""
+  if form_row.webhook_secret_enc is not ""
+    set mkey to call get_master_key
+    if mkey is ""
+      give back record {status: "failed", http_code: 0, attempts: 0, last_error: "GRABLAB_MASTER_KEY unavailable to decrypt webhook secret"}
+    end
+    try
+      set secret_plain to crypto.decrypt_aead using form_row.webhook_secret_enc, (pf_aead_key using mkey)
+    catch derr
+      give back record {status: "failed", http_code: 0, attempts: 0, last_error: "Failed to decrypt webhook secret"}
+    end
+  end
+
+  set envelope to {"event": "form.submitted", "delivery_id": sub_id, "form_id": form_row.id, "form_slug": form_row.slug, "timestamp_ms": ts_ms, "timestamp_ms_str": (text.from using ts_ms), "payload": payload_obj}
+  set body_json to json.stringify using envelope
+  set hdrs to {"Content-Type": "application/json", "User-Agent": "GrabLab-CMS-Forms/1.8.0", "X-GrabLab-Event": "form.submitted", "X-GrabLab-Delivery-Id": sub_id, "X-GrabLab-Timestamp": (text.from using ts_ms)}
+  if secret_plain is not ""
+    set sig to pf_sign_webhook_payload using secret_plain, ts_ms, body_json
+    set hdrs to collections.put using hdrs, "X-GrabLab-Signature", sig
+    set hdrs to collections.put using hdrs, "X-GrabLab-Signature-Alg", "grab-sha256-v1"
+  end
+
+  set attempts to 0
+  set last_code to 0
+  set last_err to ""
+  set stop_retry to no
+  set max_attempts to 4
+
+  while attempts is less than max_attempts and (not stop_retry)
+    set attempts to attempts plus 1
+    try
+      set resp to http.post using uchk.url, body_json, record {headers: hdrs, timeout_ms: 4000, retries: 0}
+      set last_code to resp.status
+      if resp.ok
+        give back record {status: "delivered", http_code: last_code, attempts: attempts, last_error: ""}
+      end
+      set last_err to "HTTP " joined with (text.from using last_code)
+      if last_code is at least 400 and last_code is less than 500 and last_code is not 429
+        set stop_retry to yes
+      end
+    catch herr
+      set last_code to 0
+      set last_err to herr.message
+    end
+  end
+
+  give back record {status: "failed", http_code: last_code, attempts: attempts, last_error: last_err}
+end
+
+make pf_csv_cell using raw
+  set s to text.from using raw
+  if s is not ""
+    set ch0 to (text.split using s, "") at 0
+    if ch0 is "=" or ch0 is "+" or ch0 is "-" or ch0 is "@" or ch0 is "\t" or ch0 is "\r"
+      set s to "'" joined with s
+    end
+  end
+  set needs_quote to (text.contains using s, ",") or (text.contains using s, "\"") or (text.contains using s, "\n") or (text.contains using s, "\r")
+  if needs_quote
+    set escaped to text.replace using s, "\"", "\"\""
+    give back "\"" joined with escaped joined with "\""
+  end
+  give back s
+end
+
+make pf_url_decode_component using raw
+  set s to text.replace using (text.from using raw), "+", " "
+  set s to text.replace using s, "%20", " "
+  set s to text.replace using s, "%40", "@"
+  set s to text.replace using s, "%2B", "+"
+  set s to text.replace using s, "%2b", "+"
+  set s to text.replace using s, "%2F", "/"
+  set s to text.replace using s, "%2f", "/"
+  set s to text.replace using s, "%3A", ":"
+  set s to text.replace using s, "%3a", ":"
+  set s to text.replace using s, "%3D", "="
+  set s to text.replace using s, "%3d", "="
+  set s to text.replace using s, "%26", "&"
+  set s to text.replace using s, "%2C", ","
+  set s to text.replace using s, "%2c", ","
+  set s to text.replace using s, "%25", "%"
+  give back s
+end
+
+make pf_parse_submit_body using req
+  set jres to ng_parse_json_body using req
+  if jres.ok and (is_record_value using jres.data)
+    give back record {ok: yes, data: jres.data}
+  end
+  set raw to text.trim using (text.from using req.body)
+  if raw is ""
+    give back record {ok: no, data: {}}
+  end
+  set out to {}
+  set pairs to text.split using raw, "&"
+  for each pair in pairs
+    set kv to text.split using pair, "="
+    if (collections.length using kv) is at least 1
+      set k to text.trim using (pf_url_decode_component using (kv at 0))
+      set v to ""
+      if (collections.length using kv) is at least 2
+        set v to pf_url_decode_component using (text.join using (collections.slice using kv, 1, (collections.length using kv)), "=")
+      end
+      if k is not ""
+        set out to collections.put using out, k, v
+      end
+    end
+  end
+  give back record {ok: yes, data: out}
+end
+
+route "GET" "/api/admin/forms" using req
+  set auth to hm_require_admin_api using stmts, req, "forms:manage", no
+  if not auth.ok
+    give back auth.response
+  end
+  if not stmts.power_forms_ready
+    give back server.json using 200, {"ok": yes, "schema_ready": no, "power_db_alias": stmts.power_db_alias, "power_db_dedicated": stmts.power_db_dedicated, "forms": [], "error": stmts.power_forms.err}
+  end
+  set rows to data.query using stmts.power_forms.form_get, record {mode: "all", sv: ""}
+  set out to []
+  for each r in rows
+    set out to collections.append using out, (pf_format_form_row using stmts, r, no)
+  end
+  give back server.json using 200, {"ok": yes, "schema_ready": yes, "power_db_alias": stmts.power_db_alias, "power_db_dedicated": stmts.power_db_dedicated, "forms": out}
+end
+
+route "POST" "/api/admin/forms" using req
+  set auth to hm_require_admin_api using stmts, req, "forms:manage", yes
+  if not auth.ok
+    give back auth.response
+  end
+  if not stmts.power_forms_ready
+    give back ng_error using 503, "power_forms_unavailable", ("Milestone 5A schema 008 or power DB grant is unavailable: " joined with stmts.power_forms.err), ""
+  end
+  set jres to ng_parse_json_body using req
+  if not jres.ok or (not (is_record_value using jres.data))
+    give back ng_error using 400, "invalid_json", "Request body must be a JSON object", ""
+  end
+  set body to jres.data
+  set title to ""
+  if body has "title" and (body at "title") is not nothing
+    set title to text.trim using (text.from using (body at "title"))
+  end
+  if (text.length using title) is less than 1 or (text.length using title) is greater than 160
+    give back ng_error using 422, "FORM_INVALID_TITLE", "title must be 1..160 characters", "title"
+  end
+  set slug to ""
+  if body has "slug" and (body at "slug") is not nothing
+    set slug to text.lower using (text.trim using (text.from using (body at "slug")))
+  end
+  if not (pf_is_valid_slug using slug)
+    give back ng_error using 422, "FORM_INVALID_SLUG", "slug must be 2..80 lowercase letters, digits, or hyphens", "slug"
+  end
+  set dup to data.one using stmts.power_forms.form_get, record {mode: "slug", sv: slug}
+  if dup is not nothing
+    give back ng_error using 409, "FORM_SLUG_CONFLICT", "A form with this slug already exists", "slug"
+  end
+
+  set desc to ""
+  if body has "description" and (body at "description") is not nothing
+    set desc to text.from using (body at "description")
+  end
+  set status to "draft"
+  if body has "status" and (body at "status") is not nothing
+    set st_in to text.lower using (text.trim using (text.from using (body at "status")))
+    if st_in is "draft" or st_in is "published" or st_in is "archived"
+      set status to st_in
+    otherwise
+      give back ng_error using 422, "FORM_INVALID_STATUS", "status must be draft, published, or archived", "status"
+    end
+  end
+  set submit_lbl to "Submit"
+  if body has "submit_label" and (body at "submit_label") is not nothing and (text.trim using (text.from using (body at "submit_label"))) is not ""
+    set submit_lbl to text.trim using (text.from using (body at "submit_label"))
+  end
+  set succ_msg to "Thank you for your submission."
+  if body has "success_message" and (body at "success_message") is not nothing and (text.trim using (text.from using (body at "success_message"))) is not ""
+    set succ_msg to text.trim using (text.from using (body at "success_message"))
+  end
+  set redir_url to ""
+  if body has "redirect_url" and (body at "redirect_url") is not nothing
+    set r_in to text.trim using (text.from using (body at "redirect_url"))
+    if r_in is not "" and (not (is_safe_url using r_in))
+      give back ng_error using 422, "FORM_UNSAFE_REDIRECT", "redirect_url must be a safe relative or https URL", "redirect_url"
+    end
+    set redir_url to r_in
+  end
+  set hp_name to "company_website"
+  if body has "honeypot_field_name" and (body at "honeypot_field_name") is not nothing and (text.trim using (text.from using (body at "honeypot_field_name"))) is not ""
+    set hp_in to text.lower using (text.trim using (text.from using (body at "honeypot_field_name")))
+    if not (pf_is_valid_field_key using hp_in)
+      give back ng_error using 422, "FORM_INVALID_HONEYPOT", "honeypot_field_name must be a valid field key", "honeypot_field_name"
+    end
+    set hp_name to hp_in
+  end
+  set rl_per_min to 10
+  if body has "rate_limit_per_min" and (body at "rate_limit_per_min") is not nothing
+    set rl_res to ng_parse_strict_int64 using (body at "rate_limit_per_min"), "rate_limit_per_min"
+    if not rl_res.ok or rl_res.val is less than 1 or rl_res.val is greater than 1000
+      give back ng_error using 422, "FORM_INVALID_RATE_LIMIT", "rate_limit_per_min must be an int64 between 1 and 1000", "rate_limit_per_min"
+    end
+    set rl_per_min to rl_res.val
+  end
+  set min_sub_ms to 1200
+  if body has "min_submit_ms" and (body at "min_submit_ms") is not nothing
+    set ms_res to ng_parse_strict_int64 using (body at "min_submit_ms"), "min_submit_ms"
+    if not ms_res.ok or ms_res.val is less than 0 or ms_res.val is greater than 60000
+      give back ng_error using 422, "FORM_INVALID_MIN_DWELL", "min_submit_ms must be an int64 between 0 and 60000", "min_submit_ms"
+    end
+    set min_sub_ms to ms_res.val
+  end
+
+  set wh_url to ""
+  if body has "webhook_url" and (body at "webhook_url") is not nothing
+    set wh_chk to pf_validate_webhook_url using (body at "webhook_url")
+    if not wh_chk.ok
+      give back ng_error using 422, "GRAB_E402_WEBHOOK_BLOCKED", wh_chk.error, "webhook_url"
+    end
+    set wh_url to wh_chk.url
+  end
+  set wh_enabled to 0
+  if body has "webhook_enabled" and (hm_is_truthy using (body at "webhook_enabled"))
+    if wh_url is ""
+      give back ng_error using 422, "FORM_WEBHOOK_URL_REQUIRED", "webhook_url is required when webhook_enabled is true", "webhook_url"
+    end
+    set wh_enabled to 1
+  end
+  set wh_sec_enc to ""
+  if body has "webhook_secret" and (body at "webhook_secret") is not nothing and (text.trim using (text.from using (body at "webhook_secret"))) is not ""
+    set mkey to call get_master_key
+    if mkey is ""
+      give back ng_error using 503, "MASTER_KEY_REQUIRED", "GRABLAB_MASTER_KEY is required to encrypt webhook secrets", "webhook_secret"
+    end
+    set wh_sec_enc to crypto.encrypt_aead using (text.trim using (text.from using (body at "webhook_secret"))), (pf_aead_key using mkey)
+  end
+
+  set fid to "frm_" joined with (crypto.random_hex using 16)
+  set now_ms to call ng_now_ms
+  set actor to "user:" joined with (text.from using auth.session.user_id)
+  set tx to data.begin using stmts.power_db
+  try
+    call data.execute using stmts.power_forms.form_ins, record {id: fid, slug: slug, title: title, description: desc, status: status, submit_label: submit_lbl, success_message: succ_msg, redirect_url: redir_url, honeypot_field_name: hp_name, rate_limit_per_min: rl_per_min, min_submit_ms: min_sub_ms, webhook_url: wh_url, webhook_secret_enc: wh_sec_enc, webhook_enabled: wh_enabled, created_by: actor, created_at_ms: now_ms, updated_at_ms: now_ms}, tx
+    call data.commit using tx
+  catch tx_err
+    call data.rollback using tx
+    give back ng_error using 500, "FORM_CREATE_FAILED", tx_err.message, ""
+  end
+  set created to data.one using stmts.power_forms.form_get, record {mode: "id", sv: fid}
+  give back server.json using 201, {"ok": yes, "form": (pf_format_form_row using stmts, created, yes)}
+end
+
+route "GET" "/api/admin/forms/{id}" using req
+  set auth to hm_require_admin_api using stmts, req, "forms:manage", no
+  if not auth.ok
+    give back auth.response
+  end
+  if not stmts.power_forms_ready
+    give back ng_error using 503, "power_forms_unavailable", stmts.power_forms.err, ""
+  end
+  set fid to text.trim using req.params.id
+  set row to data.one using stmts.power_forms.form_get, record {mode: "id", sv: fid}
+  if row is nothing
+    give back ng_error using 404, "form_not_found", "Form not found", "id"
+  end
+  give back server.json using 200, {"ok": yes, "form": (pf_format_form_row using stmts, row, yes)}
+end
+
+route "PUT" "/api/admin/forms/{id}" using req
+  set auth to hm_require_admin_api using stmts, req, "forms:manage", yes
+  if not auth.ok
+    give back auth.response
+  end
+  if not stmts.power_forms_ready
+    give back ng_error using 503, "power_forms_unavailable", stmts.power_forms.err, ""
+  end
+  set fid to text.trim using req.params.id
+  set existing to data.one using stmts.power_forms.form_get, record {mode: "id", sv: fid}
+  if existing is nothing
+    give back ng_error using 404, "form_not_found", "Form not found", "id"
+  end
+  set jres to ng_parse_json_body using req
+  if not jres.ok or (not (is_record_value using jres.data))
+    give back ng_error using 400, "invalid_json", "Request body must be a JSON object", ""
+  end
+  set body to jres.data
+
+  set title to existing.title
+  if body has "title" and (body at "title") is not nothing
+    set title to text.trim using (text.from using (body at "title"))
+  end
+  if (text.length using title) is less than 1 or (text.length using title) is greater than 160
+    give back ng_error using 422, "FORM_INVALID_TITLE", "title must be 1..160 characters", "title"
+  end
+  set slug to existing.slug
+  if body has "slug" and (body at "slug") is not nothing
+    set slug to text.lower using (text.trim using (text.from using (body at "slug")))
+  end
+  if not (pf_is_valid_slug using slug)
+    give back ng_error using 422, "FORM_INVALID_SLUG", "slug must be 2..80 lowercase letters, digits, or hyphens", "slug"
+  end
+  set dup to data.one using stmts.power_forms.form_get, record {mode: "slug", sv: slug}
+  if dup is not nothing and dup.id is not fid
+    give back ng_error using 409, "FORM_SLUG_CONFLICT", "Another form already uses this slug", "slug"
+  end
+
+  set desc to existing.description
+  if body has "description" and (body at "description") is not nothing
+    set desc to text.from using (body at "description")
+  end
+  set status to existing.status
+  if body has "status" and (body at "status") is not nothing
+    set st_in to text.lower using (text.trim using (text.from using (body at "status")))
+    if st_in is "draft" or st_in is "published" or st_in is "archived"
+      set status to st_in
+    otherwise
+      give back ng_error using 422, "FORM_INVALID_STATUS", "status must be draft, published, or archived", "status"
+    end
+  end
+  set submit_lbl to existing.submit_label
+  if body has "submit_label" and (body at "submit_label") is not nothing and (text.trim using (text.from using (body at "submit_label"))) is not ""
+    set submit_lbl to text.trim using (text.from using (body at "submit_label"))
+  end
+  set succ_msg to existing.success_message
+  if body has "success_message" and (body at "success_message") is not nothing and (text.trim using (text.from using (body at "success_message"))) is not ""
+    set succ_msg to text.trim using (text.from using (body at "success_message"))
+  end
+  set redir_url to existing.redirect_url
+  if body has "redirect_url" and (body at "redirect_url") is not nothing
+    set r_in to text.trim using (text.from using (body at "redirect_url"))
+    if r_in is not "" and (not (is_safe_url using r_in))
+      give back ng_error using 422, "FORM_UNSAFE_REDIRECT", "redirect_url must be safe", "redirect_url"
+    end
+    set redir_url to r_in
+  end
+  set hp_name to existing.honeypot_field_name
+  if body has "honeypot_field_name" and (body at "honeypot_field_name") is not nothing and (text.trim using (text.from using (body at "honeypot_field_name"))) is not ""
+    set hp_in to text.lower using (text.trim using (text.from using (body at "honeypot_field_name")))
+    if not (pf_is_valid_field_key using hp_in)
+      give back ng_error using 422, "FORM_INVALID_HONEYPOT", "Invalid honeypot_field_name", "honeypot_field_name"
+    end
+    set hp_name to hp_in
+  end
+  set rl_per_min to existing.rate_limit_per_min
+  if body has "rate_limit_per_min" and (body at "rate_limit_per_min") is not nothing
+    set rl_res to ng_parse_strict_int64 using (body at "rate_limit_per_min"), "rate_limit_per_min"
+    if not rl_res.ok or rl_res.val is less than 1 or rl_res.val is greater than 1000
+      give back ng_error using 422, "FORM_INVALID_RATE_LIMIT", "rate_limit_per_min must be 1..1000", "rate_limit_per_min"
+    end
+    set rl_per_min to rl_res.val
+  end
+  set min_sub_ms to existing.min_submit_ms
+  if body has "min_submit_ms" and (body at "min_submit_ms") is not nothing
+    set ms_res to ng_parse_strict_int64 using (body at "min_submit_ms"), "min_submit_ms"
+    if not ms_res.ok or ms_res.val is less than 0 or ms_res.val is greater than 60000
+      give back ng_error using 422, "FORM_INVALID_MIN_DWELL", "min_submit_ms must be 0..60000", "min_submit_ms"
+    end
+    set min_sub_ms to ms_res.val
+  end
+
+  set wh_url to existing.webhook_url
+  if body has "webhook_url" and (body at "webhook_url") is not nothing
+    set wh_chk to pf_validate_webhook_url using (body at "webhook_url")
+    if not wh_chk.ok
+      give back ng_error using 422, "GRAB_E402_WEBHOOK_BLOCKED", wh_chk.error, "webhook_url"
+    end
+    set wh_url to wh_chk.url
+  end
+  set wh_enabled to existing.webhook_enabled
+  if body has "webhook_enabled"
+    if hm_is_truthy using (body at "webhook_enabled")
+      if wh_url is ""
+        give back ng_error using 422, "FORM_WEBHOOK_URL_REQUIRED", "webhook_url is required when webhook_enabled is true", "webhook_url"
+      end
+      set wh_enabled to 1
+    otherwise
+      set wh_enabled to 0
+    end
+  end
+  set wh_sec_enc to existing.webhook_secret_enc
+  if body has "webhook_secret" and (body at "webhook_secret") is not nothing
+    set raw_sec to text.trim using (text.from using (body at "webhook_secret"))
+    if raw_sec is not ""
+      set mkey to call get_master_key
+      if mkey is ""
+        give back ng_error using 503, "MASTER_KEY_REQUIRED", "GRABLAB_MASTER_KEY is required to encrypt webhook secrets", "webhook_secret"
+      end
+      set wh_sec_enc to crypto.encrypt_aead using raw_sec, (pf_aead_key using mkey)
+    end
+  end
+
+  set now_ms to call ng_now_ms
+  set tx to data.begin using stmts.power_db
+  try
+    call data.execute using stmts.power_forms.form_upd, record {slug: slug, title: title, description: desc, status: status, submit_label: submit_lbl, success_message: succ_msg, redirect_url: redir_url, honeypot_field_name: hp_name, rate_limit_per_min: rl_per_min, min_submit_ms: min_sub_ms, webhook_url: wh_url, webhook_secret_enc: wh_sec_enc, webhook_enabled: wh_enabled, updated_at_ms: now_ms, id: fid}, tx
+    call data.commit using tx
+  catch tx_err
+    call data.rollback using tx
+    give back ng_error using 500, "FORM_UPDATE_FAILED", tx_err.message, ""
+  end
+  set updated to data.one using stmts.power_forms.form_get, record {mode: "id", sv: fid}
+  give back server.json using 200, {"ok": yes, "form": (pf_format_form_row using stmts, updated, yes)}
+end
+
+route "PUT" "/api/admin/forms/{id}/fields" using req
+  set auth to hm_require_admin_api using stmts, req, "forms:manage", yes
+  if not auth.ok
+    give back auth.response
+  end
+  if not stmts.power_forms_ready
+    give back ng_error using 503, "power_forms_unavailable", stmts.power_forms.err, ""
+  end
+  set fid to text.trim using req.params.id
+  set existing to data.one using stmts.power_forms.form_get, record {mode: "id", sv: fid}
+  if existing is nothing
+    give back ng_error using 404, "form_not_found", "Form not found", "id"
+  end
+  set jres to ng_parse_json_body using req
+  if not jres.ok or (not (is_record_value using jres.data)) or (not (jres.data has "fields"))
+    give back ng_error using 400, "invalid_json", "Request body must be a JSON object with a fields array", "fields"
+  end
+  set raw_fields to jres.data at "fields"
+  if not (ng_is_list_value using raw_fields)
+    give back ng_error using 422, "FORM_INVALID_FIELDS", "fields must be an array", "fields"
+  end
+  if (collections.length using raw_fields) is greater than 50
+    give back ng_error using 422, "FORM_TOO_MANY_FIELDS", "Forms support at most 50 fields", "fields"
+  end
+
+  set seen_keys to {}
+  set validated to []
+  set sort_idx to 0
+  for each item in raw_fields
+    if not (is_record_value using item)
+      give back ng_error using 422, "FORM_INVALID_FIELD", "Each field entry must be an object", "fields"
+    end
+    set fkey to ""
+    if item has "field_key" and (item at "field_key") is not nothing
+      set fkey to text.lower using (text.trim using (text.from using (item at "field_key")))
+    end
+    if not (pf_is_valid_field_key using fkey)
+      give back ng_error using 422, "FORM_INVALID_FIELD_KEY", ("Invalid field_key: " joined with fkey), "fields"
+    end
+    if has_map_key using seen_keys, fkey
+      give back ng_error using 422, "FORM_DUPLICATE_FIELD_KEY", ("Duplicate field_key: " joined with fkey), "fields"
+    end
+    set seen_keys to collections.put using seen_keys, fkey, yes
+
+    set ftype to "text"
+    if item has "field_type" and (item at "field_type") is not nothing
+      set ftype to text.lower using (text.trim using (text.from using (item at "field_type")))
+    end
+    if not (pf_is_valid_field_type using ftype)
+      give back ng_error using 422, "FORM_INVALID_FIELD_TYPE", ("Unsupported field_type: " joined with ftype), "fields"
+    end
+
+    set lbl to ""
+    if item has "label" and (item at "label") is not nothing
+      set lbl to text.trim using (text.from using (item at "label"))
+    end
+    if (text.length using lbl) is less than 1 or (text.length using lbl) is greater than 160
+      give back ng_error using 422, "FORM_INVALID_FIELD_LABEL", ("Field label must be 1..160 chars for " joined with fkey), "fields"
+    end
+
+    set ph to ""
+    if item has "placeholder" and (item at "placeholder") is not nothing
+      set ph to text.from using (item at "placeholder")
+    end
+    set htxt to ""
+    if item has "help_text" and (item at "help_text") is not nothing
+      set htxt to text.from using (item at "help_text")
+    end
+    set req_int to 0
+    if item has "is_required" and (hm_is_truthy using (item at "is_required"))
+      set req_int to 1
+    end
+    set wcols to 12
+    if item has "width_cols" and (item at "width_cols") is not nothing
+      set wres to ng_parse_strict_int64 using (item at "width_cols"), "width_cols"
+      if wres.ok and (wres.val is 6 or wres.val is 12)
+        set wcols to wres.val
+      end
+    end
+
+    set opts_list to []
+    if item has "options" and (ng_is_list_value using (item at "options"))
+      for each o in (item at "options")
+        set os to text.trim using (text.from using o)
+        if os is not ""
+          set opts_list to collections.append using opts_list, os
+        end
+      end
+    end
+    if (ftype is "select" or ftype is "radio") and (collections.length using opts_list) is 0
+      give back ng_error using 422, "FORM_OPTIONS_REQUIRED", ("Options are required for " joined with ftype joined with " field " joined with fkey), "fields"
+    end
+
+    set fld_id to "ff_" joined with (crypto.random_hex using 16)
+    set validated to collections.append using validated, {"id": fld_id, "field_key": fkey, "field_type": ftype, "label": lbl, "placeholder": ph, "help_text": htxt, "is_required": req_int, "options_json": (json.stringify using opts_list), "validation_json": "{}", "sort_order": sort_idx, "width_cols": wcols}
+    set sort_idx to sort_idx plus 1
+  end
+
+  set now_ms to call ng_now_ms
+  set tx to data.begin using stmts.power_db
+  try
+    call data.execute using stmts.power_forms.field_del, record {form_id: fid}, tx
+    for each vf in validated
+      call data.execute using stmts.power_forms.field_ins, record {id: (vf at "id"), form_id: fid, field_key: (vf at "field_key"), field_type: (vf at "field_type"), label: (vf at "label"), placeholder: (vf at "placeholder"), help_text: (vf at "help_text"), is_required: (vf at "is_required"), options_json: (vf at "options_json"), validation_json: (vf at "validation_json"), sort_order: (vf at "sort_order"), width_cols: (vf at "width_cols"), created_at_ms: now_ms, updated_at_ms: now_ms}, tx
+    end
+    call data.commit using tx
+  catch tx_err
+    call data.rollback using tx
+    give back ng_error using 500, "FORM_FIELDS_SAVE_FAILED", tx_err.message, ""
+  end
+
+  set refreshed to data.one using stmts.power_forms.form_get, record {mode: "id", sv: fid}
+  give back server.json using 200, {"ok": yes, "form": (pf_format_form_row using stmts, refreshed, yes)}
+end
+
+route "DELETE" "/api/admin/forms/{id}" using req
+  set auth to hm_require_admin_api using stmts, req, "forms:manage", yes
+  if not auth.ok
+    give back auth.response
+  end
+  if not stmts.power_forms_ready
+    give back ng_error using 503, "power_forms_unavailable", stmts.power_forms.err, ""
+  end
+  set fid to text.trim using req.params.id
+  set tx to data.begin using stmts.power_db
+  set res to data.execute using stmts.power_forms.form_del, record {id: fid}, tx
+  call data.commit using tx
+  if res.rows_affected is 0
+    give back ng_error using 404, "form_not_found", "Form not found", "id"
+  end
+  give back server.json using 200, {"ok": yes, "deleted": yes, "id": fid}
+end
+
+route "GET" "/api/admin/forms/{id}/submissions" using req
+  set auth to hm_require_admin_api using stmts, req, "forms:manage", no
+  if not auth.ok
+    give back auth.response
+  end
+  if not stmts.power_forms_ready
+    give back ng_error using 503, "power_forms_unavailable", stmts.power_forms.err, ""
+  end
+  set fid to text.trim using req.params.id
+  set form_row to data.one using stmts.power_forms.form_get, record {mode: "id", sv: fid}
+  if form_row is nothing
+    give back ng_error using 404, "form_not_found", "Form not found", "id"
+  end
+  set st_filter to ""
+  if req.query has "status"
+    set st_in to text.lower using (text.trim using (text.from using (req.query at "status")))
+    if st_in is "unread" or st_in is "read" or st_in is "archived" or st_in is "spam"
+      set st_filter to st_in
+    end
+  end
+  set limit_v to 50
+  if req.query has "limit"
+    set lres to ng_parse_strict_int64 using (req.query at "limit"), "limit"
+    if lres.ok and lres.val is at least 1 and lres.val is at most 100
+      set limit_v to lres.val
+    end
+  end
+  set offset_v to 0
+  if req.query has "offset"
+    set ores to ng_parse_strict_int64 using (req.query at "offset"), "offset"
+    if ores.ok and ores.val is at least 0
+      set offset_v to ores.val
+    end
+  end
+  set rows to data.query using stmts.power_forms.sub_get, record {mode: "list", form_id: fid, status: st_filter, sv: "", limit_rows: limit_v, offset_rows: offset_v}
+  set subs_out to []
+  for each r in rows
+    set subs_out to collections.append using subs_out, (pf_format_submission_row using r)
+  end
+  give back server.json using 200, {"ok": yes, "form": (pf_format_form_row using stmts, form_row, yes), "submissions": subs_out}
+end
+
+route "PATCH" "/api/admin/forms/{id}/submissions/{sub_id}" using req
+  set auth to hm_require_admin_api using stmts, req, "forms:manage", yes
+  if not auth.ok
+    give back auth.response
+  end
+  if not stmts.power_forms_ready
+    give back ng_error using 503, "power_forms_unavailable", stmts.power_forms.err, ""
+  end
+  set fid to text.trim using req.params.id
+  set sid to text.trim using req.params.sub_id
+  set sub_row to data.one using stmts.power_forms.sub_get, record {mode: "id", form_id: fid, status: "", sv: sid, limit_rows: 1, offset_rows: 0}
+  if sub_row is nothing
+    give back ng_error using 404, "submission_not_found", "Submission not found", "sub_id"
+  end
+  set jres to ng_parse_json_body using req
+  if not jres.ok or (not (is_record_value using jres.data)) or (not (jres.data has "status"))
+    give back ng_error using 400, "invalid_json", "Request body must specify status", "status"
+  end
+  set next_st to text.lower using (text.trim using (text.from using (jres.data at "status")))
+  if next_st is not "unread" and next_st is not "read" and next_st is not "archived" and next_st is not "spam"
+    give back ng_error using 422, "SUBMISSION_INVALID_STATUS", "status must be unread, read, archived, or spam", "status"
+  end
+  set now_ms to call ng_now_ms
+  set tx to data.begin using stmts.power_db
+  call data.execute using stmts.power_forms.sub_upd, record {status: next_st, webhook_status: sub_row.webhook_status, webhook_http_code: sub_row.webhook_http_code, webhook_attempts: sub_row.webhook_attempts, webhook_last_error: sub_row.webhook_last_error, updated_at_ms: now_ms, id: sid, form_id: fid}, tx
+  call data.commit using tx
+  set updated to data.one using stmts.power_forms.sub_get, record {mode: "id", form_id: fid, status: "", sv: sid, limit_rows: 1, offset_rows: 0}
+  give back server.json using 200, {"ok": yes, "submission": (pf_format_submission_row using updated)}
+end
+
+route "DELETE" "/api/admin/forms/{id}/submissions/{sub_id}" using req
+  set auth to hm_require_admin_api using stmts, req, "forms:manage", yes
+  if not auth.ok
+    give back auth.response
+  end
+  if not stmts.power_forms_ready
+    give back ng_error using 503, "power_forms_unavailable", stmts.power_forms.err, ""
+  end
+  set fid to text.trim using req.params.id
+  set sid to text.trim using req.params.sub_id
+  set tx to data.begin using stmts.power_db
+  set res to data.execute using stmts.power_forms.sub_del, record {id: sid, form_id: fid}, tx
+  call data.commit using tx
+  if res.rows_affected is 0
+    give back ng_error using 404, "submission_not_found", "Submission not found", "sub_id"
+  end
+  give back server.json using 200, {"ok": yes, "deleted": yes, "id": sid}
+end
+
+route "POST" "/api/admin/forms/{id}/submissions/{sub_id}/replay-webhook" using req
+  set auth to hm_require_admin_api using stmts, req, "forms:manage", yes
+  if not auth.ok
+    give back auth.response
+  end
+  if not stmts.power_forms_ready
+    give back ng_error using 503, "power_forms_unavailable", stmts.power_forms.err, ""
+  end
+  set fid to text.trim using req.params.id
+  set sid to text.trim using req.params.sub_id
+  set form_row to data.one using stmts.power_forms.form_get, record {mode: "id", sv: fid}
+  if form_row is nothing
+    give back ng_error using 404, "form_not_found", "Form not found", "id"
+  end
+  set sub_row to data.one using stmts.power_forms.sub_get, record {mode: "id", form_id: fid, status: "", sv: sid, limit_rows: 1, offset_rows: 0}
+  if sub_row is nothing
+    give back ng_error using 404, "submission_not_found", "Submission not found", "sub_id"
+  end
+  if form_row.webhook_enabled is not 1 or (text.trim using form_row.webhook_url) is ""
+    give back ng_error using 422, "WEBHOOK_NOT_ENABLED", "Webhooks are not enabled for this form", "webhook_enabled"
+  end
+
+  set pay_obj to {}
+  try
+    set pay_obj to json.parse using sub_row.payload_json
+  catch err
+  end
+  set now_ms to call ng_now_ms
+  set wh_res to pf_deliver_webhook_with_retry using form_row, sid, pay_obj, now_ms
+  set total_attempts to sub_row.webhook_attempts plus wh_res.attempts
+  set tx to data.begin using stmts.power_db
+  call data.execute using stmts.power_forms.sub_upd, record {status: sub_row.status, webhook_status: wh_res.status, webhook_http_code: wh_res.http_code, webhook_attempts: total_attempts, webhook_last_error: wh_res.last_error, updated_at_ms: now_ms, id: sid, form_id: fid}, tx
+  call data.commit using tx
+  set updated to data.one using stmts.power_forms.sub_get, record {mode: "id", form_id: fid, status: "", sv: sid, limit_rows: 1, offset_rows: 0}
+  give back server.json using 200, {"ok": yes, "webhook_result": {"status": wh_res.status, "http_code": wh_res.http_code, "attempts": wh_res.attempts, "last_error": wh_res.last_error}, "submission": (pf_format_submission_row using updated)}
+end
+
+route "GET" "/api/admin/forms/{id}/submissions.csv" using req
+  set auth to hm_require_admin_api using stmts, req, "forms:manage", no
+  if not auth.ok
+    give back auth.response
+  end
+  if not stmts.power_forms_ready
+    give back ng_error using 503, "power_forms_unavailable", stmts.power_forms.err, ""
+  end
+  set fid to text.trim using req.params.id
+  set form_row to data.one using stmts.power_forms.form_get, record {mode: "id", sv: fid}
+  if form_row is nothing
+    give back ng_error using 404, "form_not_found", "Form not found", "id"
+  end
+  set fields_rows to data.query using stmts.power_forms.field_get, record {form_id: fid}
+  set subs_rows to data.query using stmts.power_forms.sub_get, record {mode: "list", form_id: fid, status: "", sv: "", limit_rows: 1000, offset_rows: 0}
+
+  set header_cells to ["submission_id", "status", "webhook_status", "webhook_http_code", "webhook_attempts", "created_at_ms", "payload_sha256"]
+  for each fld in fields_rows
+    set header_cells to collections.append using header_cells, (pf_csv_cell using fld.field_key)
+  end
+  set lines to [(text.join using header_cells, ",")]
+
+  for each sr in subs_rows
+    set pay_obj to {}
+    try
+      set pay_obj to json.parse using sr.payload_json
+    catch err
+    end
+    set row_cells to [(pf_csv_cell using sr.id), (pf_csv_cell using sr.status), (pf_csv_cell using sr.webhook_status), (text.from using sr.webhook_http_code), (text.from using sr.webhook_attempts), (text.from using sr.created_at_ms), (pf_csv_cell using sr.payload_sha256)]
+    for each fld in fields_rows
+      set fkey_s to fld.field_key
+      set v_str to ""
+      if (has_map_key using pay_obj, fkey_s)
+        if (pay_obj at fkey_s) is not nothing
+          set v_str to text.from using (pay_obj at fkey_s)
+        end
+      end
+      set row_cells to collections.append using row_cells, (pf_csv_cell using v_str)
+    end
+    set lines to collections.append using lines, (text.join using row_cells, ",")
+  end
+
+  set csv_body to (text.join using lines, "\r\n") joined with "\r\n"
+  set fname to form_row.slug joined with "-submissions.csv"
+  give back server.response using record {status: 200, headers: {"Content-Type": "text/csv; charset=utf-8", "Content-Disposition": ("attachment; filename=\"" joined with fname joined with "\""), "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"}, body: csv_body}
+end
+
+route "GET" "/forms/{slug}" using req
+  set slug_norm to normalize_slug using req.params.slug
+  set full_path to "/forms/" joined with slug_norm
+  if not stmts.power_forms_ready
+    give back render_theme_page using stmts, "404", {"requested_path": full_path, "current_path": full_path}, 404, []
+  end
+  set form_row to data.one using stmts.power_forms.form_get, record {mode: "slug", sv: slug_norm}
+  if form_row is nothing or form_row.status is not "published"
+    give back render_theme_page using stmts, "404", {"requested_path": full_path, "current_path": full_path}, 404, []
+  end
+  set fields_rows to data.query using stmts.power_forms.field_get, record {form_id: form_row.id}
+  set now_ms to call ng_now_ms
+  set dwell_sig to pf_sign_dwell_token using form_row.id, now_ms
+  set form_html to pf_render_semantic_form_html using form_row, fields_rows, now_ms, dwell_sig
+  give back render_theme_page using stmts, "single", {"title": form_row.title, "meta_title": form_row.title, "meta_description": form_row.description, "content_type_label": "Form", "full_path": full_path, "published_at": "", "body_text": "__GRABLAB_FORM_SLOT__", "custom_fields_summary": "{}", "_slot_form_html": form_html, "current_path": full_path}, 200, []
+end
+
+route "POST" "/api/forms/{slug}/submit" using req
+  if not stmts.power_forms_ready
+    give back ng_error using 503, "power_forms_unavailable", stmts.power_forms.err, ""
+  end
+  set slug_norm to normalize_slug using req.params.slug
+  set form_row to data.one using stmts.power_forms.form_get, record {mode: "slug", sv: slug_norm}
+  if form_row is nothing or form_row.status is not "published"
+    give back ng_error using 404, "form_not_found", "Form not found or not published", "slug"
+  end
+
+  # Per-IP + Per-Form Rate Limiter
+  set ip_hash to crypto.sha256_hex using (text.from using req.client_ip)
+  set rl_key to "rl:pf:" joined with form_row.id joined with ":" joined with ip_hash
+  try
+    set lim to cache.limit using stmts.cms_cache, rl_key, form_row.rate_limit_per_min, 60000
+    if not lim.allowed
+      give back server.response using record {status: 429, headers: {"Content-Type": "application/json; charset=utf-8", "Retry-After": "60", "Cache-Control": "no-store"}, body: (json.stringify using (record {error: "Too many form submissions. Please wait a minute and try again.", code: "FORM_RATE_LIMITED"}))}
+    end
+  catch rl_err
+  end
+
+  set parsed to pf_parse_submit_body using req
+  if not parsed.ok
+    give back ng_error using 400, "invalid_payload", "Unable to parse form submission body", ""
+  end
+  set raw_data to parsed.data
+
+  # Anti-Spam Check 1: Honeypot
+  set is_spam to no
+  set spam_reason to ""
+  set hp_name to form_row.honeypot_field_name
+  if hp_name is ""
+    set hp_name to "company_website"
+  end
+  if has_map_key using raw_data, hp_name
+    if (raw_data at hp_name) is not nothing
+      if (text.trim using (text.from using (raw_data at hp_name))) is not ""
+        set is_spam to yes
+        set spam_reason to "honeypot_triggered"
+      end
+    end
+  end
+
+  # Anti-Spam Check 2: Signed Minimum Dwell Time
+  set now_ms to call ng_now_ms
+  if (not is_spam) and (form_row.min_submit_ms is greater than 0)
+    set ts_raw to ""
+    set sig_raw to ""
+    if has_map_key using raw_data, "_gl_ts"
+      if (raw_data at "_gl_ts") is not nothing
+        set ts_raw to text.trim using (text.from using (raw_data at "_gl_ts"))
+      end
+    end
+    if has_map_key using raw_data, "_gl_sig"
+      if (raw_data at "_gl_sig") is not nothing
+        set sig_raw to text.trim using (text.from using (raw_data at "_gl_sig"))
+      end
+    end
+    set ts_chk to ng_parse_strict_int64 using ts_raw, "_gl_ts"
+    if (not ts_chk.ok) or (sig_raw is not (pf_sign_dwell_token using form_row.id, ts_chk.val))
+      set is_spam to yes
+      set spam_reason to "invalid_dwell_token"
+    otherwise
+      set elapsed to now_ms minus ts_chk.val
+      if elapsed is less than form_row.min_submit_ms
+        set is_spam to yes
+        set spam_reason to "dwell_time_too_fast"
+      end
+    end
+  end
+
+  set fields_rows to data.query using stmts.power_forms.field_get, record {form_id: form_row.id}
+  set norm_payload to {}
+  for each fld in fields_rows
+    set fkey_s to fld.field_key
+    set val_str to ""
+    if has_map_key using raw_data, fkey_s
+      if (raw_data at fkey_s) is not nothing
+        set raw_v to raw_data at fkey_s
+        if raw_v is yes
+          set val_str to "true"
+        otherwise
+          if raw_v is no
+            set val_str to "false"
+          otherwise
+            set val_str to text.trim using (text.from using raw_v)
+          end
+        end
+      end
+    end
+
+    if (not is_spam) and fld.is_required is 1 and (val_str is "" or (fld.field_type is "checkbox" and val_str is "false"))
+      give back ng_error using 422, "FIELD_REQUIRED", ("Field '" joined with fld.label joined with "' is required"), fkey_s
+    end
+
+    if (not is_spam) and val_str is not ""
+      if (text.length using val_str) is greater than 10000
+        give back ng_error using 422, "FIELD_TOO_LONG", ("Field '" joined with fld.label joined with "' exceeds 10000 characters"), fkey_s
+      end
+      if fld.field_type is "email" and (not (pf_is_valid_email using val_str))
+        give back ng_error using 422, "FIELD_INVALID_EMAIL", ("Field '" joined with fld.label joined with "' must be a valid email address"), fkey_s
+      end
+      if fld.field_type is "int64" or fld.field_type is "number"
+        set ires to ng_parse_strict_int64 using val_str, fkey_s
+        if not ires.ok
+          give back ng_error using 422, "FIELD_INVALID_INT64", ("Field '" joined with fld.label joined with "' must be an exact int64 integer"), fkey_s
+        end
+        set val_str to text.from using ires.val
+      end
+      if fld.field_type is "url" and (not (is_safe_url using val_str))
+        give back ng_error using 422, "FIELD_INVALID_URL", ("Field '" joined with fld.label joined with "' must be a safe URL"), fkey_s
+      end
+      if fld.field_type is "select" or fld.field_type is "radio"
+        set opts to []
+        try
+          set opts to json.parse using fld.options_json
+        catch err
+        end
+        set matched_opt to no
+        for each opt in opts
+          if (text.from using opt) is val_str
+            set matched_opt to yes
+          end
+        end
+        if not matched_opt
+          give back ng_error using 422, "FIELD_INVALID_OPTION", ("Invalid option selected for '" joined with fld.label joined with "'"), fkey_s
+        end
+      end
+      if fld.field_type is "checkbox"
+        if val_str is "1" or val_str is "on" or val_str is "true"
+          set val_str to "true"
+        otherwise
+          if val_str is "0" or val_str is "false"
+            set val_str to "false"
+          otherwise
+            give back ng_error using 422, "FIELD_INVALID_BOOLEAN", ("Invalid checkbox value for '" joined with fld.label joined with "'"), fkey_s
+          end
+        end
+      end
+    end
+    set norm_payload to collections.put using norm_payload, fkey_s, val_str
+  end
+
+  if is_spam
+    set norm_payload to collections.put using norm_payload, "_spam_reason", spam_reason
+  end
+
+  set sub_id to "sub_" joined with (crypto.random_hex using 16)
+  set payload_json to json.stringify using norm_payload
+  set payload_sha to crypto.sha256_hex using payload_json
+  set ua to ""
+  if req.headers has "user-agent"
+    set ua to text.from using (req.headers at "user-agent")
+  end
+
+  set sub_status to "unread"
+  set wh_status to "none"
+  set wh_code to 0
+  set wh_attempts to 0
+  set wh_err to ""
+
+  if is_spam
+    set sub_status to "spam"
+  otherwise
+    if form_row.webhook_enabled is 1 and (text.trim using form_row.webhook_url) is not ""
+      set wh_res to pf_deliver_webhook_with_retry using form_row, sub_id, norm_payload, now_ms
+      set wh_status to wh_res.status
+      set wh_code to wh_res.http_code
+      set wh_attempts to wh_res.attempts
+      set wh_err to wh_res.last_error
+    end
+  end
+
+  set tx to data.begin using stmts.power_db
+  try
+    call data.execute using stmts.power_forms.sub_ins, record {id: sub_id, form_id: form_row.id, status: sub_status, payload_json: payload_json, submitter_ip_hash: ip_hash, user_agent: ua, webhook_status: wh_status, webhook_http_code: wh_code, webhook_attempts: wh_attempts, webhook_last_error: wh_err, payload_sha256: payload_sha, created_at_ms: now_ms, updated_at_ms: now_ms}, tx
+    call data.commit using tx
+  catch tx_err
+    call data.rollback using tx
+    give back ng_error using 500, "SUBMISSION_SAVE_FAILED", tx_err.message, ""
+  end
+
+  give back server.json using 201, {"ok": yes, "submission_id": sub_id, "status": sub_status, "spam_flagged": is_spam, "message": form_row.success_message, "redirect_url": form_row.redirect_url, "webhook_status": wh_status, "webhook_attempts": wh_attempts, "webhook_attempts_str": (text.from using wh_attempts), "payload_sha256": payload_sha}
 end
 
 route "GET" "/api/{rest}" using req
