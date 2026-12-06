@@ -1953,7 +1953,10 @@ function mountAdminView(page, root, api, role) {
   } else if (page === "entries" || page === "posts" || page === "pages") {
     mountEntries(root, api, role, page);
   } else if (page === "media") {
-    mountMedia(root, api, role);
+    import("./media.js").then((mod) => {
+      const view = mod.mountMediaVault(root, api, role);
+      activeViewDispose = () => view.dispose();
+    });
   } else if (page === "menus") {
     mountMenus(root, api);
   } else if (page === "taxonomies") {

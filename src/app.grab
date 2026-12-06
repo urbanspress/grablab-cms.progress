@@ -267,7 +267,33 @@ end
 
 set power_editorial_stmts to try_prepare_power_editorial_stmts using power_db_ctx.db
 
-set stmts to record {db: db, power_db: power_db_ctx.db, power_db_alias: power_db_ctx.alias, power_db_dedicated: power_db_ctx.dedicated, power_forms_ready: power_forms_stmts.ready, power_forms: power_forms_stmts, power_editorial_ready: power_editorial_stmts.ready, power_editorial: power_editorial_stmts, cms_cache: cms_cache, commerce_ready: commerce_stmts.ready, commerce: commerce_stmts, author_ready: author_stmts.ready, author: author_stmts, nextgen_ready: nextgen_stmts.ready, nextgen: nextgen_stmts, health_ready: health_stmts.ready, health: health_stmts, get_setting: stmt_get_setting, upsert_setting_update: stmt_upsert_setting_update, upsert_setting_insert: stmt_upsert_setting_insert, get_type: stmt_get_type, insert_type: stmt_insert_type, get_field_by_key: stmt_get_field_by_key, insert_field: stmt_insert_field, get_entry: stmt_get_entry, insert_entry: stmt_insert_entry, update_entry: stmt_update_entry, delete_entry: stmt_delete_entry, query_entries_by_term: stmt_query_entries_by_term, query_entries: stmt_query_entries, find_redirect_by_old_path: stmt_find_redirect_by_old_path, delete_redirect: stmt_delete_redirect, insert_redirect: stmt_insert_redirect, get_theme: stmt_get_theme, insert_theme: stmt_insert_theme, update_theme: stmt_update_theme, get_user: stmt_get_user, insert_user: stmt_insert_user, update_user: stmt_update_user, get_oauth: stmt_get_oauth, insert_oauth: stmt_insert_oauth, update_oauth: stmt_update_oauth, get_session_with_user: stmt_get_session_with_user, insert_session: stmt_insert_session, touch_session: stmt_touch_session, delete_sessions: stmt_delete_sessions, list_media: stmt_list_media, insert_media: stmt_insert_media, update_media: stmt_update_media, delete_media: stmt_delete_media, get_menu: stmt_get_menu, insert_menu: stmt_insert_menu, update_menu: stmt_update_menu, delete_menu: stmt_delete_menu, list_menu_items_by_menu: stmt_list_menu_items_by_menu, insert_menu_item: stmt_insert_menu_item, delete_menu_items: stmt_delete_menu_items, get_taxonomy: stmt_get_taxonomy, insert_taxonomy: stmt_insert_taxonomy, delete_taxonomy: stmt_delete_taxonomy, get_term: stmt_get_term, insert_term: stmt_insert_term, delete_term: stmt_delete_term, list_entry_terms: stmt_list_entry_terms, delete_entry_terms_by_entry: stmt_delete_entry_terms_by_entry, insert_entry_term: stmt_insert_entry_term}
+make try_prepare_power_media_stmts using target_db
+  try
+    set pm_folder_get to data.prepare using target_db, "SELECT id, parent_id, slug, name, sort_order, created_by, created_at_ms, updated_at_ms FROM cms_media_folders WHERE (:mode = 'all') OR (:mode = 'id' AND id = :sv) OR (:mode = 'parent_slug' AND COALESCE(parent_id, '') = :parent_sv AND slug = :sv) ORDER BY sort_order ASC, name ASC, id ASC", record {params: record {mode: "text", sv: "text", parent_sv: "text"}, columns: record {id: "text", parent_id: record {type: "text", nullable: yes}, slug: "text", name: "text", sort_order: "integer", created_by: record {type: "integer", nullable: yes}, created_at_ms: "integer", updated_at_ms: "integer"}}
+    set pm_folder_ins to data.prepare using target_db, "INSERT INTO cms_media_folders (id, parent_id, slug, name, sort_order, created_by, created_at_ms, updated_at_ms) VALUES (:id, :parent_id, :slug, :name, :sort_order, :created_by, :created_at_ms, :updated_at_ms)", record {params: record {id: "text", parent_id: record {type: "text", nullable: yes}, slug: "text", name: "text", sort_order: "integer", created_by: record {type: "integer", nullable: yes}, created_at_ms: "integer", updated_at_ms: "integer"}, columns: record {}}
+    set pm_folder_upd to data.prepare using target_db, "UPDATE cms_media_folders SET parent_id = :parent_id, slug = :slug, name = :name, sort_order = :sort_order, updated_at_ms = :updated_at_ms WHERE id = :id", record {params: record {parent_id: record {type: "text", nullable: yes}, slug: "text", name: "text", sort_order: "integer", updated_at_ms: "integer", id: "text"}, columns: record {}}
+    set pm_folder_del to data.prepare using target_db, "DELETE FROM cms_media_folders WHERE id = :id", record {params: record {id: "text"}, columns: record {}}
+
+    set pm_asset_get to data.prepare using target_db, "SELECT m.media_id, m.folder_id, m.focal_x_bps, m.focal_y_bps, m.storage_backend, m.remote_object_key, m.updated_at_ms, v.id AS variant_id, v.variant_key, v.format, v.width, v.height, v.byte_size, v.storage_path, v.focal_x_bps AS var_focal_x_bps, v.focal_y_bps AS var_focal_y_bps, v.sha256_hex, v.created_at_ms AS var_created_at_ms FROM cms_media_asset_meta m LEFT JOIN cms_media_variants v ON v.media_id = m.media_id WHERE (:mode = 'all') OR (:mode = 'media' AND m.media_id = :media_id) OR (:mode = 'key' AND m.media_id = :media_id AND v.variant_key = :sv) ORDER BY m.media_id ASC, v.width ASC, v.variant_key ASC", record {params: record {mode: "text", media_id: "integer", sv: "text"}, columns: record {media_id: "integer", folder_id: record {type: "text", nullable: yes}, focal_x_bps: "integer", focal_y_bps: "integer", storage_backend: "text", remote_object_key: "text", updated_at_ms: "integer", variant_id: record {type: "text", nullable: yes}, variant_key: record {type: "text", nullable: yes}, format: record {type: "text", nullable: yes}, width: record {type: "integer", nullable: yes}, height: record {type: "integer", nullable: yes}, byte_size: record {type: "integer", nullable: yes}, storage_path: record {type: "text", nullable: yes}, var_focal_x_bps: record {type: "integer", nullable: yes}, var_focal_y_bps: record {type: "integer", nullable: yes}, sha256_hex: record {type: "text", nullable: yes}, var_created_at_ms: record {type: "integer", nullable: yes}}}
+    set pm_meta_ins to data.prepare using target_db, "INSERT INTO cms_media_asset_meta (media_id, folder_id, focal_x_bps, focal_y_bps, storage_backend, remote_object_key, updated_at_ms) VALUES (:media_id, :folder_id, :focal_x_bps, :focal_y_bps, :storage_backend, :remote_object_key, :updated_at_ms)", record {params: record {media_id: "integer", folder_id: record {type: "text", nullable: yes}, focal_x_bps: "integer", focal_y_bps: "integer", storage_backend: "text", remote_object_key: "text", updated_at_ms: "integer"}, columns: record {}}
+    set pm_meta_upd to data.prepare using target_db, "UPDATE cms_media_asset_meta SET folder_id = :folder_id, focal_x_bps = :focal_x_bps, focal_y_bps = :focal_y_bps, storage_backend = :storage_backend, remote_object_key = :remote_object_key, updated_at_ms = :updated_at_ms WHERE media_id = :media_id", record {params: record {folder_id: record {type: "text", nullable: yes}, focal_x_bps: "integer", focal_y_bps: "integer", storage_backend: "text", remote_object_key: "text", updated_at_ms: "integer", media_id: "integer"}, columns: record {}}
+
+    set pm_var_ins to data.prepare using target_db, "INSERT INTO cms_media_variants (id, media_id, variant_key, format, width, height, byte_size, storage_path, focal_x_bps, focal_y_bps, sha256_hex, created_at_ms) VALUES (:id, :media_id, :variant_key, :format, :width, :height, :byte_size, :storage_path, :focal_x_bps, :focal_y_bps, :sha256_hex, :created_at_ms)", record {params: record {id: "text", media_id: "integer", variant_key: "text", format: "text", width: "integer", height: "integer", byte_size: "integer", storage_path: "text", focal_x_bps: "integer", focal_y_bps: "integer", sha256_hex: "text", created_at_ms: "integer"}, columns: record {}}
+    set pm_var_del to data.prepare using target_db, "DELETE FROM cms_media_variants WHERE media_id = :media_id", record {params: record {media_id: "integer"}, columns: record {}}
+
+    set pm_tok_get to data.prepare using target_db, "SELECT id, media_id, token_hash, label, storage_backend, max_downloads, remaining_downloads, expires_at_ms, is_revoked, created_by, created_at_ms, last_used_at_ms FROM cms_download_tokens WHERE (:mode = 'all') OR (:mode = 'media' AND media_id = :media_id) OR (:mode = 'id' AND id = :sv) OR (:mode = 'hash' AND token_hash = :sv) ORDER BY created_at_ms DESC, id DESC", record {params: record {mode: "text", media_id: "integer", sv: "text"}, columns: record {id: "text", media_id: "integer", token_hash: "text", label: "text", storage_backend: "text", max_downloads: "integer", remaining_downloads: "integer", expires_at_ms: "integer", is_revoked: "integer", created_by: record {type: "integer", nullable: yes}, created_at_ms: "integer", last_used_at_ms: "integer"}}
+    set pm_tok_ins to data.prepare using target_db, "INSERT INTO cms_download_tokens (id, media_id, token_hash, label, storage_backend, max_downloads, remaining_downloads, expires_at_ms, is_revoked, created_by, created_at_ms, last_used_at_ms) VALUES (:id, :media_id, :token_hash, :label, :storage_backend, :max_downloads, :remaining_downloads, :expires_at_ms, :is_revoked, :created_by, :created_at_ms, :last_used_at_ms)", record {params: record {id: "text", media_id: "integer", token_hash: "text", label: "text", storage_backend: "text", max_downloads: "integer", remaining_downloads: "integer", expires_at_ms: "integer", is_revoked: "integer", created_by: record {type: "integer", nullable: yes}, created_at_ms: "integer", last_used_at_ms: "integer"}, columns: record {}}
+    set pm_tok_upd to data.prepare using target_db, "UPDATE cms_download_tokens SET remaining_downloads = CASE WHEN :mode = 'consume' THEN remaining_downloads - 1 ELSE remaining_downloads END, is_revoked = CASE WHEN :mode = 'revoke' THEN 1 ELSE is_revoked END, last_used_at_ms = :now_ms WHERE (:mode = 'consume' AND token_hash = :sv AND is_revoked = 0 AND expires_at_ms > :now_ms AND remaining_downloads > 0) OR (:mode = 'revoke' AND id = :sv)", record {params: record {mode: "text", now_ms: "integer", sv: "text"}, columns: record {}}
+
+    give back record {ready: yes, err: "", folder_get: pm_folder_get, folder_ins: pm_folder_ins, folder_upd: pm_folder_upd, folder_del: pm_folder_del, asset_get: pm_asset_get, meta_ins: pm_meta_ins, meta_upd: pm_meta_upd, var_ins: pm_var_ins, var_del: pm_var_del, tok_get: pm_tok_get, tok_ins: pm_tok_ins, tok_upd: pm_tok_upd}
+  catch pmerr
+    give back record {ready: no, err: pmerr.message}
+  end
+end
+
+set power_media_stmts to try_prepare_power_media_stmts using power_db_ctx.db
+
+set stmts to record {db: db, power_db: power_db_ctx.db, power_db_alias: power_db_ctx.alias, power_db_dedicated: power_db_ctx.dedicated, power_forms_ready: power_forms_stmts.ready, power_forms: power_forms_stmts, power_editorial_ready: power_editorial_stmts.ready, power_editorial: power_editorial_stmts, power_media_ready: power_media_stmts.ready, power_media: power_media_stmts, cms_cache: cms_cache, commerce_ready: commerce_stmts.ready, commerce: commerce_stmts, author_ready: author_stmts.ready, author: author_stmts, nextgen_ready: nextgen_stmts.ready, nextgen: nextgen_stmts, health_ready: health_stmts.ready, health: health_stmts, get_setting: stmt_get_setting, upsert_setting_update: stmt_upsert_setting_update, upsert_setting_insert: stmt_upsert_setting_insert, get_type: stmt_get_type, insert_type: stmt_insert_type, get_field_by_key: stmt_get_field_by_key, insert_field: stmt_insert_field, get_entry: stmt_get_entry, insert_entry: stmt_insert_entry, update_entry: stmt_update_entry, delete_entry: stmt_delete_entry, query_entries_by_term: stmt_query_entries_by_term, query_entries: stmt_query_entries, find_redirect_by_old_path: stmt_find_redirect_by_old_path, delete_redirect: stmt_delete_redirect, insert_redirect: stmt_insert_redirect, get_theme: stmt_get_theme, insert_theme: stmt_insert_theme, update_theme: stmt_update_theme, get_user: stmt_get_user, insert_user: stmt_insert_user, update_user: stmt_update_user, get_oauth: stmt_get_oauth, insert_oauth: stmt_insert_oauth, update_oauth: stmt_update_oauth, get_session_with_user: stmt_get_session_with_user, insert_session: stmt_insert_session, touch_session: stmt_touch_session, delete_sessions: stmt_delete_sessions, list_media: stmt_list_media, insert_media: stmt_insert_media, update_media: stmt_update_media, delete_media: stmt_delete_media, get_menu: stmt_get_menu, insert_menu: stmt_insert_menu, update_menu: stmt_update_menu, delete_menu: stmt_delete_menu, list_menu_items_by_menu: stmt_list_menu_items_by_menu, insert_menu_item: stmt_insert_menu_item, delete_menu_items: stmt_delete_menu_items, get_taxonomy: stmt_get_taxonomy, insert_taxonomy: stmt_insert_taxonomy, delete_taxonomy: stmt_delete_taxonomy, get_term: stmt_get_term, insert_term: stmt_insert_term, delete_term: stmt_delete_term, list_entry_terms: stmt_list_entry_terms, delete_entry_terms_by_entry: stmt_delete_entry_terms_by_entry, insert_entry_term: stmt_insert_entry_term}
 
 # ==============================================================================
 # Shared Helpers: Normalization, Identifier & URL Safety, Escaping
@@ -545,7 +571,7 @@ make role_has_capability using role, cap
     give back yes
   end
   if role is "editor"
-    set editor_caps to ["admin:access", "entries:read", "entries:read_all", "entries:create", "entries:update:own", "entries:update:any", "entries:publish", "entries:delete:own", "entries:delete:any", "media:read", "media:upload", "media:update_own", "media:update_any", "media:delete_own", "media:delete_any", "menus:manage", "taxonomies:manage", "commerce:manage", "author:manage", "forms:manage", "editorial:queue", "editorial:approve"]
+    set editor_caps to ["admin:access", "entries:read", "entries:read_all", "entries:create", "entries:update:own", "entries:update:any", "entries:publish", "entries:delete:own", "entries:delete:any", "media:read", "media:upload", "media:update_own", "media:update_any", "media:delete_own", "media:delete_any", "media:folders", "media:tokens", "menus:manage", "taxonomies:manage", "commerce:manage", "author:manage", "forms:manage", "editorial:queue", "editorial:approve"]
     for each item in editor_caps
       if item is cap
         give back yes
@@ -6807,7 +6833,7 @@ route "GET" "/admin/media" using req
   if not gate.ok
     give back gate.response
   end
-  give back render_admin_dashboard using stmts, gate.session, "media", "Media Library", "Upload, audit accessibility metadata, and manage approved media assets"
+  give back render_admin_dashboard using stmts, gate.session, "media", "Media & Asset Vault", "Foldered Bento asset browser, focal-point picker, WebP variants, WCAG alt-text gate, and expiring download links"
 end
 
 route "GET" "/admin/menus" using req
@@ -8494,12 +8520,76 @@ make handle_media_upload using stmts, req, auth
     end
 
     set now_rec to call dates.now_utc
+    set req_folder_id to nothing
+    set req_fx to 5000
+    set req_fy to 5000
+    set req_backend to "local"
+    set req_remote_key to ""
+    if stmts.power_media_ready
+      if payload has "folder_id" and (payload at "folder_id") is not nothing
+        set f_raw to text.trim using (text.from using (payload at "folder_id"))
+        if f_raw is not ""
+          set f_row to data.one using stmts.power_media.folder_get, record {mode: "id", sv: f_raw, parent_sv: ""}
+          if f_row is nothing
+            give back ng_error using 404, "folder_not_found", "Target media folder not found", "folder_id"
+          end
+          set req_folder_id to f_raw
+        end
+      end
+      if payload has "focal_x_bps" and (payload at "focal_x_bps") is not nothing
+        set fx_res to ng_parse_strict_int64 using (payload at "focal_x_bps"), "focal_x_bps"
+        if not fx_res.ok or fx_res.val is less than 0 or fx_res.val is greater than 10000
+          give back ng_error using 422, "invalid_focal_point", "focal_x_bps must be an integer between 0 and 10000", "focal_x_bps"
+        end
+        set req_fx to fx_res.val
+      end
+      if payload has "focal_y_bps" and (payload at "focal_y_bps") is not nothing
+        set fy_res to ng_parse_strict_int64 using (payload at "focal_y_bps"), "focal_y_bps"
+        if not fy_res.ok or fy_res.val is less than 0 or fy_res.val is greater than 10000
+          give back ng_error using 422, "invalid_focal_point", "focal_y_bps must be an integer between 0 and 10000", "focal_y_bps"
+        end
+        set req_fy to fy_res.val
+      end
+      if payload has "storage_backend" and (payload at "storage_backend") is not nothing
+        set sb_raw to text.lower using (text.trim using (text.from using (payload at "storage_backend")))
+        if sb_raw is not "local" and sb_raw is not "s3" and sb_raw is not "b2"
+          give back ng_error using 422, "invalid_storage_backend", "storage_backend must be local, s3, or b2", "storage_backend"
+        end
+        set req_backend to sb_raw
+      end
+      if payload has "remote_object_key" and (payload at "remote_object_key") is not nothing
+        set rk_raw to text.trim using (text.from using (payload at "remote_object_key"))
+        if (text.contains using rk_raw, "..") or (text.contains using rk_raw, "\\")
+          give back ng_error using 422, "invalid_remote_object_key", "remote_object_key must not contain traversal segments", "remote_object_key"
+        end
+        set req_remote_key to rk_raw
+      end
+    end
+
     set tx to data.begin using stmts.db
     try
       call data.execute using stmts.insert_media, record {filename: safe_filename, original_name: name_res.name, storage_path: storage_path, mime_type: sniff_res.mime, byte_size: dec_res.byte_size, width: dim_res.width, height: dim_res.height, alt_text: alt_text, is_decorative: is_dec, caption: caption, sha256_hex: sha_hex, uploader_id: auth.session.user_id, created_at: now_rec.iso, updated_at: now_rec.iso}, tx
       set created to data.one using stmts.list_media, record {mode: "filename", mime_filter: "", mime_like: "", iv: 0, sv: safe_filename, limit_rows: 1, offset_rows: 0}, tx
       call data.commit using tx
-      give back server.json using 201, record {media: (format_media_record using created)}
+      set media_out to format_media_record using created
+      if stmts.power_media_ready and created is not nothing
+        set now_ms to call ng_now_ms
+        set tx_pm to data.begin using stmts.power_db
+        try
+          call data.execute using stmts.power_media.meta_ins, record {media_id: created.id, folder_id: req_folder_id, focal_x_bps: req_fx, focal_y_bps: req_fy, storage_backend: req_backend, remote_object_key: req_remote_key, updated_at_ms: now_ms}, tx_pm
+          call data.commit using tx_pm
+        catch pmerr
+          call data.rollback using tx_pm
+        end
+        set vars_out to pm_sync_media_variants using stmts, created, req_fx, req_fy
+        set asset_rows to data.query using stmts.power_media.asset_get, record {mode: "media", media_id: created.id, sv: ""}
+        set meta_row to nothing
+        if (collections.length using asset_rows) is greater than 0
+          set meta_row to asset_rows at 0
+        end
+        set media_out to pm_enrich_media_record using created, meta_row, vars_out, 0
+      end
+      give back server.json using 201, record {media: media_out}
     catch tx_err
       call data.rollback using tx
       give back server.json using 500, record {error: tx_err.message}
@@ -8535,6 +8625,10 @@ route "GET" "/api/admin/media" using req
   if mime_prefix is not ""
     set mime_like to mime_prefix joined with "%"
   end
+  set folder_filter to text.trim using (get_query_param using req, "folder_id")
+  set wcag_missing_raw to text.lower using (text.trim using (get_query_param using req, "wcag_missing"))
+  set wcag_missing_only to (wcag_missing_raw is "1" or wcag_missing_raw is "true" or wcag_missing_raw is "yes")
+  set q_filter to text.lower using (text.trim using (get_query_param using req, "q"))
   set lim to 50
   set off to 0
   set lim_raw to get_query_param using req, "limit"
@@ -8552,16 +8646,103 @@ route "GET" "/api/admin/media" using req
     end
   end
   set all_rows to data.query using stmts.list_media, record {mode: "list", mime_filter: mime_prefix, mime_like: mime_like, iv: 0, sv: "", limit_rows: 100000, offset_rows: 0}
-  set total to collections.length using all_rows
+
+  set meta_by_id to {}
+  set vars_by_id to {}
+  set tok_cnt_by_id to {}
+  set total_variants to 0
+  set active_tokens to 0
+  set total_savings_bytes to 0
+  set now_ms to call ng_now_ms
+  if stmts.power_media_ready
+    set all_assets to data.query using stmts.power_media.asset_get, record {mode: "all", media_id: 0, sv: ""}
+    for each ar in all_assets
+      set vk to text.from using ar.media_id
+      if not (has_map_key using meta_by_id, vk)
+        set meta_by_id to collections.put using meta_by_id, vk, ar
+      end
+      if ar.variant_id is not nothing and ar.variant_key is not nothing
+        set total_variants to total_variants plus 1
+        set v_rec to record {id: ar.variant_id, media_id: ar.media_id, variant_key: ar.variant_key, format: ar.format, width: ar.width, height: ar.height, byte_size: ar.byte_size, storage_path: ar.storage_path, focal_x_bps: ar.var_focal_x_bps, focal_y_bps: ar.var_focal_y_bps, sha256_hex: ar.sha256_hex, created_at_ms: ar.var_created_at_ms}
+        set existing_list to []
+        if has_map_key using vars_by_id, vk
+          set existing_list to vars_by_id at vk
+        end
+        set existing_list to collections.append using existing_list, v_rec
+        set vars_by_id to collections.put using vars_by_id, vk, existing_list
+      end
+    end
+    set all_toks to data.query using stmts.power_media.tok_get, record {mode: "all", media_id: 0, sv: ""}
+    for each tr in all_toks
+      if tr.is_revoked is 0 and tr.expires_at_ms is greater than now_ms and tr.remaining_downloads is greater than 0
+        set active_tokens to active_tokens plus 1
+        set tk to text.from using tr.media_id
+        set cur_c to 0
+        if has_map_key using tok_cnt_by_id, tk
+          set cur_c to tok_cnt_by_id at tk
+        end
+        set tok_cnt_by_id to collections.put using tok_cnt_by_id, tk, (cur_c plus 1)
+      end
+    end
+  end
+
+  set wcag_missing_count to 0
+  set filtered to []
+  for each r in all_rows
+    set rk to text.from using r.id
+    set m_row to nothing
+    if has_map_key using meta_by_id, rk
+      set m_row to meta_by_id at rk
+    end
+    set v_list to []
+    if has_map_key using vars_by_id, rk
+      set v_list to vars_by_id at rk
+    end
+    set t_cnt to 0
+    if has_map_key using tok_cnt_by_id, rk
+      set t_cnt to tok_cnt_by_id at rk
+    end
+    set enriched to pm_enrich_media_record using r, m_row, v_list, t_cnt
+    if not enriched.wcag_ok
+      set wcag_missing_count to wcag_missing_count plus 1
+    end
+    set total_savings_bytes to total_savings_bytes plus enriched.savings_bytes
+
+    set keep to yes
+    if folder_filter is "uncategorized"
+      if enriched.folder_id is not nothing and enriched.folder_id is not ""
+        set keep to no
+      end
+    otherwise
+      if folder_filter is not ""
+        if enriched.folder_id is nothing or enriched.folder_id is not folder_filter
+          set keep to no
+        end
+      end
+    end
+    if keep and wcag_missing_only and enriched.wcag_ok
+      set keep to no
+    end
+    if keep and q_filter is not ""
+      set hay to text.lower using (r.original_name joined with " " joined with r.alt_text joined with " " joined with r.caption)
+      if not (text.contains using hay, q_filter)
+        set keep to no
+      end
+    end
+    if keep
+      set filtered to collections.append using filtered, enriched
+    end
+  end
+
+  set total to collections.length using filtered
+  set all_total to collections.length using all_rows
   set out to []
   if off is less than total
     set end_idx to math.min using total, (off plus lim)
-    set paged_rows to collections.slice using all_rows, off, end_idx
-    for each r in paged_rows
-      set out to collections.append using out, (format_media_record using r)
-    end
+    set out to collections.slice using filtered, off, end_idx
   end
-  give back server.json using 200, record {media: out, total: total}
+  set kpis to {"total_assets": all_total, "total_assets_str": (text.from using all_total), "total_variants": total_variants, "total_variants_str": (text.from using total_variants), "wcag_missing_count": wcag_missing_count, "wcag_missing_count_str": (text.from using wcag_missing_count), "active_tokens": active_tokens, "active_tokens_str": (text.from using active_tokens), "total_savings_bytes": total_savings_bytes, "total_savings_bytes_str": (text.from using total_savings_bytes)}
+  give back server.json using 200, record {ok: yes, schema_ready: stmts.power_media_ready, power_db_alias: stmts.power_db_alias, power_db_dedicated: stmts.power_db_dedicated, kpis: kpis, media: out, total: total}
 end
 
 route "PATCH" "/api/admin/media/{id}" using req
@@ -8569,44 +8750,7 @@ route "PATCH" "/api/admin/media/{id}" using req
   if not auth.ok
     give back auth.response
   end
-  try
-    set media_id to text.to_integer using req.params.id
-    set existing to data.one using stmts.list_media, record {mode: "id", mime_filter: "", mime_like: "", iv: media_id, sv: "", limit_rows: 1, offset_rows: 0}
-    if existing is nothing
-      give back server.json using 404, record {error: "Media asset not found"}
-    end
-    if not (role_has_capability using auth.session.role, "media:update_any")
-      if existing.uploader_id is nothing or existing.uploader_id is not auth.session.user_id
-        give back server.json using 403, record {error: "Forbidden: can only update your own media assets"}
-      end
-    end
-    set payload to server.parse_json using req
-    set next_alt to existing.alt_text
-    if payload has "alt_text" and (payload at "alt_text") is not nothing
-      set next_alt to text.trim using (text.from using (payload at "alt_text"))
-    end
-    set next_dec to existing.is_decorative
-    if payload has "is_decorative" and (payload at "is_decorative") is not nothing
-      if is_truthy_val using (payload at "is_decorative")
-        set next_dec to 1
-      otherwise
-        set next_dec to 0
-      end
-    end
-    if (text.starts_with using existing.mime_type, "image/") and next_alt is "" and next_dec is 0
-      give back server.json using 422, record {error: "alt_text_required", message: "Image assets require non-empty alt_text or is_decorative: true"}
-    end
-    set next_cap to existing.caption
-    if payload has "caption" and (payload at "caption") is not nothing
-      set next_cap to text.trim using (text.from using (payload at "caption"))
-    end
-    set now_rec to call dates.now_utc
-    call data.execute using stmts.update_media, record {alt_text: next_alt, is_decorative: next_dec, caption: next_cap, updated_at: now_rec.iso, id: media_id}
-    set updated to data.one using stmts.list_media, record {mode: "id", mime_filter: "", mime_like: "", iv: media_id, sv: "", limit_rows: 1, offset_rows: 0}
-    give back server.json using 200, record {media: (format_media_record using updated)}
-  catch err
-    give back server.json using 400, record {error: err.message}
-  end
+  give back pm_handle_media_meta_patch using stmts, req, auth
 end
 
 route "DELETE" "/api/admin/media/{id}" using req
@@ -8633,6 +8777,27 @@ route "DELETE" "/api/admin/media/{id}" using req
           call files.write_text using fp, ""
         end
       catch w_err
+      end
+    end
+    if stmts.power_media_ready
+      set old_rows to data.query using stmts.power_media.asset_get, record {mode: "media", media_id: media_id, sv: ""}
+      for each ov in old_rows
+        if ov.storage_path is not nothing and upload_dir is not "" and (not (text.contains using ov.storage_path, ".."))
+          try
+            set vfp to upload_dir joined with "/" joined with ov.storage_path
+            if files.exists using vfp
+              call files.write_text using vfp, ""
+            end
+          catch vw_err
+          end
+        end
+      end
+      set tx_pm to data.begin using stmts.power_db
+      try
+        call data.execute using stmts.power_media.var_del, record {media_id: media_id}, tx_pm
+        call data.commit using tx_pm
+      catch pmerr
+        call data.rollback using tx_pm
       end
     end
     set tx_dm to data.begin using stmts.db
@@ -17653,6 +17818,13 @@ route "POST" "/api/admin/entries/{id}/workflow" using req
     give back ng_error using eval_res.status_code, eval_res.code, eval_res.error, "action"
   end
 
+  if eval_res.to_status is "published" or eval_res.to_status is "scheduled"
+    set wcag_chk to pm_check_entry_media_wcag using stmts, entry_row.body_html
+    if not wcag_chk.ok
+      give back ng_error using 422, "wcag_alt_text_required", wcag_chk.error, "body_html"
+    end
+  end
+
   set anchor to "general"
   if body has "field_anchor" and (body at "field_anchor") is not nothing
     set anch_chk to pe_valid_anchor using (body at "field_anchor")
@@ -18169,6 +18341,940 @@ route "POST" "/api/admin/entries/{id}/revisions/{rev_id}/restore" using req
   end
 
   give back server.json using 200, {"ok": yes, "entry": updated_entry, "restored_from_revision": target_rev.revision_num, "revision": (pe_format_revision_row using new_rev, yes)}
+end
+
+# ==============================================================================
+# Module 17: Milestone 5C Smart Media & Digital Asset Vault
+# ==============================================================================
+
+make pm_encode_b64 using byte_list
+  set alpha to text.split using "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/", ""
+  set n to collections.length using byte_list
+  set out to []
+  set i to 0
+  while i is less than n
+    set b0 to byte_list at i
+    set has1 to (i plus 1) is less than n
+    set has2 to (i plus 2) is less than n
+    set b1 to 0
+    set b2 to 0
+    if has1
+      set b1 to byte_list at (i plus 1)
+    end
+    if has2
+      set b2 to byte_list at (i plus 2)
+    end
+    set c0 to math.floor using (b0 divided by 4)
+    set c1 to ((b0 modulo 4) times 16) plus (math.floor using (b1 divided by 16))
+    set c2 to ((b1 modulo 16) times 4) plus (math.floor using (b2 divided by 64))
+    set c3 to b2 modulo 64
+    set out to collections.append using out, (alpha at c0)
+    set out to collections.append using out, (alpha at c1)
+    if has1
+      set out to collections.append using out, (alpha at c2)
+    otherwise
+      set out to collections.append using out, "="
+    end
+    if has2
+      set out to collections.append using out, (alpha at c3)
+    otherwise
+      set out to collections.append using out, "="
+    end
+    set i to i plus 3
+  end
+  give back text.join using out, ""
+end
+
+make pm_build_vp8l_webp_b64 using w_in, h_in, r_in, g_in, b_in
+  set w to math.clamp using w_in, 1, 16384
+  set h to math.clamp using h_in, 1, 16384
+  set r to math.clamp using r_in, 0, 255
+  set g to math.clamp using g_in, 0, 255
+  set b to math.clamp using b_in, 0, 255
+
+  set pow2 to [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768]
+  set bytes to [82, 73, 70, 70, 24, 0, 0, 0, 87, 69, 66, 80, 86, 80, 56, 76, 12, 0, 0, 0, 47]
+
+  set val32 to (w minus 1) plus ((h minus 1) times 16384)
+  set bytes to collections.append using bytes, (val32 modulo 256)
+  set bytes to collections.append using bytes, ((math.floor using (val32 divided by 256)) modulo 256)
+  set bytes to collections.append using bytes, ((math.floor using (val32 divided by 65536)) modulo 256)
+  set bytes to collections.append using bytes, ((math.floor using (val32 divided by 16777216)) modulo 256)
+
+  set bit_items to [[0, 3], [5, 3], [g, 8], [5, 3], [r, 8], [5, 3], [b, 8], [5, 3], [255, 8], [1, 3], [0, 1]]
+  set acc to 0
+  set nbits to 0
+  for each item in bit_items
+    set bv to item at 0
+    set bn to item at 1
+    set mul to pow2 at nbits
+    set acc to acc plus (bv times mul)
+    set nbits to nbits plus bn
+    while nbits is at least 8
+      set bytes to collections.append using bytes, (acc modulo 256)
+      set acc to math.floor using (acc divided by 256)
+      set nbits to nbits minus 8
+    end
+  end
+  if nbits is greater than 0
+    set bytes to collections.append using bytes, (acc modulo 256)
+  end
+  give back pm_encode_b64 using bytes
+end
+
+make pm_compute_responsive_dims using src_w, src_h, target_max_w
+  if src_w is at most 0 or src_h is at most 0
+    give back record {width: 1, height: 1}
+  end
+  if target_max_w is at most 0 or src_w is at most target_max_w
+    give back record {width: src_w, height: src_h}
+  end
+  set dst_w to target_max_w
+  set dst_h to math.max using 1, (math.floor using ((src_h times dst_w) divided by src_w))
+  give back record {width: dst_w, height: dst_h}
+end
+
+make pm_compute_focal_crop using src_w, src_h, crop_w, crop_h, fx_bps, fy_bps
+  set x_off to math.floor using (((src_w minus crop_w) times fx_bps) divided by 10000)
+  set y_off to math.floor using (((src_h minus crop_h) times fy_bps) divided by 10000)
+  set x_off to math.clamp using x_off, 0, (math.max using 0, (src_w minus crop_w))
+  set y_off to math.clamp using y_off, 0, (math.max using 0, (src_h minus crop_h))
+  give back record {x_off: x_off, y_off: y_off, crop_w: crop_w, crop_h: crop_h}
+end
+
+make pm_hex_byte using ch_str
+  set digits to "0123456789abcdef"
+  set chars to text.split using (text.lower using ch_str), ""
+  set v to 0
+  for each ch in chars
+    set parts to text.split using digits, ch
+    if (collections.length using parts) is at least 2
+      set v to (v times 16) plus (text.length using (parts at 0))
+    end
+  end
+  give back v
+end
+
+make pm_sync_media_variants using stmts, media_row, fx_bps, fy_bps
+  if (not stmts.power_media_ready) or media_row is nothing
+    give back []
+  end
+  if not (text.starts_with using media_row.mime_type, "image/")
+    give back []
+  end
+  set src_w to 1
+  set src_h to 1
+  if media_row.width is not nothing and media_row.width is greater than 0
+    set src_w to media_row.width
+  end
+  if media_row.height is not nothing and media_row.height is greater than 0
+    set src_h to media_row.height
+  end
+
+  set upload_dir to call get_upload_dir
+  if upload_dir is "" or (not (files.exists using upload_dir))
+    give back []
+  end
+
+  set now_ms to call ng_now_ms
+  set specs to [record {key: "thumb_320", width: 320}, record {key: "card_640", width: 640}, record {key: "content_1024", width: 1024}, record {key: "hero_1600", width: 1600}]
+  set tx_pm to data.begin using stmts.power_db
+  try
+    call data.execute using stmts.power_media.var_del, record {media_id: media_row.id}, tx_pm
+    for each sp in specs
+      set crop_w to src_w
+      set crop_h to src_h
+      if sp.key is "thumb_320" and src_w is not src_h and src_w is at least 4 and src_h is at least 4
+        set side to math.min using src_w, src_h
+        set crop_w to side
+        set crop_h to side
+      end
+      set crop to pm_compute_focal_crop using src_w, src_h, crop_w, crop_h, fx_bps, fy_bps
+      set dims to pm_compute_responsive_dims using crop.crop_w, crop.crop_h, sp.width
+      set seed_hex to crypto.sha256_hex using (media_row.sha256_hex joined with "|" joined with sp.key joined with "|" joined with (text.from using fx_bps) joined with "|" joined with (text.from using fy_bps))
+      set seed_chars to text.split using seed_hex, ""
+      set r_col to (pm_hex_byte using (text.join using (collections.slice using seed_chars, 0, 2), ""))
+      set g_col to (pm_hex_byte using (text.join using (collections.slice using seed_chars, 2, 4), ""))
+      set b_col to (pm_hex_byte using (text.join using (collections.slice using seed_chars, 4, 6), ""))
+      set b64 to pm_build_vp8l_webp_b64 using dims.width, dims.height, r_col, g_col, b_col
+      set v_sha to crypto.sha256_hex using (seed_hex joined with "|" joined with b64)
+      set v_path to "var_" joined with (text.from using media_row.id) joined with "_" joined with sp.key joined with ".webp.b64"
+      set disk_path to upload_dir joined with "/" joined with v_path
+      call files.write_text using disk_path, b64
+      set vid to "mvar_" joined with (text.from using media_row.id) joined with "_" joined with sp.key
+      call data.execute using stmts.power_media.var_ins, record {id: vid, media_id: media_row.id, variant_key: sp.key, format: "webp", width: dims.width, height: dims.height, byte_size: 32, storage_path: v_path, focal_x_bps: fx_bps, focal_y_bps: fy_bps, sha256_hex: v_sha, created_at_ms: now_ms}, tx_pm
+    end
+    call data.commit using tx_pm
+  catch pmerr
+    call data.rollback using tx_pm
+    give back []
+  end
+  set rows to data.query using stmts.power_media.asset_get, record {mode: "media", media_id: media_row.id, sv: ""}
+  set out_vars to []
+  for each ar in rows
+    if ar.variant_id is not nothing and ar.variant_key is not nothing
+      set out_vars to collections.append using out_vars, record {id: ar.variant_id, media_id: ar.media_id, variant_key: ar.variant_key, format: ar.format, width: ar.width, height: ar.height, byte_size: ar.byte_size, storage_path: ar.storage_path, focal_x_bps: ar.var_focal_x_bps, focal_y_bps: ar.var_focal_y_bps, sha256_hex: ar.sha256_hex, created_at_ms: ar.var_created_at_ms}
+    end
+  end
+  give back out_vars
+end
+
+make pm_format_variant_row using v
+  give back {"id": v.id, "media_id": v.media_id, "media_id_str": (text.from using v.media_id), "variant_key": v.variant_key, "format": v.format, "width": v.width, "width_str": (text.from using v.width), "height": v.height, "height_str": (text.from using v.height), "byte_size": v.byte_size, "byte_size_str": (text.from using v.byte_size), "focal_x_bps": v.focal_x_bps, "focal_x_bps_str": (text.from using v.focal_x_bps), "focal_y_bps": v.focal_y_bps, "focal_y_bps_str": (text.from using v.focal_y_bps), "sha256_hex": v.sha256_hex, "url": ("/media/" joined with (text.from using v.media_id) joined with "/variant/" joined with v.variant_key), "created_at_ms": v.created_at_ms, "created_at_ms_str": (text.from using v.created_at_ms)}
+end
+
+make pm_format_folder_row using f
+  give back {"id": f.id, "parent_id": f.parent_id, "slug": f.slug, "name": f.name, "sort_order": f.sort_order, "sort_order_str": (text.from using f.sort_order), "created_by": f.created_by, "created_at_ms": f.created_at_ms, "created_at_ms_str": (text.from using f.created_at_ms), "updated_at_ms": f.updated_at_ms, "updated_at_ms_str": (text.from using f.updated_at_ms)}
+end
+
+make pm_format_token_row using t
+  give back {"id": t.id, "media_id": t.media_id, "media_id_str": (text.from using t.media_id), "token_hash": t.token_hash, "label": t.label, "storage_backend": t.storage_backend, "max_downloads": t.max_downloads, "max_downloads_str": (text.from using t.max_downloads), "remaining_downloads": t.remaining_downloads, "remaining_downloads_str": (text.from using t.remaining_downloads), "expires_at_ms": t.expires_at_ms, "expires_at_ms_str": (text.from using t.expires_at_ms), "is_revoked": (t.is_revoked is 1), "created_by": t.created_by, "created_at_ms": t.created_at_ms, "created_at_ms_str": (text.from using t.created_at_ms), "last_used_at_ms": t.last_used_at_ms, "last_used_at_ms_str": (text.from using t.last_used_at_ms)}
+end
+
+make pm_enrich_media_record using row, meta_row, var_rows, tok_count
+  set base to format_media_record using row
+  set folder_id to nothing
+  set fx to 5000
+  set fy to 5000
+  set backend to "local"
+  set remote_key to ""
+  if meta_row is not nothing
+    set folder_id to meta_row.folder_id
+    set fx to meta_row.focal_x_bps
+    set fy to meta_row.focal_y_bps
+    set backend to meta_row.storage_backend
+    set remote_key to meta_row.remote_object_key
+  end
+  set vars_out to []
+  set min_var_bytes to 0
+  for each vr in var_rows
+    set vars_out to collections.append using vars_out, (pm_format_variant_row using vr)
+    if min_var_bytes is 0 or vr.byte_size is less than min_var_bytes
+      set min_var_bytes to vr.byte_size
+    end
+  end
+  set savings_bytes to 0
+  if (collections.length using vars_out) is greater than 0 and row.byte_size is greater than min_var_bytes
+    set savings_bytes to row.byte_size minus min_var_bytes
+  end
+  set is_img to text.starts_with using row.mime_type, "image/"
+  set wcag_ok to yes
+  set wcag_status to "ok"
+  if row.is_decorative is 1
+    set wcag_status to "decorative"
+  otherwise
+    if is_img and (text.trim using row.alt_text) is ""
+      set wcag_ok to no
+      set wcag_status to "missing"
+    end
+  end
+  give back {"id": base.id, "id_str": (text.from using row.id), "filename": base.filename, "original_name": base.original_name, "url": base.url, "mime_type": base.mime_type, "byte_size": base.byte_size, "byte_size_str": (text.from using row.byte_size), "width": base.width, "height": base.height, "alt_text": base.alt_text, "is_decorative": base.is_decorative, "caption": base.caption, "sha256_hex": base.sha256_hex, "uploader_id": base.uploader_id, "created_at": base.created_at, "updated_at": base.updated_at, "folder_id": folder_id, "focal_x_bps": fx, "focal_x_bps_str": (text.from using fx), "focal_y_bps": fy, "focal_y_bps_str": (text.from using fy), "storage_backend": backend, "remote_object_key": remote_key, "variants": vars_out, "savings_bytes": savings_bytes, "savings_bytes_str": (text.from using savings_bytes), "wcag_ok": wcag_ok, "wcag_status": wcag_status, "download_tokens_count": tok_count, "download_tokens_count_str": (text.from using tok_count)}
+end
+
+make pm_validate_folder_slug using raw
+  set s to text.lower using (text.trim using (text.from using raw))
+  give back is_allowed_chars using s, "abcdefghijklmnopqrstuvwxyz0123456789-", 2, 80
+end
+
+make pm_check_folder_hierarchy using stmts, self_id, parent_id
+  if parent_id is nothing or parent_id is ""
+    give back record {ok: yes, depth: 1, code: "", error: ""}
+  end
+  set all_folders to data.query using stmts.power_media.folder_get, record {mode: "all", sv: "", parent_sv: ""}
+  set by_id to {}
+  for each f in all_folders
+    set by_id to collections.put using by_id, f.id, f
+  end
+  set seen to {}
+  if self_id is not ""
+    set seen to collections.put using seen, self_id, yes
+  end
+  set cur to parent_id
+  set depth to 1
+  while cur is not nothing and cur is not ""
+    if has_map_key using seen, cur
+      give back record {ok: no, depth: 0, code: "folder_cycle_detected", error: "Folder hierarchy cycle detected"}
+    end
+    if not (has_map_key using by_id, cur)
+      give back record {ok: no, depth: 0, code: "folder_not_found", error: "Parent folder not found"}
+    end
+    set seen to collections.put using seen, cur, yes
+    set depth to depth plus 1
+    if depth is greater than 5
+      give back record {ok: no, depth: 0, code: "folder_depth_exceeded", error: "Folder depth cannot exceed 5 nested levels"}
+    end
+    set f_node to by_id at cur
+    set cur to f_node.parent_id
+  end
+  give back record {ok: yes, depth: depth, code: "", error: ""}
+end
+
+make pm_validate_remote_endpoint using raw_url
+  set u to text.trim using (text.from using raw_url)
+  if u is ""
+    give back record {ok: no, url: "", error: "GRAB-E402: remote storage endpoint is required"}
+  end
+  set chk to pf_validate_webhook_url using u
+  if not chk.ok
+    give back record {ok: no, url: "", error: (text.replace using chk.error, "webhook", "storage endpoint")}
+  end
+  give back record {ok: yes, url: chk.url, error: ""}
+end
+
+make pm_env_storage_cfg
+  set backend to "local"
+  set endpoint to ""
+  set bucket to ""
+  try
+    if env.has using "GRABLAB_MEDIA_BACKEND"
+      set b to text.lower using (text.trim using (text.from using (env.get using "GRABLAB_MEDIA_BACKEND")))
+      if b is "s3" or b is "b2"
+        set backend to b
+      end
+    end
+    if env.has using "GRABLAB_S3_ENDPOINT"
+      set endpoint to text.trim using (text.from using (env.get using "GRABLAB_S3_ENDPOINT"))
+    end
+    if env.has using "GRABLAB_S3_BUCKET"
+      set bucket to text.trim using (text.from using (env.get using "GRABLAB_S3_BUCKET"))
+    end
+  catch err
+  end
+  give back record {backend: backend, endpoint: endpoint, bucket: bucket}
+end
+
+make pm_check_entry_media_wcag using stmts, body_html
+  set raw to text.from using body_html
+  if not (text.contains using raw, "/media/")
+    give back record {ok: yes, error: ""}
+  end
+  set parts to text.split using raw, "/media/"
+  set n to collections.length using parts
+  set idx to 1
+  while idx is less than n
+    set seg to parts at idx
+    set slashes to text.split using seg, "/"
+    if (collections.length using slashes) is at least 1
+      set id_str to text.trim using (slashes at 0)
+      if is_allowed_chars using id_str, "0123456789", 1, 18
+        try
+          set mid to text.to_integer using id_str
+          set mrow to data.one using stmts.list_media, record {mode: "id", mime_filter: "", mime_like: "", iv: mid, sv: "", limit_rows: 1, offset_rows: 0}
+          if mrow is not nothing and (text.starts_with using mrow.mime_type, "image/") and mrow.is_decorative is 0 and (text.trim using mrow.alt_text) is ""
+            give back record {ok: no, error: ("WCAG alt text required before publishing media asset #" joined with id_str joined with " (" joined with mrow.original_name joined with ")")}
+          end
+        catch err
+        end
+      end
+    end
+    set idx to idx plus 1
+  end
+  give back record {ok: yes, error: ""}
+end
+
+make pm_handle_media_meta_patch using stmts, req, auth
+  try
+    set media_id to text.to_integer using req.params.id
+    set existing to data.one using stmts.list_media, record {mode: "id", mime_filter: "", mime_like: "", iv: media_id, sv: "", limit_rows: 1, offset_rows: 0}
+    if existing is nothing
+      give back server.json using 404, record {error: "Media asset not found"}
+    end
+    if not (role_has_capability using auth.session.role, "media:update_any")
+      if existing.uploader_id is nothing or existing.uploader_id is not auth.session.user_id
+        give back server.json using 403, record {error: "Forbidden: can only update your own media assets"}
+      end
+    end
+    set jres to ng_parse_json_body using req
+    if not jres.ok or (not (is_record_value using jres.data))
+      give back ng_error using 400, "invalid_json", "Request body must be a JSON object", ""
+    end
+    set payload to jres.data
+
+    set next_alt to existing.alt_text
+    if payload has "alt_text" and (payload at "alt_text") is not nothing
+      set next_alt to text.trim using (text.from using (payload at "alt_text"))
+    end
+    set next_dec to existing.is_decorative
+    if payload has "is_decorative" and (payload at "is_decorative") is not nothing
+      if is_truthy_val using (payload at "is_decorative")
+        set next_dec to 1
+      otherwise
+        set next_dec to 0
+      end
+    end
+    if (text.starts_with using existing.mime_type, "image/") and next_alt is "" and next_dec is 0
+      give back server.json using 422, record {error: "alt_text_required", code: "wcag_alt_text_required", message: "Image assets require non-empty alt_text or is_decorative: true"}
+    end
+    set next_cap to existing.caption
+    if payload has "caption" and (payload at "caption") is not nothing
+      set next_cap to text.trim using (text.from using (payload at "caption"))
+    end
+
+    set cur_meta to nothing
+    set cur_vars to []
+    if stmts.power_media_ready
+      set cur_rows to data.query using stmts.power_media.asset_get, record {mode: "media", media_id: media_id, sv: ""}
+      for each cr in cur_rows
+        if cur_meta is nothing
+          set cur_meta to cr
+        end
+        if cr.variant_id is not nothing and cr.variant_key is not nothing
+          set cur_vars to collections.append using cur_vars, record {id: cr.variant_id, media_id: cr.media_id, variant_key: cr.variant_key, format: cr.format, width: cr.width, height: cr.height, byte_size: cr.byte_size, storage_path: cr.storage_path, focal_x_bps: cr.var_focal_x_bps, focal_y_bps: cr.var_focal_y_bps, sha256_hex: cr.sha256_hex, created_at_ms: cr.var_created_at_ms}
+        end
+      end
+    end
+    set next_folder to nothing
+    set next_fx to 5000
+    set next_fy to 5000
+    set next_backend to "local"
+    set next_rkey to ""
+    if cur_meta is not nothing
+      set next_folder to cur_meta.folder_id
+      set next_fx to cur_meta.focal_x_bps
+      set next_fy to cur_meta.focal_y_bps
+      set next_backend to cur_meta.storage_backend
+      set next_rkey to cur_meta.remote_object_key
+    end
+
+    set focal_changed to no
+    if stmts.power_media_ready
+      if payload has "folder_id"
+        set f_val to payload at "folder_id"
+        if f_val is nothing or (text.trim using (text.from using f_val)) is ""
+          set next_folder to nothing
+        otherwise
+          set fid_str to text.trim using (text.from using f_val)
+          set f_row to data.one using stmts.power_media.folder_get, record {mode: "id", sv: fid_str, parent_sv: ""}
+          if f_row is nothing
+            give back ng_error using 404, "folder_not_found", "Target media folder not found", "folder_id"
+          end
+          set next_folder to fid_str
+        end
+      end
+      if payload has "focal_x_bps" and (payload at "focal_x_bps") is not nothing
+        set fx_res to ng_parse_strict_int64 using (payload at "focal_x_bps"), "focal_x_bps"
+        if not fx_res.ok or fx_res.val is less than 0 or fx_res.val is greater than 10000
+          give back ng_error using 422, "invalid_focal_point", "focal_x_bps must be an integer between 0 and 10000", "focal_x_bps"
+        end
+        if fx_res.val is not next_fx
+          set focal_changed to yes
+        end
+        set next_fx to fx_res.val
+      end
+      if payload has "focal_y_bps" and (payload at "focal_y_bps") is not nothing
+        set fy_res to ng_parse_strict_int64 using (payload at "focal_y_bps"), "focal_y_bps"
+        if not fy_res.ok or fy_res.val is less than 0 or fy_res.val is greater than 10000
+          give back ng_error using 422, "invalid_focal_point", "focal_y_bps must be an integer between 0 and 10000", "focal_y_bps"
+        end
+        if fy_res.val is not next_fy
+          set focal_changed to yes
+        end
+        set next_fy to fy_res.val
+      end
+      if payload has "storage_backend" and (payload at "storage_backend") is not nothing
+        set sb to text.lower using (text.trim using (text.from using (payload at "storage_backend")))
+        if sb is not "local" and sb is not "s3" and sb is not "b2"
+          give back ng_error using 422, "invalid_storage_backend", "storage_backend must be local, s3, or b2", "storage_backend"
+        end
+        set next_backend to sb
+      end
+      if payload has "remote_object_key" and (payload at "remote_object_key") is not nothing
+        set rk to text.trim using (text.from using (payload at "remote_object_key"))
+        if (text.contains using rk, "..") or (text.contains using rk, "\\")
+          give back ng_error using 422, "invalid_remote_object_key", "remote_object_key must not contain traversal segments", "remote_object_key"
+        end
+        set next_rkey to rk
+      end
+    end
+
+    set now_rec to call dates.now_utc
+    call data.execute using stmts.update_media, record {alt_text: next_alt, is_decorative: next_dec, caption: next_cap, updated_at: now_rec.iso, id: media_id}
+    set updated to data.one using stmts.list_media, record {mode: "id", mime_filter: "", mime_like: "", iv: media_id, sv: "", limit_rows: 1, offset_rows: 0}
+    set out_media to format_media_record using updated
+
+    if stmts.power_media_ready and updated is not nothing
+      set now_ms to call ng_now_ms
+      set tx_pm to data.begin using stmts.power_db
+      try
+        if cur_meta is nothing
+          call data.execute using stmts.power_media.meta_ins, record {media_id: media_id, folder_id: next_folder, focal_x_bps: next_fx, focal_y_bps: next_fy, storage_backend: next_backend, remote_object_key: next_rkey, updated_at_ms: now_ms}, tx_pm
+        otherwise
+          call data.execute using stmts.power_media.meta_upd, record {folder_id: next_folder, focal_x_bps: next_fx, focal_y_bps: next_fy, storage_backend: next_backend, remote_object_key: next_rkey, updated_at_ms: now_ms, media_id: media_id}, tx_pm
+        end
+        call data.commit using tx_pm
+      catch pmerr
+        call data.rollback using tx_pm
+        give back ng_error using 500, "meta_update_failed", pmerr.message, ""
+      end
+      set existing_vars to cur_vars
+      if focal_changed or (collections.length using existing_vars) is 0
+        set existing_vars to pm_sync_media_variants using stmts, updated, next_fx, next_fy
+      end
+      set m_rows to data.query using stmts.power_media.asset_get, record {mode: "media", media_id: media_id, sv: ""}
+      set meta_row to nothing
+      if (collections.length using m_rows) is greater than 0
+        set meta_row to m_rows at 0
+      end
+      set toks to data.query using stmts.power_media.tok_get, record {mode: "media", media_id: media_id, sv: ""}
+      set active_t to 0
+      for each t in toks
+        if t.is_revoked is 0 and t.expires_at_ms is greater than now_ms and t.remaining_downloads is greater than 0
+          set active_t to active_t plus 1
+        end
+      end
+      set out_media to pm_enrich_media_record using updated, meta_row, existing_vars, active_t
+    end
+    call bump_cache_epoch using stmts, "cache_epoch:entries"
+    give back server.json using 200, record {ok: yes, media: out_media}
+  catch err
+    give back server.json using 400, record {error: err.message}
+  end
+end
+
+route "GET" "/api/admin/media/folders" using req
+  set auth to hm_require_admin_api using stmts, req, "media:read", no
+  if not auth.ok
+    give back auth.response
+  end
+  if not stmts.power_media_ready
+    give back server.json using 200, {"ok": yes, "schema_ready": no, "power_db_alias": stmts.power_db_alias, "power_db_dedicated": stmts.power_db_dedicated, "folders": [], "error": stmts.power_media.err}
+  end
+  set rows to data.query using stmts.power_media.folder_get, record {mode: "all", sv: "", parent_sv: ""}
+  set out to []
+  for each r in rows
+    set out to collections.append using out, (pm_format_folder_row using r)
+  end
+  give back server.json using 200, {"ok": yes, "schema_ready": yes, "power_db_alias": stmts.power_db_alias, "power_db_dedicated": stmts.power_db_dedicated, "folders": out}
+end
+
+route "POST" "/api/admin/media/folders" using req
+  set auth to hm_require_admin_api using stmts, req, "media:folders", yes
+  if not auth.ok
+    give back auth.response
+  end
+  if not stmts.power_media_ready
+    give back ng_error using 503, "power_media_unavailable", stmts.power_media.err, ""
+  end
+  set jres to ng_parse_json_body using req
+  if not jres.ok or (not (is_record_value using jres.data))
+    give back ng_error using 400, "invalid_json", "Request body must be a JSON object", ""
+  end
+  set body to jres.data
+  set name to ""
+  if body has "name" and (body at "name") is not nothing
+    set name to text.trim using (text.from using (body at "name"))
+  end
+  if name is "" or (text.length using name) is greater than 120
+    give back ng_error using 422, "invalid_folder_name", "Folder name must be 1 to 120 characters", "name"
+  end
+  set slug to ""
+  if body has "slug" and (body at "slug") is not nothing
+    set slug to text.lower using (text.trim using (text.from using (body at "slug")))
+  end
+  if not (pm_validate_folder_slug using slug)
+    give back ng_error using 422, "invalid_folder_slug", "Folder slug must match ^[a-z0-9-]{2,80}$", "slug"
+  end
+  set parent_id to nothing
+  set parent_sv to ""
+  if body has "parent_id" and (body at "parent_id") is not nothing
+    set pid to text.trim using (text.from using (body at "parent_id"))
+    if pid is not ""
+      set parent_id to pid
+      set parent_sv to pid
+    end
+  end
+  set hchk to pm_check_folder_hierarchy using stmts, "", parent_id
+  if not hchk.ok
+    set st_code to 422
+    if hchk.code is "folder_not_found"
+      set st_code to 404
+    end
+    give back ng_error using st_code, hchk.code, hchk.error, "parent_id"
+  end
+  set dup to data.one using stmts.power_media.folder_get, record {mode: "parent_slug", sv: slug, parent_sv: parent_sv}
+  if dup is not nothing
+    give back ng_error using 409, "duplicate_folder_slug", "A folder with this slug already exists at this level", "slug"
+  end
+  set sort_order to 0
+  if body has "sort_order" and (body at "sort_order") is not nothing
+    set sres to ng_parse_strict_int64 using (body at "sort_order"), "sort_order"
+    if not sres.ok or sres.val is less than 0
+      give back ng_error using 422, "invalid_sort_order", "sort_order must be a non-negative integer", "sort_order"
+    end
+    set sort_order to sres.val
+  end
+  set fid to "mfld_" joined with (crypto.random_hex using 16)
+  set now_ms to call ng_now_ms
+  set tx to data.begin using stmts.power_db
+  try
+    call data.execute using stmts.power_media.folder_ins, record {id: fid, parent_id: parent_id, slug: slug, name: name, sort_order: sort_order, created_by: auth.session.user_id, created_at_ms: now_ms, updated_at_ms: now_ms}, tx
+    call data.commit using tx
+  catch err
+    call data.rollback using tx
+    give back ng_error using 500, "folder_create_failed", err.message, ""
+  end
+  set created to data.one using stmts.power_media.folder_get, record {mode: "id", sv: fid, parent_sv: ""}
+  give back server.json using 201, {"ok": yes, "folder": (pm_format_folder_row using created)}
+end
+
+route "PATCH" "/api/admin/media/folders/{id}" using req
+  set auth to hm_require_admin_api using stmts, req, "media:folders", yes
+  if not auth.ok
+    give back auth.response
+  end
+  if not stmts.power_media_ready
+    give back ng_error using 503, "power_media_unavailable", stmts.power_media.err, ""
+  end
+  set fid to text.trim using req.params.id
+  set existing to data.one using stmts.power_media.folder_get, record {mode: "id", sv: fid, parent_sv: ""}
+  if existing is nothing
+    give back ng_error using 404, "folder_not_found", "Media folder not found", "id"
+  end
+  set jres to ng_parse_json_body using req
+  if not jres.ok or (not (is_record_value using jres.data))
+    give back ng_error using 400, "invalid_json", "Request body must be a JSON object", ""
+  end
+  set body to jres.data
+  set next_name to existing.name
+  if body has "name" and (body at "name") is not nothing
+    set next_name to text.trim using (text.from using (body at "name"))
+    if next_name is "" or (text.length using next_name) is greater than 120
+      give back ng_error using 422, "invalid_folder_name", "Folder name must be 1 to 120 characters", "name"
+    end
+  end
+  set next_slug to existing.slug
+  if body has "slug" and (body at "slug") is not nothing
+    set next_slug to text.lower using (text.trim using (text.from using (body at "slug")))
+    if not (pm_validate_folder_slug using next_slug)
+      give back ng_error using 422, "invalid_folder_slug", "Folder slug must match ^[a-z0-9-]{2,80}$", "slug"
+    end
+  end
+  set next_parent to existing.parent_id
+  if body has "parent_id"
+    set pval to body at "parent_id"
+    if pval is nothing or (text.trim using (text.from using pval)) is ""
+      set next_parent to nothing
+    otherwise
+      set next_parent to text.trim using (text.from using pval)
+    end
+  end
+  set hchk to pm_check_folder_hierarchy using stmts, fid, next_parent
+  if not hchk.ok
+    set st_code to 422
+    if hchk.code is "folder_not_found"
+      set st_code to 404
+    end
+    give back ng_error using st_code, hchk.code, hchk.error, "parent_id"
+  end
+  set parent_sv to ""
+  if next_parent is not nothing
+    set parent_sv to next_parent
+  end
+  set dup to data.one using stmts.power_media.folder_get, record {mode: "parent_slug", sv: next_slug, parent_sv: parent_sv}
+  if dup is not nothing and dup.id is not fid
+    give back ng_error using 409, "duplicate_folder_slug", "A folder with this slug already exists at this level", "slug"
+  end
+  set next_sort to existing.sort_order
+  if body has "sort_order" and (body at "sort_order") is not nothing
+    set sres to ng_parse_strict_int64 using (body at "sort_order"), "sort_order"
+    if not sres.ok or sres.val is less than 0
+      give back ng_error using 422, "invalid_sort_order", "sort_order must be non-negative", "sort_order"
+    end
+    set next_sort to sres.val
+  end
+  set now_ms to call ng_now_ms
+  set tx to data.begin using stmts.power_db
+  try
+    call data.execute using stmts.power_media.folder_upd, record {parent_id: next_parent, slug: next_slug, name: next_name, sort_order: next_sort, updated_at_ms: now_ms, id: fid}, tx
+    call data.commit using tx
+  catch err
+    call data.rollback using tx
+    give back ng_error using 500, "folder_update_failed", err.message, ""
+  end
+  set updated to data.one using stmts.power_media.folder_get, record {mode: "id", sv: fid, parent_sv: ""}
+  give back server.json using 200, {"ok": yes, "folder": (pm_format_folder_row using updated)}
+end
+
+route "DELETE" "/api/admin/media/folders/{id}" using req
+  set auth to hm_require_admin_api using stmts, req, "media:folders", yes
+  if not auth.ok
+    give back auth.response
+  end
+  if not stmts.power_media_ready
+    give back ng_error using 503, "power_media_unavailable", stmts.power_media.err, ""
+  end
+  set fid to text.trim using req.params.id
+  set existing to data.one using stmts.power_media.folder_get, record {mode: "id", sv: fid, parent_sv: ""}
+  if existing is nothing
+    give back ng_error using 404, "folder_not_found", "Media folder not found", "id"
+  end
+  set tx to data.begin using stmts.power_db
+  try
+    call data.execute using stmts.power_media.folder_del, record {id: fid}, tx
+    call data.commit using tx
+  catch err
+    call data.rollback using tx
+    give back ng_error using 500, "folder_delete_failed", err.message, ""
+  end
+  give back server.json using 200, {"ok": yes, "deleted": yes, "id": fid}
+end
+
+route "PATCH" "/api/admin/media/{id}/meta" using req
+  set auth to hm_require_admin_api using stmts, req, "media:update_own", yes
+  if not auth.ok
+    give back auth.response
+  end
+  give back pm_handle_media_meta_patch using stmts, req, auth
+end
+
+route "GET" "/api/admin/media/{id}/download-tokens" using req
+  set auth to hm_require_admin_api using stmts, req, "media:tokens", no
+  if not auth.ok
+    give back auth.response
+  end
+  if not stmts.power_media_ready
+    give back ng_error using 503, "power_media_unavailable", stmts.power_media.err, ""
+  end
+  set media_id to 0
+  try
+    set media_id to text.to_integer using req.params.id
+  catch err
+    give back ng_error using 400, "invalid_media_id", "Media ID must be an integer", "id"
+  end
+  set mrow to data.one using stmts.list_media, record {mode: "id", mime_filter: "", mime_like: "", iv: media_id, sv: "", limit_rows: 1, offset_rows: 0}
+  if mrow is nothing
+    give back ng_error using 404, "media_not_found", "Media asset not found", "id"
+  end
+  set rows to data.query using stmts.power_media.tok_get, record {mode: "media", media_id: media_id, sv: ""}
+  set out to []
+  for each r in rows
+    set out to collections.append using out, (pm_format_token_row using r)
+  end
+  give back server.json using 200, {"ok": yes, "tokens": out}
+end
+
+route "POST" "/api/admin/media/{id}/download-tokens" using req
+  set auth to hm_require_admin_api using stmts, req, "media:tokens", yes
+  if not auth.ok
+    give back auth.response
+  end
+  if not stmts.power_media_ready
+    give back ng_error using 503, "power_media_unavailable", stmts.power_media.err, ""
+  end
+  set media_id to 0
+  try
+    set media_id to text.to_integer using req.params.id
+  catch err
+    give back ng_error using 400, "invalid_media_id", "Media ID must be an integer", "id"
+  end
+  set mrow to data.one using stmts.list_media, record {mode: "id", mime_filter: "", mime_like: "", iv: media_id, sv: "", limit_rows: 1, offset_rows: 0}
+  if mrow is nothing
+    give back ng_error using 404, "media_not_found", "Media asset not found", "id"
+  end
+  set jres to ng_parse_json_body using req
+  if not jres.ok or (not (is_record_value using jres.data))
+    give back ng_error using 400, "invalid_json", "Request body must be a JSON object", ""
+  end
+  set body to jres.data
+  set label to ""
+  if body has "label" and (body at "label") is not nothing
+    set label to text.trim using (text.from using (body at "label"))
+  end
+  set max_dl to 10
+  if body has "max_downloads" and (body at "max_downloads") is not nothing
+    set mres to ng_parse_strict_int64 using (body at "max_downloads"), "max_downloads"
+    if not mres.ok or mres.val is less than 1 or mres.val is greater than 100000
+      give back ng_error using 422, "invalid_max_downloads", "max_downloads must be between 1 and 100000", "max_downloads"
+    end
+    set max_dl to mres.val
+  end
+  set now_ms to call ng_now_ms
+  set exp_ms to now_ms plus (72 times 3600000)
+  if body has "expires_in_seconds" and (body at "expires_in_seconds") is not nothing
+    set sres to ng_parse_strict_int64 using (body at "expires_in_seconds"), "expires_in_seconds"
+    if not sres.ok or sres.val is less than 1 or sres.val is greater than 31536000
+      give back ng_error using 422, "invalid_expiry", "expires_in_seconds must be between 1 and 31536000", "expires_in_seconds"
+    end
+    set exp_ms to now_ms plus (sres.val times 1000)
+  otherwise
+    if body has "expiry_hours" and (body at "expiry_hours") is not nothing
+      set hres to ng_parse_strict_int64 using (body at "expiry_hours"), "expiry_hours"
+      if not hres.ok or hres.val is less than 1 or hres.val is greater than 8760
+        give back ng_error using 422, "invalid_expiry", "expiry_hours must be between 1 and 8760", "expiry_hours"
+      end
+      set exp_ms to now_ms plus (hres.val times 3600000)
+    end
+  end
+
+  set meta_rows to data.query using stmts.power_media.asset_get, record {mode: "media", media_id: media_id, sv: ""}
+  set meta_row to nothing
+  if (collections.length using meta_rows) is greater than 0
+    set meta_row to meta_rows at 0
+  end
+  set backend to "local"
+  if meta_row is not nothing and meta_row.storage_backend is not ""
+    set backend to meta_row.storage_backend
+  end
+  if body has "storage_backend" and (body at "storage_backend") is not nothing
+    set sb to text.lower using (text.trim using (text.from using (body at "storage_backend")))
+    if sb is not "local" and sb is not "s3" and sb is not "b2"
+      give back ng_error using 422, "invalid_storage_backend", "storage_backend must be local, s3, or b2", "storage_backend"
+    end
+    set backend to sb
+  end
+  if backend is "s3" or backend is "b2"
+    set env_cfg to call pm_env_storage_cfg
+    set ep_chk to pm_validate_remote_endpoint using env_cfg.endpoint
+    if not ep_chk.ok
+      give back ng_error using 422, "GRAB-E402", ep_chk.error, "storage_backend"
+    end
+    if meta_row is nothing or (text.trim using meta_row.remote_object_key) is ""
+      give back ng_error using 422, "remote_object_key_required", "remote_object_key must be configured on the asset for S3/B2 download links", "storage_backend"
+    end
+  end
+
+  set tok_id to "dtok_" joined with (crypto.random_hex using 16)
+  set raw_tok to crypto.random_urlsafe using 32
+  set tok_hash to crypto.sha256_hex using raw_tok
+  set tx to data.begin using stmts.power_db
+  try
+    call data.execute using stmts.power_media.tok_ins, record {id: tok_id, media_id: media_id, token_hash: tok_hash, label: label, storage_backend: backend, max_downloads: max_dl, remaining_downloads: max_dl, expires_at_ms: exp_ms, is_revoked: 0, created_by: auth.session.user_id, created_at_ms: now_ms, last_used_at_ms: 0}, tx
+    call data.commit using tx
+  catch err
+    call data.rollback using tx
+    give back ng_error using 500, "token_create_failed", err.message, ""
+  end
+  set created to data.one using stmts.power_media.tok_get, record {mode: "id", media_id: 0, sv: tok_id}
+  set dl_url to "/downloads/" joined with (url_encode using raw_tok)
+  give back server.json using 201, {"ok": yes, "token": raw_tok, "download_url": dl_url, "token_record": (pm_format_token_row using created)}
+end
+
+route "DELETE" "/api/admin/media/download-tokens/{token_id}" using req
+  set auth to hm_require_admin_api using stmts, req, "media:tokens", yes
+  if not auth.ok
+    give back auth.response
+  end
+  if not stmts.power_media_ready
+    give back ng_error using 503, "power_media_unavailable", stmts.power_media.err, ""
+  end
+  set tid to text.trim using req.params.token_id
+  set existing to data.one using stmts.power_media.tok_get, record {mode: "id", media_id: 0, sv: tid}
+  if existing is nothing
+    give back ng_error using 404, "token_not_found", "Download token not found", "token_id"
+  end
+  set now_ms to call ng_now_ms
+  set tx to data.begin using stmts.power_db
+  try
+    call data.execute using stmts.power_media.tok_upd, record {mode: "revoke", now_ms: now_ms, sv: tid}, tx
+    call data.commit using tx
+  catch err
+    call data.rollback using tx
+    give back ng_error using 500, "token_revoke_failed", err.message, ""
+  end
+  give back server.json using 200, {"ok": yes, "revoked": yes, "id": tid}
+end
+
+route "GET" "/media/{id}/variant/{variant_key}" using req
+  if not stmts.power_media_ready
+    give back server.json using 404, record {error: "Media variants unavailable"}
+  end
+  try
+    set media_id to text.to_integer using req.params.id
+    set vkey to text.trim using req.params.variant_key
+    set vrow to data.one using stmts.power_media.asset_get, record {mode: "key", media_id: media_id, sv: vkey}
+    if vrow is nothing or vrow.variant_id is nothing
+      give back server.json using 404, record {error: "Media variant not found"}
+    end
+    if (text.contains using vrow.storage_path, "..") or (text.contains using vrow.storage_path, "/") or (text.contains using vrow.storage_path, "\\")
+      give back server.json using 404, record {error: "Invalid variant path"}
+    end
+    set etag_val to "\"" joined with vrow.sha256_hex joined with "\""
+    set inm to text.trim using (get_req_header using req, "if-none-match")
+    if inm is etag_val or inm is vrow.sha256_hex
+      give back server.response using record {status: 304, headers: {"X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'", "ETag": etag_val, "Cache-Control": "public, max-age=31536000, immutable"}, body: ""}
+    end
+    set upload_dir to call get_upload_dir
+    set file_path to upload_dir joined with "/" joined with vrow.storage_path
+    if not (files.exists using file_path)
+      give back server.json using 404, record {error: "Variant payload missing from storage"}
+    end
+    set raw_b64 to files.read_text using file_path
+    give back server.response using record {status: 200, headers: {"Content-Type": "image/webp", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'", "ETag": etag_val, "Cache-Control": "public, max-age=31536000, immutable", "X-GrabLab-Payload-Encoding": "base64"}, body: raw_b64}
+  catch err
+    give back server.json using 404, record {error: "Media variant not found"}
+  end
+end
+
+route "GET" "/downloads/{token}" using req
+  set no_hdrs to {"Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer"}
+  if not stmts.power_media_ready
+    give back server.response using record {status: 404, headers: no_hdrs, body: (json.stringify using {"error": "download_unavailable"})}
+  end
+  set raw_tok to text.trim using req.params.token
+  if raw_tok is ""
+    give back server.response using record {status: 410, headers: no_hdrs, body: (json.stringify using {"error": "download_gone", "message": "Download link is invalid, expired, or revoked"})}
+  end
+  set tok_hash to crypto.sha256_hex using raw_tok
+  set tok_row to data.one using stmts.power_media.tok_get, record {mode: "hash", media_id: 0, sv: tok_hash}
+  if tok_row is nothing
+    give back server.response using record {status: 410, headers: no_hdrs, body: (json.stringify using {"error": "download_gone", "message": "Download link is invalid, expired, or revoked"})}
+  end
+  set now_ms to call ng_now_ms
+  if tok_row.is_revoked is 1 or tok_row.expires_at_ms is at most now_ms or tok_row.remaining_downloads is at most 0
+    give back server.response using record {status: 410, headers: no_hdrs, body: (json.stringify using {"error": "download_gone", "message": "Download link has expired, been revoked, or reached its download limit"})}
+  end
+
+  set mrow to data.one using stmts.list_media, record {mode: "id", mime_filter: "", mime_like: "", iv: tok_row.media_id, sv: "", limit_rows: 1, offset_rows: 0}
+  if mrow is nothing
+    give back server.response using record {status: 404, headers: no_hdrs, body: (json.stringify using {"error": "media_not_found"})}
+  end
+
+  if tok_row.storage_backend is "s3" or tok_row.storage_backend is "b2"
+    set env_cfg to call pm_env_storage_cfg
+    set ep_chk to pm_validate_remote_endpoint using env_cfg.endpoint
+    set meta_rows to data.query using stmts.power_media.asset_get, record {mode: "media", media_id: tok_row.media_id, sv: ""}
+    set meta_row to nothing
+    if (collections.length using meta_rows) is greater than 0
+      set meta_row to meta_rows at 0
+    end
+    if (not ep_chk.ok) or meta_row is nothing or (text.trim using meta_row.remote_object_key) is ""
+      give back server.response using record {status: 422, headers: no_hdrs, body: (json.stringify using {"error": "GRAB-E402", "message": "Remote storage endpoint or object key invalid"})}
+    end
+    set tx_c to data.begin using stmts.power_db
+    set dec_res to data.execute using stmts.power_media.tok_upd, record {mode: "consume", now_ms: now_ms, sv: tok_hash}, tx_c
+    if dec_res.rows_affected is not 1
+      call data.rollback using tx_c
+      give back server.response using record {status: 410, headers: no_hdrs, body: (json.stringify using {"error": "download_gone", "message": "Download limit reached"})}
+    end
+    call data.commit using tx_c
+    set clean_key to text.replace using (text.trim using meta_row.remote_object_key), "\\", "/"
+    set redir_target to ep_chk.url joined with "/" joined with env_cfg.bucket joined with "/" joined with clean_key
+    if env_cfg.bucket is ""
+      set redir_target to ep_chk.url joined with "/" joined with clean_key
+    end
+    give back server.response using record {status: 302, headers: {"Location": redir_target, "Cache-Control": "no-store", "Referrer-Policy": "no-referrer"}, body: ""}
+  end
+
+  if (has_unsafe_path_chars using mrow.storage_path) or (text.contains using mrow.storage_path, "/")
+    give back server.response using record {status: 404, headers: no_hdrs, body: (json.stringify using {"error": "invalid_storage_path"})}
+  end
+  set upload_dir to call get_upload_dir
+  set file_path to upload_dir joined with "/" joined with mrow.storage_path
+  if not (files.exists using file_path)
+    give back server.response using record {status: 404, headers: no_hdrs, body: (json.stringify using {"error": "asset_missing"})}
+  end
+
+  set tx_c to data.begin using stmts.power_db
+  set dec_res to data.execute using stmts.power_media.tok_upd, record {mode: "consume", now_ms: now_ms, sv: tok_hash}, tx_c
+  if dec_res.rows_affected is not 1
+    call data.rollback using tx_c
+    give back server.response using record {status: 410, headers: no_hdrs, body: (json.stringify using {"error": "download_gone", "message": "Download limit reached"})}
+  end
+  call data.commit using tx_c
+
+  set safe_fname to text.replace using (text.replace using mrow.original_name, "\"", ""), "/", "_"
+  set raw_b64 to files.read_text using file_path
+  give back server.response using record {status: 200, headers: {"Content-Type": mrow.mime_type, "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "Content-Disposition": ("attachment; filename=\"" joined with safe_fname joined with "\""), "X-GrabLab-Payload-Encoding": "base64"}, body: raw_b64}
 end
 
 route "GET" "/api/{rest}" using req

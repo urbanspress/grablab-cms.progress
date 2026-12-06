@@ -2338,3 +2338,206 @@ button[disabled] {
   padding: 1px 4px;
   border-radius: 4px;
 }
+
+/* --------------------------------------------------------------------------
+   Milestone 5C Smart Media & Digital Asset Vault + Focal-Point Crosshair
+   -------------------------------------------------------------------------- */
+.cms-vault-layout {
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+@media (max-width: 960px) {
+  .cms-vault-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.cms-vault-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cms-sidebar-heading {
+  margin: 4px 0 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ui-muted);
+}
+
+.cms-folder-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cms-folder-item .cms-folder-list {
+  margin-top: 4px;
+  padding-left: 14px;
+}
+
+.cms-folder-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cms-folder-btn {
+  flex: 1;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--ui-radius-control);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ui-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cms-folder-btn:hover,
+.cms-folder-btn:focus-visible {
+  background: var(--ui-surface-2);
+  border-color: var(--ui-border);
+}
+
+.cms-folder-btn.is-active {
+  background: var(--ui-btn-bg);
+  color: var(--ui-btn-ink);
+  border-color: var(--ui-btn-bg);
+}
+
+.cms-btn-icon-only {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  border-radius: var(--ui-radius-control);
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface-2);
+  color: var(--ui-ink);
+  cursor: pointer;
+}
+
+.cms-media-bento-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.cms-media-bento-card {
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-card);
+  background: var(--ui-surface-2);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+}
+
+.cms-media-card-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+}
+
+.cms-media-thumb {
+  margin: 0;
+  aspect-ratio: 16 / 10;
+  border-radius: var(--ui-radius-control);
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cms-media-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.cms-media-doc-badge {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--ui-muted);
+}
+
+.cms-media-card-title {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.cms-focal-stage {
+  position: relative;
+  margin: 0;
+  border: 1px solid var(--ui-border-strong);
+  border-radius: var(--ui-radius-card);
+  background: var(--ui-surface-2);
+  overflow: hidden;
+  cursor: crosshair;
+}
+
+.cms-focal-stage:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+
+.cms-focal-preview-img {
+  display: block;
+  width: 100%;
+  max-height: 260px;
+  object-fit: contain;
+}
+
+.cms-focal-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.cms-focal-axis {
+  stroke: var(--ui-focus);
+  stroke-width: 0.6;
+  stroke-dasharray: 2 2;
+}
+
+.cms-focal-ring {
+  fill: none;
+  stroke: var(--ui-focus);
+  stroke-width: 1.2;
+}
+
+.cms-focal-dot {
+  fill: var(--ui-accent);
+}
+
+.cms-focal-caption {
+  padding: 8px 12px;
+  border-top: 1px solid var(--ui-border);
+  background: var(--ui-surface);
+  font-size: 0.8125rem;
+  color: var(--ui-ink);
+}

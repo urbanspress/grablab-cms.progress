@@ -152,6 +152,7 @@ test("Repo-wide grab check and byte-for-byte grab format parity across all .grab
     const formatted = execFileSync(GRAB_BIN, ["format", file], {
       cwd: ROOT,
       encoding: "utf8",
+      maxBuffer: 16 * 1024 * 1024,
     });
     const actual = fs.readFileSync(file, "utf8");
     assert.equal(formatted, actual, `Canonical grab format mismatch in ${file}`);

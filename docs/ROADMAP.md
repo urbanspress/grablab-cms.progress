@@ -202,7 +202,7 @@ Scope:
 
 ## `v1.10.0` — Milestone 5C: Smart Media & Digital Asset Vault
 
-**Status:** Approved — Queued After `v1.9.0` ([`specifications/GRABLAB-POWER-SUITE-SPEC-001.md`](../specifications/GRABLAB-POWER-SUITE-SPEC-001.md); Backwards-Compatible `MINOR`)
+**Status:** Implemented & Verified in Working Tree — Awaiting Owner Visual Approval ([`specifications/GRABLAB-POWER-SUITE-SPEC-001.md`](../specifications/GRABLAB-POWER-SUITE-SPEC-001.md); Backwards-Compatible `MINOR`)
 
 Scope:
 - **Reversible Migration `010` (`cms_media_folders`, `cms_media_asset_meta`, `cms_media_variants`, `cms_download_tokens`):** Additive `TEXT` + `BIGINT` schema with `.down.sql` rollbacks and zero breaking changes to legacy `media`.
@@ -234,12 +234,15 @@ Scope:
 
 ---
 
-## `v1.13.0` — Milestone 5F: Google Docs-Style Studio Post Editor, Gutenberg-Style GrexBuilder Block Inserter, RankMath Live Grader & Demographic-Aware Grex AI Writing Co-Pilot
+## `v1.13.0` — Milestone 5F: Studio Post Editor, GrexBuilder Block Inserter, RankMath Live Grader, Demographic Co-Pilot, Conditional Theme Templates, `<dialog>` Popups & Competitor Studio
 
 **Status:** Draft / Queued After `v1.12.0` ([`specifications/GRABLAB-POWER-SUITE-SPEC-001.md`](../specifications/GRABLAB-POWER-SUITE-SPEC-001.md); Backwards-Compatible `MINOR`)
 
 Scope:
-- **Reversible Migration `013` (`cms_post_blocks`, `cms_editor_goals`, `cms_ai_copilot_snapshots`):** `TEXT` + `BIGINT` schema with `.down.sql` rollbacks across SQLite, PostgreSQL 18, and MariaDB on the isolated `power_db` statement pool (`<= 12` statements).
+- **Reversible Migration `013` (`cms_post_blocks`, `cms_editor_goals`, `cms_ai_copilot_snapshots`, `cms_theme_template_rules`, `cms_popups`, `cms_competitor_sources`, `cms_keyword_opportunities`):** `TEXT` + `BIGINT` schema with `.down.sql` rollbacks across SQLite, PostgreSQL 18, and MariaDB on the isolated `power_db` statement pool (`<= 12` statements).
 - **Distraction-Free Google Docs-Style Semantic Post Canvas & GrexBuilder Block Inserter (`/admin/entries/:id/studio`):** Pure semantic HTML5 canvas (`<article>`, `<section>`, `<header>`, `<blockquote>`, `<figure>`, `divCount === 0`, `innerHTMLWriteCount === 0`, zero inline `style=""`) with sticky toolbar and keyboard-navigable `/` slash-command & `+` Gutenberg-style block inserter for **custom GrexBuilder blocks**, Global Synced `<grab-component>` blocks (`v1.6.0`), Visual Query Loops (`v1.6.0`), and Forms (`5A`).
 - **Right-Hand Studio Inspector:** Featured Image card (wired to Smart Media Vault `5C` focal-point + WCAG alt-text gate), Dynamic Data Tags (`{author.name}`, `{product.price_cents}`, `{entry.published_date}`), and live clickable Post Structure Outline.
 - **RankMath-Style Live `0–100` Meter & Demographic-Aware Grex AI Writing Co-Pilot:** Exact `int64` scoring across Title/Hook, Flesch-Kincaid Readability, On-Page SEO/Links, and CTA Goal Alignment (`0–25` each), paired with a Title + Goal + Target Reader Demographic setup card, section-by-section contextual suggestions (offline Ollama `qwen4` + deterministic playbook fallback), and 1-click Undo / `SHA-256` snapshots.
+- **Theme Builder Template Assignment & Conditional Template-Part Swapping (`/admin/theme-templates`):** Reusable Template Parts (`Header`, `Footer`, `Single Post`, `Single Product/Book`, `Archive Grid`, `404 Page`) with server-evaluated conditional display rules (e.g., `Header-Checkout` on `/checkout` & `/cart`, `Single-Book-Prison` when `product.inmate_eligible == true`) and zero hidden DOM leaks.
+- **Semantic `<dialog>` Popup & Slide-In Drawer Builder (`/admin/popups`):** Native HTML5 `<dialog>` overlays and drawers (zero `<div>` soup) with visual triggers (`On Page Load Delay`, `Scroll Percentage`, `Exit Intent`, `Button Click`), frequency caps (once per session/day), and direct wiring to Visual Forms (`5A`).
+- **Competitor & Keyword Opportunity Studio (`/admin/competitors`):** `GRAB-E402` SSRF-safe competitor `sitemap.xml` / RSS feed watcher, public ad copy/screenshot angle analyzer, and `int64` Green/Amber/Red Keyword Opportunity & Competition Matrix wired directly into the Google Docs-style post studio.
