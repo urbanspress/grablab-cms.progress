@@ -2701,3 +2701,113 @@ button[disabled] {
   flex-wrap: wrap;
   gap: 6px;
 }
+
+/* --------------------------------------------------------------------------
+   Milestone 5E SEO Studio, Google SERP Card, Side-by-Side i18n & Safe Updater
+   -------------------------------------------------------------------------- */
+.cms-mt-section {
+  margin-top: 18px;
+}
+
+.cms-serp-preview {
+  padding: 18px 20px;
+  border-radius: var(--ui-radius-card);
+  border: 1px solid var(--ui-border-strong);
+  background: var(--ui-surface-2);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cms-serp-preview[data-serp-mode="mobile"] {
+  max-width: 380px;
+}
+
+.cms-serp-breadcrumb {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--ui-muted);
+  overflow-wrap: anywhere;
+}
+
+.cms-serp-title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--ui-accent);
+  line-height: 1.3;
+}
+
+.cms-serp-description {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--ui-ink);
+  line-height: 1.45;
+}
+
+.cms-serp-meters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 8px;
+}
+
+@media (max-width: 720px) {
+  .cms-serp-meters {
+    grid-template-columns: 1fr;
+  }
+}
+
+.cms-serp-meter-row {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.75rem;
+  color: var(--ui-muted);
+}
+
+.cms-serp-progress {
+  width: 100%;
+  height: 8px;
+  border-radius: 9999px;
+  accent-color: var(--ui-accent);
+}
+
+.cms-i18n-side-by-side {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .cms-i18n-side-by-side {
+    grid-template-columns: 1fr;
+  }
+}
+
+.cms-i18n-source-col,
+.cms-i18n-target-col {
+  padding: 16px;
+  border-radius: var(--ui-radius-control);
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface-2);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cms-i18n-source-body,
+.cms-jsonld-pre {
+  margin: 0;
+  padding: 12px;
+  border-radius: var(--ui-radius-control);
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface);
+  color: var(--ui-ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.75rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

@@ -42,6 +42,9 @@ const ICON_PATHS = Object.freeze({
   globe: "M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm-9.8 10h19.6M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z",
   layers: "M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5",
   alertCircle: "M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 6v4m0 4h.01",
+  monitor: "M2 4h20v12H2zM8 20h8M12 16v4",
+  smartphone: "M7 2h10v20H7zM11 18h2",
+  code: "M16 18l6-6-6-6M8 6l-6 6 6 6",
 });
 
 /**

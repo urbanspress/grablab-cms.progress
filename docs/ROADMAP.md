@@ -224,7 +224,7 @@ Scope:
 
 ## `v1.12.0` — Milestone 5E: Multi-Language (`i18n`) Content & Automated SEO / Sitemap Engine + 1-Click Safe Updater
 
-**Status:** Approved — Queued After `v1.11.0` ([`specifications/GRABLAB-POWER-SUITE-SPEC-001.md`](../specifications/GRABLAB-POWER-SUITE-SPEC-001.md); Backwards-Compatible `MINOR`)
+**Status:** Implemented & Verified in Working Tree (`v1.12.0` — Awaiting Owner Visual Approval + "Approve & Push"; [`specifications/GRABLAB-POWER-SUITE-SPEC-001.md`](../specifications/GRABLAB-POWER-SUITE-SPEC-001.md); Backwards-Compatible `MINOR`)
 
 Scope:
 - **Reversible Migration `012` (`cms_locales`, `cms_entry_localizations`, `cms_seo_templates`):** `TEXT` + `BIGINT` schema with `.down.sql` rollbacks and zero breaking changes to root default-locale URLs.

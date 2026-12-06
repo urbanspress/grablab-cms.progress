@@ -132,9 +132,11 @@ export function buildNavModel(role, authorEnabled = false) {
   if (role === "admin" || role === "editor") {
     more.push({ href: "/admin/forms", text: "Forms" });
     more.push({ href: "/admin/redirects", text: "Redirects" });
+    more.push({ href: "/admin/seo", text: "SEO & Locales" });
     more.push({ href: "/admin/store/shoppers", text: "Shoppers" });
   }
   if (role === "admin") {
+    more.push({ href: "/admin/updates", text: "Updates" });
     more.push({ href: "/admin/themes", text: "Themes & Design" });
     more.push({ href: "/admin/types", text: "Content Types" });
     more.push({ href: "/admin/settings", text: "Settings & Users" });
@@ -376,6 +378,7 @@ function getSearchRoutes(role) {
       { label: "Forms & Submissions", keys: ["form", "forms", "submissions", "webhook"], path: "/admin/forms" },
       { label: "Navigation Menus", keys: ["menu", "menus", "nav"], path: "/admin/menus" },
       { label: "Redirects & 404 Monitor", keys: ["redirect", "redirects", "301", "302", "404"], path: "/admin/redirects" },
+      { label: "SEO & Locales", keys: ["seo", "sitemap", "robots", "hreflang", "json-ld", "locale", "locales", "i18n", "translation"], path: "/admin/seo" },
       { label: "Taxonomies & Terms", keys: ["taxonomy", "taxonomies", "category", "tag"], path: "/admin/taxonomies" },
       { label: "Commerce", keys: ["commerce", "store", "shop", "product", "order", "coupon"], path: "/admin/store" },
       { label: "Shoppers Directory", keys: ["shopper", "shoppers", "directory", "customers"], path: "/admin/store/shoppers" }
@@ -383,6 +386,7 @@ function getSearchRoutes(role) {
   }
   if (role === "admin") {
     routes.push(
+      { label: "System Updates", keys: ["update", "updates", "updater", "rollback", "snapshot", "sha256"], path: "/admin/updates" },
       { label: "Themes & Design", keys: ["theme", "themes", "design"], path: "/admin/themes" },
       { label: "Content Types", keys: ["type", "types", "field", "fields"], path: "/admin/types" },
       { label: "Settings & Users", keys: ["setting", "settings", "user", "users", "oauth"], path: "/admin/settings" }

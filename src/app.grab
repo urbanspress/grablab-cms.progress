@@ -321,7 +321,34 @@ end
 
 set power_nav_stmts to try_prepare_power_navigation_stmts using power_db_ctx.db
 
-set stmts to record {db: db, power_db: power_db_ctx.db, power_db_alias: power_db_ctx.alias, power_db_dedicated: power_db_ctx.dedicated, power_forms_ready: power_forms_stmts.ready, power_forms: power_forms_stmts, power_editorial_ready: power_editorial_stmts.ready, power_editorial: power_editorial_stmts, power_media_ready: power_media_stmts.ready, power_media: power_media_stmts, power_nav_ready: power_nav_stmts.ready, power_nav: power_nav_stmts, cms_cache: cms_cache, commerce_ready: commerce_stmts.ready, commerce: commerce_stmts, author_ready: author_stmts.ready, author: author_stmts, nextgen_ready: nextgen_stmts.ready, nextgen: nextgen_stmts, health_ready: health_stmts.ready, health: health_stmts, get_setting: stmt_get_setting, upsert_setting_update: stmt_upsert_setting_update, upsert_setting_insert: stmt_upsert_setting_insert, get_type: stmt_get_type, insert_type: stmt_insert_type, get_field_by_key: stmt_get_field_by_key, insert_field: stmt_insert_field, get_entry: stmt_get_entry, insert_entry: stmt_insert_entry, update_entry: stmt_update_entry, delete_entry: stmt_delete_entry, query_entries_by_term: stmt_query_entries_by_term, query_entries: stmt_query_entries, find_redirect_by_old_path: stmt_find_redirect_by_old_path, delete_redirect: stmt_delete_redirect, insert_redirect: stmt_insert_redirect, get_theme: stmt_get_theme, insert_theme: stmt_insert_theme, update_theme: stmt_update_theme, get_user: stmt_get_user, insert_user: stmt_insert_user, update_user: stmt_update_user, get_oauth: stmt_get_oauth, insert_oauth: stmt_insert_oauth, update_oauth: stmt_update_oauth, get_session_with_user: stmt_get_session_with_user, insert_session: stmt_insert_session, touch_session: stmt_touch_session, delete_sessions: stmt_delete_sessions, list_media: stmt_list_media, insert_media: stmt_insert_media, update_media: stmt_update_media, delete_media: stmt_delete_media, get_menu: stmt_get_menu, insert_menu: stmt_insert_menu, update_menu: stmt_update_menu, delete_menu: stmt_delete_menu, list_menu_items_by_menu: stmt_list_menu_items_by_menu, insert_menu_item: stmt_insert_menu_item, delete_menu_items: stmt_delete_menu_items, get_taxonomy: stmt_get_taxonomy, insert_taxonomy: stmt_insert_taxonomy, delete_taxonomy: stmt_delete_taxonomy, get_term: stmt_get_term, insert_term: stmt_insert_term, delete_term: stmt_delete_term, list_entry_terms: stmt_list_entry_terms, delete_entry_terms_by_entry: stmt_delete_entry_terms_by_entry, insert_entry_term: stmt_insert_entry_term}
+make try_prepare_power_seo_stmts using target_db
+  try
+    set ps_loc_get to data.prepare using target_db, "SELECT code, label, native_label, url_prefix, is_default, is_rtl, is_active, sort_order, created_at_ms, updated_at_ms FROM cms_locales WHERE (:mode = 'all') OR (:mode = 'active' AND is_active = 1) OR (:mode = 'code' AND code = :sv) OR (:mode = 'default' AND is_default = 1) OR (:mode = 'prefix' AND url_prefix = :sv) ORDER BY is_default DESC, sort_order ASC, code ASC", record {params: record {mode: "text", sv: "text"}, columns: record {code: "text", label: "text", native_label: "text", url_prefix: "text", is_default: "integer", is_rtl: "integer", is_active: "integer", sort_order: "integer", created_at_ms: "integer", updated_at_ms: "integer"}}
+    set ps_loc_ins to data.prepare using target_db, "INSERT INTO cms_locales (code, label, native_label, url_prefix, is_default, is_rtl, is_active, sort_order, created_at_ms, updated_at_ms) VALUES (:code, :label, :native_label, :url_prefix, :is_default, :is_rtl, :is_active, :sort_order, :created_at_ms, :updated_at_ms)", record {params: record {code: "text", label: "text", native_label: "text", url_prefix: "text", is_default: "integer", is_rtl: "integer", is_active: "integer", sort_order: "integer", created_at_ms: "integer", updated_at_ms: "integer"}, columns: record {}}
+    set ps_loc_upd to data.prepare using target_db, "UPDATE cms_locales SET label = CASE WHEN :mode = 'upd' THEN :label ELSE label END, native_label = CASE WHEN :mode = 'upd' THEN :native_label ELSE native_label END, url_prefix = CASE WHEN :mode = 'upd' THEN :url_prefix ELSE url_prefix END, is_default = CASE WHEN :mode = 'clear_default' THEN 0 WHEN :mode = 'upd' THEN :is_default ELSE is_default END, is_rtl = CASE WHEN :mode = 'upd' THEN :is_rtl ELSE is_rtl END, is_active = CASE WHEN :mode = 'upd' THEN :is_active ELSE is_active END, sort_order = CASE WHEN :mode = 'upd' THEN :sort_order ELSE sort_order END, updated_at_ms = :updated_at_ms WHERE (:mode = 'upd' AND code = :code) OR (:mode = 'clear_default' AND code <> :code)", record {params: record {mode: "text", code: "text", label: "text", native_label: "text", url_prefix: "text", is_default: "integer", is_rtl: "integer", is_active: "integer", sort_order: "integer", updated_at_ms: "integer"}, columns: record {}}
+    set ps_loc_del to data.prepare using target_db, "DELETE FROM cms_locales WHERE code = :code", record {params: record {code: "text"}, columns: record {}}
+
+    set ps_eloc_get to data.prepare using target_db, "SELECT id, entry_id, locale_code, slug, full_path, title, body_html, excerpt, custom_fields_json, meta_title, meta_description, canonical_url, robots_directive, og_image_media_id, schema_type, schema_override_json, translation_status, source_sha256, published_at_ms, created_at_ms, updated_at_ms FROM cms_entry_localizations WHERE (:mode = 'all') OR (:mode = 'entry' AND entry_id = :entry_id) OR (:mode = 'entry_locale' AND entry_id = :entry_id AND locale_code = :locale_code) OR (:mode = 'path' AND full_path = :sv) OR (:mode = 'locale' AND locale_code = :locale_code) OR (:mode = 'published_locale' AND locale_code = :locale_code AND translation_status = 'published') OR (:mode = 'published_entry' AND entry_id = :entry_id AND (translation_status = 'published' OR (translation_status = 'needs_update' AND published_at_ms > 0))) ORDER BY entry_id ASC, locale_code ASC", record {params: record {mode: "text", entry_id: "integer", locale_code: "text", sv: "text"}, columns: record {id: "text", entry_id: "integer", locale_code: "text", slug: "text", full_path: "text", title: "text", body_html: "text", excerpt: "text", custom_fields_json: "text", meta_title: "text", meta_description: "text", canonical_url: "text", robots_directive: "text", og_image_media_id: record {type: "integer", nullable: yes}, schema_type: "text", schema_override_json: "text", translation_status: "text", source_sha256: "text", published_at_ms: "integer", created_at_ms: "integer", updated_at_ms: "integer"}}
+    set ps_eloc_ins to data.prepare using target_db, "INSERT INTO cms_entry_localizations (id, entry_id, locale_code, slug, full_path, title, body_html, excerpt, custom_fields_json, meta_title, meta_description, canonical_url, robots_directive, og_image_media_id, schema_type, schema_override_json, translation_status, source_sha256, published_at_ms, created_at_ms, updated_at_ms) VALUES (:id, :entry_id, :locale_code, :slug, :full_path, :title, :body_html, :excerpt, :custom_fields_json, :meta_title, :meta_description, :canonical_url, :robots_directive, :og_image_media_id, :schema_type, :schema_override_json, :translation_status, :source_sha256, :published_at_ms, :created_at_ms, :updated_at_ms)", record {params: record {id: "text", entry_id: "integer", locale_code: "text", slug: "text", full_path: "text", title: "text", body_html: "text", excerpt: "text", custom_fields_json: "text", meta_title: "text", meta_description: "text", canonical_url: "text", robots_directive: "text", og_image_media_id: record {type: "integer", nullable: yes}, schema_type: "text", schema_override_json: "text", translation_status: "text", source_sha256: "text", published_at_ms: "integer", created_at_ms: "integer", updated_at_ms: "integer"}, columns: record {}}
+    set ps_eloc_upd to data.prepare using target_db, "UPDATE cms_entry_localizations SET slug = CASE WHEN :mode = 'upd' THEN :slug ELSE slug END, full_path = CASE WHEN :mode = 'upd' THEN :full_path ELSE full_path END, title = CASE WHEN :mode = 'upd' THEN :title ELSE title END, body_html = CASE WHEN :mode = 'upd' THEN :body_html ELSE body_html END, excerpt = CASE WHEN :mode = 'upd' THEN :excerpt ELSE excerpt END, custom_fields_json = CASE WHEN :mode = 'upd' THEN :custom_fields_json ELSE custom_fields_json END, meta_title = CASE WHEN :mode = 'upd' THEN :meta_title ELSE meta_title END, meta_description = CASE WHEN :mode = 'upd' THEN :meta_description ELSE meta_description END, canonical_url = CASE WHEN :mode = 'upd' THEN :canonical_url ELSE canonical_url END, robots_directive = CASE WHEN :mode = 'upd' THEN :robots_directive ELSE robots_directive END, og_image_media_id = CASE WHEN :mode = 'upd' THEN :og_image_media_id ELSE og_image_media_id END, schema_type = CASE WHEN :mode = 'upd' THEN :schema_type ELSE schema_type END, schema_override_json = CASE WHEN :mode = 'upd' THEN :schema_override_json ELSE schema_override_json END, translation_status = CASE WHEN :mode = 'drift' THEN 'needs_update' ELSE :translation_status END, source_sha256 = CASE WHEN :mode = 'upd' THEN :source_sha256 ELSE source_sha256 END, published_at_ms = CASE WHEN :mode = 'upd' THEN :published_at_ms ELSE published_at_ms END, updated_at_ms = :updated_at_ms WHERE (:mode = 'upd' AND id = :id) OR (:mode = 'drift' AND entry_id = :entry_id AND translation_status = 'published' AND source_sha256 <> :source_sha256)", record {params: record {mode: "text", id: "text", entry_id: "integer", slug: "text", full_path: "text", title: "text", body_html: "text", excerpt: "text", custom_fields_json: "text", meta_title: "text", meta_description: "text", canonical_url: "text", robots_directive: "text", og_image_media_id: record {type: "integer", nullable: yes}, schema_type: "text", schema_override_json: "text", translation_status: "text", source_sha256: "text", published_at_ms: "integer", updated_at_ms: "integer"}, columns: record {}}
+
+    set ps_tmpl_get to data.prepare using target_db, "SELECT id, content_type_slug, title_template, description_template, default_schema_type, default_robots, og_fallback_media_id, updated_at_ms FROM cms_seo_templates WHERE (:mode = 'all') OR (:mode = 'type' AND content_type_slug = :sv) OR (:mode = 'id' AND id = :sv) ORDER BY content_type_slug ASC", record {params: record {mode: "text", sv: "text"}, columns: record {id: "text", content_type_slug: "text", title_template: "text", description_template: "text", default_schema_type: "text", default_robots: "text", og_fallback_media_id: record {type: "integer", nullable: yes}, updated_at_ms: "integer"}}
+    set ps_tmpl_ins to data.prepare using target_db, "INSERT INTO cms_seo_templates (id, content_type_slug, title_template, description_template, default_schema_type, default_robots, og_fallback_media_id, updated_at_ms) VALUES (:id, :content_type_slug, :title_template, :description_template, :default_schema_type, :default_robots, :og_fallback_media_id, :updated_at_ms)", record {params: record {id: "text", content_type_slug: "text", title_template: "text", description_template: "text", default_schema_type: "text", default_robots: "text", og_fallback_media_id: record {type: "integer", nullable: yes}, updated_at_ms: "integer"}, columns: record {}}
+    set ps_tmpl_upd to data.prepare using target_db, "UPDATE cms_seo_templates SET title_template = :title_template, description_template = :description_template, default_schema_type = :default_schema_type, default_robots = :default_robots, og_fallback_media_id = :og_fallback_media_id, updated_at_ms = :updated_at_ms WHERE content_type_slug = :content_type_slug", record {params: record {title_template: "text", description_template: "text", default_schema_type: "text", default_robots: "text", og_fallback_media_id: record {type: "integer", nullable: yes}, updated_at_ms: "integer", content_type_slug: "text"}, columns: record {}}
+
+    set ps_upd_get to data.prepare using target_db, "SELECT id, release_tag, source_repo, release_url, bundle_url, checksums_url, expected_sha256, verified_sha256, snapshot_id, snapshot_sha256, snapshot_manifest_json, down_sql_paths_json, status, error_message, created_by, created_at_ms, applied_at_ms, rolled_back_at_ms, updated_at_ms FROM cms_system_updates WHERE (:mode = 'all') OR (:mode = 'id' AND id = :sv) OR (:mode = 'status' AND status = :sv) ORDER BY created_at_ms DESC, id DESC LIMIT :limit_rows", record {params: record {mode: "text", sv: "text", limit_rows: "integer"}, columns: record {id: "text", release_tag: "text", source_repo: "text", release_url: "text", bundle_url: "text", checksums_url: "text", expected_sha256: "text", verified_sha256: "text", snapshot_id: "text", snapshot_sha256: "text", snapshot_manifest_json: "text", down_sql_paths_json: "text", status: "text", error_message: "text", created_by: record {type: "integer", nullable: yes}, created_at_ms: "integer", applied_at_ms: "integer", rolled_back_at_ms: "integer", updated_at_ms: "integer"}}
+    set ps_upd_ins to data.prepare using target_db, "INSERT INTO cms_system_updates (id, release_tag, source_repo, release_url, bundle_url, checksums_url, expected_sha256, verified_sha256, snapshot_id, snapshot_sha256, snapshot_manifest_json, down_sql_paths_json, status, error_message, created_by, created_at_ms, applied_at_ms, rolled_back_at_ms, updated_at_ms) VALUES (:id, :release_tag, :source_repo, :release_url, :bundle_url, :checksums_url, :expected_sha256, :verified_sha256, :snapshot_id, :snapshot_sha256, :snapshot_manifest_json, :down_sql_paths_json, :status, :error_message, :created_by, :created_at_ms, :applied_at_ms, :rolled_back_at_ms, :updated_at_ms)", record {params: record {id: "text", release_tag: "text", source_repo: "text", release_url: "text", bundle_url: "text", checksums_url: "text", expected_sha256: "text", verified_sha256: "text", snapshot_id: "text", snapshot_sha256: "text", snapshot_manifest_json: "text", down_sql_paths_json: "text", status: "text", error_message: "text", created_by: record {type: "integer", nullable: yes}, created_at_ms: "integer", applied_at_ms: "integer", rolled_back_at_ms: "integer", updated_at_ms: "integer"}, columns: record {}}
+    set ps_upd_upd to data.prepare using target_db, "UPDATE cms_system_updates SET verified_sha256 = :verified_sha256, snapshot_id = :snapshot_id, snapshot_sha256 = :snapshot_sha256, snapshot_manifest_json = :snapshot_manifest_json, down_sql_paths_json = :down_sql_paths_json, status = :status, error_message = :error_message, applied_at_ms = :applied_at_ms, rolled_back_at_ms = :rolled_back_at_ms, updated_at_ms = :updated_at_ms WHERE id = :id", record {params: record {verified_sha256: "text", snapshot_id: "text", snapshot_sha256: "text", snapshot_manifest_json: "text", down_sql_paths_json: "text", status: "text", error_message: "text", applied_at_ms: "integer", rolled_back_at_ms: "integer", updated_at_ms: "integer", id: "text"}, columns: record {}}
+
+    give back record {ready: yes, err: "", loc_get: ps_loc_get, loc_ins: ps_loc_ins, loc_upd: ps_loc_upd, loc_del: ps_loc_del, eloc_get: ps_eloc_get, eloc_ins: ps_eloc_ins, eloc_upd: ps_eloc_upd, tmpl_get: ps_tmpl_get, tmpl_ins: ps_tmpl_ins, tmpl_upd: ps_tmpl_upd, upd_get: ps_upd_get, upd_ins: ps_upd_ins, upd_upd: ps_upd_upd}
+  catch pserr
+    give back record {ready: no, err: pserr.message}
+  end
+end
+
+set power_seo_stmts to try_prepare_power_seo_stmts using power_db_ctx.db
+
+set stmts to record {db: db, power_db: power_db_ctx.db, power_db_alias: power_db_ctx.alias, power_db_dedicated: power_db_ctx.dedicated, power_forms_ready: power_forms_stmts.ready, power_forms: power_forms_stmts, power_editorial_ready: power_editorial_stmts.ready, power_editorial: power_editorial_stmts, power_media_ready: power_media_stmts.ready, power_media: power_media_stmts, power_nav_ready: power_nav_stmts.ready, power_nav: power_nav_stmts, power_seo_ready: power_seo_stmts.ready, power_seo: power_seo_stmts, cms_cache: cms_cache, commerce_ready: commerce_stmts.ready, commerce: commerce_stmts, author_ready: author_stmts.ready, author: author_stmts, nextgen_ready: nextgen_stmts.ready, nextgen: nextgen_stmts, health_ready: health_stmts.ready, health: health_stmts, get_setting: stmt_get_setting, upsert_setting_update: stmt_upsert_setting_update, upsert_setting_insert: stmt_upsert_setting_insert, get_type: stmt_get_type, insert_type: stmt_insert_type, get_field_by_key: stmt_get_field_by_key, insert_field: stmt_insert_field, get_entry: stmt_get_entry, insert_entry: stmt_insert_entry, update_entry: stmt_update_entry, delete_entry: stmt_delete_entry, query_entries_by_term: stmt_query_entries_by_term, query_entries: stmt_query_entries, find_redirect_by_old_path: stmt_find_redirect_by_old_path, delete_redirect: stmt_delete_redirect, insert_redirect: stmt_insert_redirect, get_theme: stmt_get_theme, insert_theme: stmt_insert_theme, update_theme: stmt_update_theme, get_user: stmt_get_user, insert_user: stmt_insert_user, update_user: stmt_update_user, get_oauth: stmt_get_oauth, insert_oauth: stmt_insert_oauth, update_oauth: stmt_update_oauth, get_session_with_user: stmt_get_session_with_user, insert_session: stmt_insert_session, touch_session: stmt_touch_session, delete_sessions: stmt_delete_sessions, list_media: stmt_list_media, insert_media: stmt_insert_media, update_media: stmt_update_media, delete_media: stmt_delete_media, get_menu: stmt_get_menu, insert_menu: stmt_insert_menu, update_menu: stmt_update_menu, delete_menu: stmt_delete_menu, list_menu_items_by_menu: stmt_list_menu_items_by_menu, insert_menu_item: stmt_insert_menu_item, delete_menu_items: stmt_delete_menu_items, get_taxonomy: stmt_get_taxonomy, insert_taxonomy: stmt_insert_taxonomy, delete_taxonomy: stmt_delete_taxonomy, get_term: stmt_get_term, insert_term: stmt_insert_term, delete_term: stmt_delete_term, list_entry_terms: stmt_list_entry_terms, delete_entry_terms_by_entry: stmt_delete_entry_terms_by_entry, insert_entry_term: stmt_insert_entry_term}
 
 # ==============================================================================
 # Shared Helpers: Normalization, Identifier & URL Safety, Escaping
@@ -413,6 +440,9 @@ make is_reserved_path using raw_path
     give back yes
   end
   if p is "/_health" or p is "/_ready" or p is "/robots.txt" or p is "/sitemap.xml" or p is "/sitemap-index.xml" or p is "/favicon.ico"
+    give back yes
+  end
+  if (text.starts_with using p, "/sitemap-") and (text.ends_with using p, ".xml")
     give back yes
   end
   give back no
@@ -599,7 +629,7 @@ make role_has_capability using role, cap
     give back yes
   end
   if role is "editor"
-    set editor_caps to ["admin:access", "entries:read", "entries:read_all", "entries:create", "entries:update:own", "entries:update:any", "entries:publish", "entries:delete:own", "entries:delete:any", "media:read", "media:upload", "media:update_own", "media:update_any", "media:delete_own", "media:delete_any", "media:folders", "media:tokens", "menus:manage", "redirects:manage", "taxonomies:manage", "commerce:manage", "author:manage", "forms:manage", "editorial:queue", "editorial:approve"]
+    set editor_caps to ["admin:access", "entries:read", "entries:read_all", "entries:create", "entries:update:own", "entries:update:any", "entries:publish", "entries:delete:own", "entries:delete:any", "media:read", "media:upload", "media:update_own", "media:update_any", "media:delete_own", "media:delete_any", "media:folders", "media:tokens", "menus:manage", "redirects:manage", "seo:manage", "taxonomies:manage", "commerce:manage", "author:manage", "forms:manage", "editorial:queue", "editorial:approve"]
     for each item in editor_caps
       if item is cap
         give back yes
@@ -3298,10 +3328,29 @@ make render_theme_page using stmts, slot_name, page_data, status, query_items
     end
     set merged to collections.put using merged, "current_path", canon_path
   end
-  set head_tags to applyFilter using registry, "theme:head_meta", [], {"theme_slug": theme.slug, "theme_name": theme.name, "page_title": meta_title, "canonical_path": canon_path}
+  set canon_for_meta to canon_path
+  if (has_map_key using merged, "_head_canonical_override") and ((merged at "_head_canonical_override") is not "")
+    set canon_for_meta to text.from using (merged at "_head_canonical_override")
+  end
+  set head_tags to applyFilter using registry, "theme:head_meta", [], {"theme_slug": theme.slug, "theme_name": theme.name, "page_title": meta_title, "canonical_path": canon_for_meta}
   set head_meta_html to text.join using head_tags, "\n  "
+  if (has_map_key using merged, "_head_robots_directive") and ((merged at "_head_robots_directive") is not "")
+    set head_meta_html to head_meta_html joined with "\n  <meta name=\"robots\" content=\"" joined with (escape_html using (text.from using (merged at "_head_robots_directive"))) joined with "\">"
+  end
+  if (has_map_key using merged, "_head_alternates_html") and ((merged at "_head_alternates_html") is not "")
+    set head_meta_html to head_meta_html joined with "\n  " joined with (text.from using (merged at "_head_alternates_html"))
+  end
   if (has_map_key using merged, "_head_json_ld") and ((merged at "_head_json_ld") is not "")
     set head_meta_html to head_meta_html joined with "\n  <script type=\"application/ld+json\">" joined with (merged at "_head_json_ld") joined with "</script>"
+  end
+
+  set html_lang_val to "en"
+  if (has_map_key using merged, "html_lang") and ((merged at "html_lang") is not "")
+    set html_lang_val to text.from using (merged at "html_lang")
+  end
+  set html_dir_val to "ltr"
+  if (has_map_key using merged, "html_dir") and ((merged at "html_dir") is "rtl")
+    set html_dir_val to "rtl"
   end
 
   if theme.mode is "visual"
@@ -3317,7 +3366,7 @@ make render_theme_page using stmts, slot_name, page_data, status, query_items
     if grex_js_url is not ""
       set grex_script to "\n  <script defer src=\"" joined with (escape_html using grex_js_url) joined with "\"></script>"
     end
-    set doc_html to "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>" joined with (escape_html using meta_title) joined with " — " joined with (escape_html using (settings at "site_title")) joined with "</title>\n  " joined with css_links joined with "\n  " joined with head_meta_html joined with grex_script joined with "\n</head>\n<body>\n" joined with body_inner joined with "\n</body>\n</html>\n"
+    set doc_html to "<!doctype html>\n<html lang=\"" joined with (escape_html using html_lang_val) joined with "\" dir=\"" joined with html_dir_val joined with "\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>" joined with (escape_html using meta_title) joined with " — " joined with (escape_html using (settings at "site_title")) joined with "</title>\n  " joined with css_links joined with "\n  " joined with head_meta_html joined with grex_script joined with "\n</head>\n<body>\n" joined with body_inner joined with "\n</body>\n</html>\n"
     if (has_map_key using merged, "_slot_form_html") and (text.contains using doc_html, "__GRABLAB_FORM_SLOT__")
       set doc_html to text.replace using doc_html, "__GRABLAB_FORM_SLOT__", (text.from using (merged at "_slot_form_html"))
     end
@@ -3332,6 +3381,7 @@ make render_theme_page using stmts, slot_name, page_data, status, query_items
 
   set base_resp to server.html using tmpl_path, merged, status
   set html_out to base_resp.body
+  set html_out to text.replace using html_out, "<html lang=\"en\">", ("<html lang=\"" joined with (escape_html using html_lang_val) joined with "\" dir=\"" joined with html_dir_val joined with "\">")
 
   if text.contains using html_out, "<!-- @hook:theme_head_meta -->"
     set html_out to text.replace using html_out, "<!-- @hook:theme_head_meta -->", head_meta_html
@@ -6915,10 +6965,40 @@ make resolve_public_path_with_req using stmts, req, req_path, extra_ctx
 
   set entry to data.one using stmts.get_entry, record {lookup: "path", iv: 0, sv: norm_path}
   if entry is not nothing and entry.status is "published"
-    if (is_record_value using extra_ctx) and (collections.length using (collections.keys using extra_ctx)) is greater than 0
-      give back render_single_entry_with_ctx using stmts, entry, extra_ctx
+    set merged_ctx to extra_ctx
+    if not (is_record_value using merged_ctx)
+      set merged_ctx to {}
+    end
+    if stmts.power_seo_ready
+      set seo_ctx to ps_build_entry_seo_ctx using stmts, req, entry, nothing
+      for each sk in (collections.keys using seo_ctx)
+        set merged_ctx to collections.put using merged_ctx, sk, (seo_ctx at sk)
+      end
+    end
+    if (collections.length using (collections.keys using merged_ctx)) is greater than 0
+      give back render_single_entry_with_ctx using stmts, entry, merged_ctx
     end
     give back render_single_entry using stmts, entry
+  end
+
+  if stmts.power_seo_ready
+    set loc_row to data.one using stmts.power_seo.eloc_get, record {mode: "path", entry_id: 0, locale_code: "", sv: norm_path}
+    if loc_row is not nothing and (loc_row.translation_status is "published" or (loc_row.translation_status is "needs_update" and loc_row.published_at_ms is greater than 0))
+      set parent_entry to data.one using stmts.get_entry, record {lookup: "id", iv: loc_row.entry_id, sv: ""}
+      set loc_def to data.one using stmts.power_seo.loc_get, record {mode: "code", sv: loc_row.locale_code}
+      if parent_entry is not nothing and parent_entry.status is "published" and loc_def is not nothing and loc_def.is_active is 1
+        set loc_entry to record {id: parent_entry.id, content_type_id: parent_entry.content_type_id, content_type_slug: parent_entry.content_type_slug, content_type_label: parent_entry.content_type_label, slug: loc_row.slug, full_path: loc_row.full_path, title: loc_row.title, status: "published", body_html: loc_row.body_html, custom_fields_json: loc_row.custom_fields_json, meta_title: loc_row.meta_title, meta_description: loc_row.meta_description, author_id: parent_entry.author_id, published_at: parent_entry.published_at, created_at: parent_entry.created_at, updated_at: parent_entry.updated_at}
+        set loc_ctx to extra_ctx
+        if not (is_record_value using loc_ctx)
+          set loc_ctx to {}
+        end
+        set seo_ctx to ps_build_entry_seo_ctx using stmts, req, parent_entry, loc_row
+        for each sk in (collections.keys using seo_ctx)
+          set loc_ctx to collections.put using loc_ctx, sk, (seo_ctx at sk)
+        end
+        give back render_single_entry_with_ctx using stmts, loc_entry, loc_ctx
+      end
+    end
   end
 
   if stmts.power_nav_ready
@@ -7261,6 +7341,30 @@ route "GET" "/admin/editorial" using req
     give back gate.response
   end
   give back render_admin_dashboard using stmts, gate.session, "editorial", "Editorial & Approvals", "Multi-role review queue, scheduled publishing, inline comment threads, and revision diffs"
+end
+
+route "GET" "/admin/seo" using req
+  set gate to require_admin_html using stmts, req, "seo:manage"
+  if not gate.ok
+    give back gate.response
+  end
+  give back render_admin_dashboard using stmts, gate.session, "seo", "SEO & Locales", "Three-pane SEO studio, Google SERP preview, JSON-LD schema, sitemaps, and side-by-side i18n translations"
+end
+
+route "GET" "/admin/locales" using req
+  set gate to require_admin_html using stmts, req, "seo:manage"
+  if not gate.ok
+    give back gate.response
+  end
+  give back render_admin_dashboard using stmts, gate.session, "locales", "Locales & Translations", "Manage BCP-47 languages, RTL settings, hreflang coverage, and side-by-side localization"
+end
+
+route "GET" "/admin/updates" using req
+  set gate to require_admin_html using stmts, req, "updates:manage"
+  if not gate.ok
+    give back gate.response
+  end
+  give back render_admin_dashboard using stmts, gate.session, "updates", "System Updates", "Verify stable releases via SHA256SUMS.txt, create automatic pre-update snapshots, and rollback safely"
 end
 
 route "GET" "/admin/profile" using req
@@ -8506,6 +8610,10 @@ route "PUT" "/api/entries/{id}" using req
       call data.commit using tx
       if stmts.power_editorial_ready
         call pe_snapshot_entry_revision using stmts, updated, auth.session.user_id, ("Updated entry (" joined with new_status joined with ")")
+      end
+      if stmts.power_seo_ready
+        call ps_mark_sibling_drift using stmts, updated
+        call bump_cache_epoch using stmts, "cache_epoch:sitemap"
       end
       if new_status is "published" or existing.status is "published"
         call runHook using stmts, registry, "content:after_publish", {"full_path": new_full_path, "old_path": existing.full_path, "content_type_slug": ct.slug, "entry_id": entry_id}
@@ -18594,6 +18702,10 @@ route "POST" "/api/admin/entries/{id}/workflow" using req
 
   set updated_entry to data.one using stmts.get_entry, record {lookup: "id", iv: eid, sv: ""}
   set snap_rev to pe_snapshot_entry_revision using stmts, updated_entry, auth.session.user_id, ("Workflow: " joined with entry_row.status joined with " -> " joined with eval_res.to_status)
+  if stmts.power_seo_ready
+    call ps_mark_sibling_drift using stmts, updated_entry
+    call bump_cache_epoch using stmts, "cache_epoch:sitemap"
+  end
   set active_theme to get_active_theme_context using stmts
   set registry to build_active_hook_registry using active_theme
   if eval_res.to_status is "published" or entry_row.status is "published"
@@ -20456,6 +20568,1808 @@ route "POST" "/api/admin/not-found-logs/{id}/resolve" using req
   end
 end
 
+# ==============================================================================
+# Module 19: Milestone 5E Multi-Language (i18n), Automated SEO / Sitemap & 1-Click Safe Updater
+# ==============================================================================
+
+make ps_is_reserved_locale_code using raw_code
+  set low to text.lower using (text.trim using raw_code)
+  set bad to ["admin", "api", "static", "downloads", "media", "login", "logout", "setup", "search", "shop", "books", "series", "authors", "forms", "category", "tag", "sitemap", "robots", "_health", "_ready"]
+  for each b in bad
+    if low is b
+      give back yes
+    end
+  end
+  give back no
+end
+
+make ps_validate_bcp47 using raw_code
+  set trimmed to text.trim using (text.from using raw_code)
+  if trimmed is "" or (text.length using trimmed) is greater than 16
+    give back record {ok: no, code: "", error: "Locale code must be 2..16 characters matching BCP-47"}
+  end
+  if ps_is_reserved_locale_code using trimmed
+    give back record {ok: no, code: "", error: "Locale code collides with reserved CMS route prefix"}
+  end
+  set parts to text.split using trimmed, "-"
+  set plen to collections.length using parts
+  if plen is less than 1 or plen is greater than 2
+    give back record {ok: no, code: "", error: "Locale code must match BCP-47 ^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$"}
+  end
+  set lang to text.lower using (parts at 0)
+  if not (is_allowed_chars using lang, "abcdefghijklmnopqrstuvwxyz", 2, 3)
+    give back record {ok: no, code: "", error: "Primary language subtag must be 2..3 lowercase letters"}
+  end
+  if ps_is_reserved_locale_code using lang
+    give back record {ok: no, code: "", error: "Primary language subtag collides with reserved CMS route prefix"}
+  end
+  if plen is 1
+    give back record {ok: yes, code: lang, error: ""}
+  end
+  set sub to parts at 1
+  if not (is_allowed_chars using sub, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789", 2, 8)
+    give back record {ok: no, code: "", error: "Region/script subtag must be 2..8 alphanumeric characters"}
+  end
+  if (text.length using sub) is 2
+    set sub to text.upper using sub
+  end
+  give back record {ok: yes, code: (lang joined with "-" joined with sub), error: ""}
+end
+
+make ps_normalize_url_prefix using code_norm, is_def_i, raw_pref
+  if is_def_i is 1
+    give back record {ok: yes, prefix: "", error: ""}
+  end
+  set p to text.lower using (text.trim using (text.from using raw_pref))
+  if p is ""
+    set p to text.lower using code_norm
+  end
+  while (text.starts_with using p, "/")
+    set chars to text.split using p, ""
+    set p to text.join using (collections.slice using chars, 1, (collections.length using chars)), ""
+  end
+  while (text.ends_with using p, "/")
+    set chars to text.split using p, ""
+    set p to text.join using (collections.slice using chars, 0, ((collections.length using chars) minus 1)), ""
+  end
+  if (not (is_allowed_chars using p, "abcdefghijklmnopqrstuvwxyz0123456789-", 2, 16)) or (ps_is_reserved_locale_code using p)
+    give back record {ok: no, prefix: "", error: "Locale URL prefix must be 2..16 non-reserved slug characters"}
+  end
+  give back record {ok: yes, prefix: p, error: ""}
+end
+
+make ps_normalize_schema_type using raw_st
+  set s to text.lower using (text.trim using (text.from using raw_st))
+  if s is "" or s is "article"
+    give back record {ok: yes, value: "Article", error: ""}
+  end
+  if s is "product"
+    give back record {ok: yes, value: "Product", error: ""}
+  end
+  if s is "book"
+    give back record {ok: yes, value: "Book", error: ""}
+  end
+  if s is "faq" or s is "faqpage"
+    give back record {ok: yes, value: "FAQPage", error: ""}
+  end
+  if s is "none"
+    give back record {ok: yes, value: "None", error: ""}
+  end
+  give back record {ok: no, value: "", error: "schema_type must be Article, Product, Book, FAQPage, or None"}
+end
+
+make ps_source_sha256 using entry_row
+  set raw to (text.trim using entry_row.title) joined with "|" joined with (text.trim using entry_row.body_html) joined with "|" joined with (text.trim using entry_row.meta_title) joined with "|" joined with (text.trim using entry_row.meta_description)
+  give back crypto.sha256_hex using raw
+end
+
+make ps_ensure_defaults using stmts
+  if not stmts.power_seo_ready
+    give back nothing
+  end
+  set locs to data.query using stmts.power_seo.loc_get, record {mode: "all", sv: ""}
+  if (collections.length using locs) is 0
+    set now_ms to call ng_now_ms
+    set tx_p to data.begin using stmts.power_db
+    try
+      call data.execute using stmts.power_seo.loc_ins, record {code: "en", label: "English", native_label: "English", url_prefix: "", is_default: 1, is_rtl: 0, is_active: 1, sort_order: 1, created_at_ms: now_ms, updated_at_ms: now_ms}, tx_p
+      call data.commit using tx_p
+    catch err
+      call data.rollback using tx_p
+    end
+  end
+  set tmpls to data.query using stmts.power_seo.tmpl_get, record {mode: "all", sv: ""}
+  if (collections.length using tmpls) is 0
+    set now_ms to call ng_now_ms
+    set tx_t to data.begin using stmts.power_db
+    try
+      set defs to [record {id: "seotmpl_page", ct: "page", tt: "{{title}} | {{site_name}}", dt: "{{excerpt}}", st: "Article"}, record {id: "seotmpl_post", ct: "post", tt: "{{title}} | {{site_name}}", dt: "{{excerpt}}", st: "Article"}, record {id: "seotmpl_product", ct: "product", tt: "{{title}} | {{site_name}}", dt: "{{excerpt}}", st: "Product"}, record {id: "seotmpl_book", ct: "book", tt: "{{title}} | {{site_name}}", dt: "{{excerpt}}", st: "Book"}]
+      for each d in defs
+        call data.execute using stmts.power_seo.tmpl_ins, record {id: d.id, content_type_slug: d.ct, title_template: d.tt, description_template: d.dt, default_schema_type: d.st, default_robots: "index,follow", og_fallback_media_id: nothing, updated_at_ms: now_ms}, tx_t
+      end
+      call data.commit using tx_t
+    catch err
+      call data.rollback using tx_t
+    end
+  end
+  give back nothing
+end
+
+make ps_mark_sibling_drift using stmts, entry_row
+  if (not stmts.power_seo_ready) or entry_row is nothing
+    give back 0
+  end
+  set sha to ps_source_sha256 using entry_row
+  set now_ms to call ng_now_ms
+  set tx_p to data.begin using stmts.power_db
+  try
+    set res to data.execute using stmts.power_seo.eloc_upd, record {mode: "drift", id: "", entry_id: entry_row.id, slug: "", full_path: "", title: "", body_html: "", excerpt: "", custom_fields_json: "{}", meta_title: "", meta_description: "", canonical_url: "", robots_directive: "index,follow", og_image_media_id: nothing, schema_type: "Article", schema_override_json: "{}", translation_status: "needs_update", source_sha256: sha, published_at_ms: 0, updated_at_ms: now_ms}, tx_p
+    call data.commit using tx_p
+    give back res.rows_affected
+  catch err
+    call data.rollback using tx_p
+    give back 0
+  end
+end
+
+make ps_get_canonical_origin using stmts, req
+  set settings to get_site_settings_map using stmts
+  if has_map_key using settings, "canonical_origin"
+    set raw_o to text.trim using (text.from using (settings at "canonical_origin"))
+    if (text.starts_with using (text.lower using raw_o), "https://") or (text.starts_with using (text.lower using raw_o), "http://")
+      while (text.ends_with using raw_o, "/")
+        set chars to text.split using raw_o, ""
+        set raw_o to text.join using (collections.slice using chars, 0, ((collections.length using chars) minus 1)), ""
+      end
+      give back raw_o
+    end
+  end
+  if req is not nothing
+    set host_hdr to ""
+    try
+      if req has "host" and req.host is not nothing
+        set host_hdr to text.trim using (text.from using req.host)
+      end
+    catch err
+    end
+    if host_hdr is ""
+      set host_hdr to text.trim using (get_req_header using req, "host")
+    end
+    if host_hdr is not ""
+      set sch to "http://"
+      if is_https_req using req
+        set sch to "https://"
+      end
+      give back sch joined with host_hdr
+    end
+  end
+  give back ""
+end
+
+make ps_qualify_url using origin, path_or_url
+  set r to text.trim using (text.from using path_or_url)
+  if r is ""
+    give back ""
+  end
+  set low to text.lower using r
+  if (text.starts_with using low, "http://") or (text.starts_with using low, "https://")
+    give back r
+  end
+  if not (text.starts_with using r, "/")
+    set r to "/" joined with r
+  end
+  if origin is not ""
+    give back origin joined with r
+  end
+  give back r
+end
+
+make ps_compute_localized_path using loc_row, base_full_path, slug_norm
+  set base_clean to normalize_path using base_full_path
+  set segs to text.split using base_clean, "/"
+  set out_segs to []
+  set n to collections.length using segs
+  set i to 0
+  for each seg in segs
+    if i is (n minus 1)
+      set out_segs to collections.append using out_segs, slug_norm
+    otherwise
+      if seg is not ""
+        set out_segs to collections.append using out_segs, seg
+      end
+    end
+    set i to i plus 1
+  end
+  set root_p to "/" joined with (text.join using out_segs, "/")
+  if loc_row.is_default is 1
+    give back normalize_path using root_p
+  end
+  set pref to text.trim using loc_row.url_prefix
+  if pref is ""
+    set pref to text.lower using loc_row.code
+  end
+  give back normalize_path using ("/" joined with pref joined with root_p)
+end
+
+make ps_estimate_serp_pixels using raw_txt
+  set chars to text.split using (text.from using raw_txt), ""
+  set px to 0
+  for each ch in chars
+    if text.contains using "ilIjtf.,:;!|'\" ", ch
+      set px to px plus 4
+    otherwise
+      if text.contains using "MWmw@#%&", ch
+        set px to px plus 11
+      otherwise
+        if text.contains using "ABCDEFGHIJKLMNOPQRSTUVWXYZ", ch
+          set px to px plus 9
+        otherwise
+          set px to px plus 8
+        end
+      end
+    end
+  end
+  give back px
+end
+
+make ps_render_template_str using tmpl_str, title_v, site_name_v, excerpt_v
+  set out to text.from using tmpl_str
+  set out to text.replace using out, "{{title}}", (text.from using title_v)
+  set out to text.replace using out, "{{site_name}}", (text.from using site_name_v)
+  set out to text.replace using out, "{{excerpt}}", (text.from using excerpt_v)
+  give back text.trim using out
+end
+
+make ps_build_validated_jsonld using stmts, schema_type_raw, title_v, desc_v, canon_url, entry_row, override_json
+  set st_res to ps_normalize_schema_type using schema_type_raw
+  if not st_res.ok
+    give back record {ok: no, json_ld: "", error: st_res.error}
+  end
+  set stype to st_res.value
+  if stype is "None"
+    give back record {ok: yes, json_ld: "", error: ""}
+  end
+  set t_clean to text.trim using (text.from using title_v)
+  if t_clean is ""
+    give back record {ok: no, json_ld: "", error: "Structured schema requires a visible title"}
+  end
+  set d_clean to text.trim using (text.from using desc_v)
+
+  set ov_obj to {}
+  try
+    set parsed_ov to json.parse using override_json
+    if is_record_value using parsed_ov
+      set ov_obj to parsed_ov
+    end
+  catch err
+  end
+
+  if stype is "Article"
+    set doc to {"@context": "https://schema.org", "@type": "Article", "headline": t_clean}
+    if d_clean is not ""
+      set doc to collections.put using doc, "description", d_clean
+    end
+    if canon_url is not ""
+      set doc to collections.put using doc, "mainEntityOfPage", canon_url
+    end
+    if entry_row is not nothing and entry_row.published_at is not nothing
+      set doc to collections.put using doc, "datePublished", entry_row.published_at
+    end
+    if entry_row is not nothing and entry_row.updated_at is not nothing
+      set doc to collections.put using doc, "dateModified", entry_row.updated_at
+    end
+    give back record {ok: yes, json_ld: (serialize_safe_jsonld using doc), error: ""}
+  end
+
+  if stype is "Product"
+    set price_s to ""
+    set sku_s to ""
+    set cur_s to "USD"
+    set avail_s to "https://schema.org/InStock"
+    if stmts.commerce_ready and entry_row is not nothing
+      set prod to data.one using stmts.commerce.products, record {mode: "entry", iv: entry_row.id, sv: ""}
+      if prod is not nothing
+        set price_s to format_cents_usd using prod.price_cents
+        set sku_s to prod.sku
+        set cur_s to prod.currency
+        if prod.kind is not "digital" and prod.stock_qty is not nothing and prod.stock_qty is at most 0
+          set avail_s to "https://schema.org/OutOfStock"
+        end
+      end
+    end
+    if price_s is "" and (ov_obj has "price") and (ov_obj at "price") is not nothing
+      set price_s to text.trim using (text.from using (ov_obj at "price"))
+    end
+    if sku_s is "" and (ov_obj has "sku") and (ov_obj at "sku") is not nothing
+      set sku_s to text.trim using (text.from using (ov_obj at "sku"))
+    end
+    if price_s is ""
+      give back record {ok: no, json_ld: "", error: "Product schema requires a visible product price"}
+    end
+    set doc to {"@context": "https://schema.org", "@type": "Product", "name": t_clean, "description": d_clean, "offers": {"@type": "Offer", "priceCurrency": cur_s, "price": price_s, "availability": avail_s}}
+    if sku_s is not ""
+      set doc to collections.put using doc, "sku", sku_s
+    end
+    give back record {ok: yes, json_ld: (serialize_safe_jsonld using doc), error: ""}
+  end
+
+  if stype is "Book"
+    set b_author to "GrabLab Author"
+    set b_isbn to ""
+    set b_price to ""
+    if stmts.author_ready and entry_row is not nothing
+      set bk to data.one using stmts.author.books, record {mode: "entry", iv: entry_row.id, sv: ""}
+      if bk is not nothing
+        set b_author to bk.author_pen_name
+        set b_isbn to bk.isbn_13
+        set b_price to format_cents_usd using bk.list_price_cents
+      end
+    end
+    if (ov_obj has "author") and (ov_obj at "author") is not nothing
+      set b_author to text.trim using (text.from using (ov_obj at "author"))
+    end
+    if (ov_obj has "isbn") and (ov_obj at "isbn") is not nothing
+      set b_isbn to text.trim using (text.from using (ov_obj at "isbn"))
+    end
+    set doc to {"@context": "https://schema.org", "@type": "Book", "name": t_clean, "author": {"@type": "Person", "name": b_author}}
+    if b_isbn is not ""
+      set doc to collections.put using doc, "isbn", b_isbn
+    end
+    if b_price is not ""
+      set doc to collections.put using doc, "offers", {"@type": "Offer", "priceCurrency": "USD", "price": b_price}
+    end
+    give back record {ok: yes, json_ld: (serialize_safe_jsonld using doc), error: ""}
+  end
+
+  set faq_in to []
+  if (ov_obj has "faq_items") and (ov_obj at "faq_items") is not nothing
+    set faq_in to ov_obj at "faq_items"
+  end
+  set main_ent to []
+  for each item in faq_in
+    if is_record_value using item
+      set q_txt to ""
+      set a_txt to ""
+      if item has "question" and (item at "question") is not nothing
+        set q_txt to text.trim using (text.from using (item at "question"))
+      end
+      if item has "answer" and (item at "answer") is not nothing
+        set a_txt to text.trim using (text.from using (item at "answer"))
+      end
+      if q_txt is not "" and a_txt is not ""
+        set main_ent to collections.append using main_ent, {"@type": "Question", "name": q_txt, "acceptedAnswer": {"@type": "Answer", "text": a_txt}}
+      end
+    end
+  end
+  if (collections.length using main_ent) is 0
+    give back record {ok: no, json_ld: "", error: "FAQPage schema requires at least one visible question and answer"}
+  end
+  set doc to {"@context": "https://schema.org", "@type": "FAQPage", "name": t_clean, "mainEntity": main_ent}
+  give back record {ok: yes, json_ld: (serialize_safe_jsonld using doc), error: ""}
+end
+
+make ps_build_entry_seo_ctx using stmts, req, parent_entry, loc_row
+  call ps_ensure_defaults using stmts
+  set origin to ps_get_canonical_origin using stmts, req
+  set all_locs to data.query using stmts.power_seo.loc_get, record {mode: "active", sv: ""}
+  set def_code to "en"
+  set active_map to {}
+  for each lc in all_locs
+    set active_map to collections.put using active_map, lc.code, lc.is_rtl
+    if lc.is_default is 1
+      set def_code to lc.code
+    end
+  end
+
+  set pub_locs to data.query using stmts.power_seo.eloc_get, record {mode: "published_entry", entry_id: parent_entry.id, locale_code: "", sv: ""}
+  set alt_lines to []
+  set def_href to ps_qualify_url using origin, parent_entry.full_path
+  set alt_lines to collections.append using alt_lines, ("<link rel=\"alternate\" hreflang=\"" joined with (escape_html using def_code) joined with "\" href=\"" joined with (escape_html using def_href) joined with "\">")
+
+  set seen_codes to {}
+  set seen_codes to collections.put using seen_codes, def_code, yes
+  for each pl in pub_locs
+    set pl_code to pl.locale_code
+    if (has_map_key using active_map, pl_code) and (not (has_map_key using seen_codes, pl_code))
+      set seen_codes to collections.put using seen_codes, pl_code, yes
+      set href_u to ps_qualify_url using origin, pl.full_path
+      set alt_lines to collections.append using alt_lines, ("<link rel=\"alternate\" hreflang=\"" joined with (escape_html using pl_code) joined with "\" href=\"" joined with (escape_html using href_u) joined with "\">")
+    end
+  end
+  set alt_lines to collections.append using alt_lines, ("<link rel=\"alternate\" hreflang=\"x-default\" href=\"" joined with (escape_html using def_href) joined with "\">")
+
+  set out to {"_head_alternates_html": (text.join using alt_lines, "\n  ")}
+  set active_lang to def_code
+  set active_dir to "ltr"
+  if has_map_key using active_map, def_code
+    if (active_map at def_code) is 1
+      set active_dir to "rtl"
+    end
+  end
+  set robots_val to ""
+  set schema_type_val to "Article"
+  set schema_ov_val to "{}"
+  set ld_title to parent_entry.title
+  set ld_desc to parent_entry.meta_description
+  set ld_canon to def_href
+
+  if loc_row is not nothing
+    set active_lang to loc_row.locale_code
+    if has_map_key using active_map, active_lang
+      if (active_map at active_lang) is 1
+        set active_dir to "rtl"
+      otherwise
+        set active_dir to "ltr"
+      end
+    end
+    set ld_title to loc_row.title
+    set ld_desc to loc_row.meta_description
+    if ld_desc is ""
+      set ld_desc to loc_row.excerpt
+    end
+    set ld_canon to ps_qualify_url using origin, loc_row.full_path
+    if loc_row.canonical_url is not ""
+      set out to collections.put using out, "_head_canonical_override", loc_row.canonical_url
+      set ld_canon to loc_row.canonical_url
+    end
+    if loc_row.robots_directive is not ""
+      set robots_val to loc_row.robots_directive
+    end
+    set schema_type_val to loc_row.schema_type
+    set schema_ov_val to loc_row.schema_override_json
+  otherwise
+    set tmpl to data.one using stmts.power_seo.tmpl_get, record {mode: "type", sv: parent_entry.content_type_slug}
+    if tmpl is not nothing
+      set schema_type_val to tmpl.default_schema_type
+      set robots_val to tmpl.default_robots
+    end
+  end
+
+  set out to collections.put using out, "html_lang", active_lang
+  set out to collections.put using out, "html_dir", active_dir
+  if robots_val is not ""
+    set out to collections.put using out, "_head_robots_directive", robots_val
+  end
+  if loc_row is not nothing or (parent_entry.content_type_slug is not "product" and parent_entry.content_type_slug is not "book" and parent_entry.content_type_slug is not "series")
+    set ld_res to ps_build_validated_jsonld using stmts, schema_type_val, ld_title, ld_desc, ld_canon, parent_entry, schema_ov_val
+    if ld_res.ok and ld_res.json_ld is not ""
+      set out to collections.put using out, "_head_json_ld", ld_res.json_ld
+    end
+  end
+  give back out
+end
+
+make ps_format_locale_row using r
+  give back {"code": r.code, "label": r.label, "native_label": r.native_label, "url_prefix": r.url_prefix, "is_default": (r.is_default is 1), "is_rtl": (r.is_rtl is 1), "is_active": (r.is_active is 1), "sort_order": r.sort_order, "sort_order_str": (text.from using r.sort_order), "created_at_ms": r.created_at_ms, "created_at_ms_str": (text.from using r.created_at_ms), "updated_at_ms": r.updated_at_ms, "updated_at_ms_str": (text.from using r.updated_at_ms)}
+end
+
+make ps_format_eloc_row using r
+  give back {"id": r.id, "entry_id": r.entry_id, "entry_id_str": (text.from using r.entry_id), "locale_code": r.locale_code, "slug": r.slug, "full_path": r.full_path, "title": r.title, "body_html": r.body_html, "excerpt": r.excerpt, "custom_fields_json": r.custom_fields_json, "meta_title": r.meta_title, "meta_description": r.meta_description, "canonical_url": r.canonical_url, "robots_directive": r.robots_directive, "og_image_media_id": r.og_image_media_id, "schema_type": r.schema_type, "schema_override_json": r.schema_override_json, "translation_status": r.translation_status, "source_sha256": r.source_sha256, "published_at_ms": r.published_at_ms, "published_at_ms_str": (text.from using r.published_at_ms), "created_at_ms": r.created_at_ms, "created_at_ms_str": (text.from using r.created_at_ms), "updated_at_ms": r.updated_at_ms, "updated_at_ms_str": (text.from using r.updated_at_ms)}
+end
+
+make ps_format_tmpl_row using r
+  give back {"id": r.id, "content_type_slug": r.content_type_slug, "title_template": r.title_template, "description_template": r.description_template, "default_schema_type": r.default_schema_type, "default_robots": r.default_robots, "og_fallback_media_id": r.og_fallback_media_id, "updated_at_ms": r.updated_at_ms, "updated_at_ms_str": (text.from using r.updated_at_ms)}
+end
+
+make ps_format_update_row using r
+  give back {"id": r.id, "release_tag": r.release_tag, "source_repo": r.source_repo, "release_url": r.release_url, "bundle_url": r.bundle_url, "checksums_url": r.checksums_url, "expected_sha256": r.expected_sha256, "verified_sha256": r.verified_sha256, "snapshot_id": r.snapshot_id, "snapshot_sha256": r.snapshot_sha256, "snapshot_manifest_json": r.snapshot_manifest_json, "down_sql_paths_json": r.down_sql_paths_json, "status": r.status, "error_message": r.error_message, "created_by": r.created_by, "created_at_ms": r.created_at_ms, "created_at_ms_str": (text.from using r.created_at_ms), "applied_at_ms": r.applied_at_ms, "applied_at_ms_str": (text.from using r.applied_at_ms), "rolled_back_at_ms": r.rolled_back_at_ms, "rolled_back_at_ms_str": (text.from using r.rolled_back_at_ms), "updated_at_ms": r.updated_at_ms, "updated_at_ms_str": (text.from using r.updated_at_ms)}
+end
+
+make ps_collect_sitemap_records using stmts, origin
+  call ps_ensure_defaults using stmts
+  set all_locs to data.query using stmts.power_seo.loc_get, record {mode: "active", sv: ""}
+  set def_code to "en"
+  set active_locales to {}
+  for each lc in all_locs
+    set active_locales to collections.put using active_locales, lc.code, yes
+    if lc.is_default is 1
+      set def_code to lc.code
+    end
+  end
+
+  set tmpl_rows to data.query using stmts.power_seo.tmpl_get, record {mode: "all", sv: ""}
+  set tmpl_robots to {}
+  for each tr in tmpl_rows
+    set tmpl_robots to collections.put using tmpl_robots, tr.content_type_slug, (text.lower using tr.default_robots)
+  end
+
+  set all_elocs to data.query using stmts.power_seo.eloc_get, record {mode: "all", entry_id: 0, locale_code: "", sv: ""}
+  set elocs_by_entry to {}
+  set def_eloc_by_entry to {}
+  for each el in all_elocs
+    set ek to text.from using el.entry_id
+    set el_lc to el.locale_code
+    if el_lc is def_code
+      set def_eloc_by_entry to collections.put using def_eloc_by_entry, ek, el
+    end
+    set is_live_loc to (el.translation_status is "published") or (el.translation_status is "needs_update" and el.published_at_ms is greater than 0)
+    if is_live_loc and (has_map_key using active_locales, el_lc)
+      set arr to []
+      if has_map_key using elocs_by_entry, ek
+        set arr to elocs_by_entry at ek
+      end
+      set arr to collections.append using arr, el
+      set elocs_by_entry to collections.put using elocs_by_entry, ek, arr
+    end
+  end
+
+  set pub_entries to data.query using stmts.get_entry, record {lookup: "all", iv: 0, sv: ""}
+  set items to []
+  for each e in pub_entries
+    if e.status is "published"
+      set ek to text.from using e.id
+      set ect to e.content_type_slug
+      set def_noindex to no
+      if has_map_key using def_eloc_by_entry, ek
+        set d_el to def_eloc_by_entry at ek
+        if text.contains using (text.lower using d_el.robots_directive), "noindex"
+          set def_noindex to yes
+        end
+      otherwise
+        if has_map_key using tmpl_robots, ect
+          set t_rob to tmpl_robots at ect
+          if text.contains using t_rob, "noindex"
+            set def_noindex to yes
+          end
+        end
+      end
+
+      set cluster to []
+      set def_loc_url to ps_qualify_url using origin, e.full_path
+      if not def_noindex
+        set cluster to collections.append using cluster, record {hreflang: def_code, href: def_loc_url}
+      end
+      set sibs to []
+      if has_map_key using elocs_by_entry, ek
+        set sibs to elocs_by_entry at ek
+      end
+      for each sb in sibs
+        if (sb.locale_code is not def_code) and (not (text.contains using (text.lower using sb.robots_directive), "noindex"))
+          set sb_url to ps_qualify_url using origin, sb.full_path
+          set cluster to collections.append using cluster, record {hreflang: sb.locale_code, href: sb_url}
+        end
+      end
+      if not def_noindex
+        set cluster to collections.append using cluster, record {hreflang: "x-default", href: def_loc_url}
+        set items to collections.append using items, record {loc: def_loc_url, lastmod: e.updated_at, alternates: cluster}
+      end
+      for each sb in sibs
+        if (sb.locale_code is not def_code) and (not (text.contains using (text.lower using sb.robots_directive), "noindex"))
+          set sb_url to ps_qualify_url using origin, sb.full_path
+          set items to collections.append using items, record {loc: sb_url, lastmod: e.updated_at, alternates: cluster}
+        end
+      end
+    end
+  end
+  give back items
+end
+
+make ps_render_urlset_xml using items_slice
+  set lines to ["<?xml version=\"1.0\" encoding=\"UTF-8\"?>", "<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\" xmlns:xhtml=\"http://www.w3.org/1999/xhtml\">"]
+  for each it in items_slice
+    set lines to collections.append using lines, "  <url>"
+    set lines to collections.append using lines, ("    <loc>" joined with (escape_html using it.loc) joined with "</loc>")
+    if it.lastmod is not ""
+      set lines to collections.append using lines, ("    <lastmod>" joined with (escape_html using it.lastmod) joined with "</lastmod>")
+    end
+    for each alt in it.alternates
+      set lines to collections.append using lines, ("    <xhtml:link rel=\"alternate\" hreflang=\"" joined with (escape_html using alt.hreflang) joined with "\" href=\"" joined with (escape_html using alt.href) joined with "\"/>")
+    end
+    set lines to collections.append using lines, "  </url>"
+  end
+  set lines to collections.append using lines, "</urlset>"
+  give back (text.join using lines, "\n") joined with "\n"
+end
+
+make ps_render_sitemap_index_xml using origin, total_items, page_size
+  set pages to ((total_items plus page_size minus 1) divided by page_size)
+  if pages is less than 1
+    set pages to 1
+  end
+  set now_rec to call dates.now_utc
+  set lines to ["<?xml version=\"1.0\" encoding=\"UTF-8\"?>", "<sitemapindex xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">"]
+  set p to 1
+  while p is at most pages
+    set loc_u to ps_qualify_url using origin, ("/sitemap-" joined with (text.from using p) joined with ".xml")
+    set lines to collections.append using lines, "  <sitemap>"
+    set lines to collections.append using lines, ("    <loc>" joined with (escape_html using loc_u) joined with "</loc>")
+    set lines to collections.append using lines, ("    <lastmod>" joined with (escape_html using now_rec.iso) joined with "</lastmod>")
+    set lines to collections.append using lines, "  </sitemap>"
+    set p to p plus 1
+  end
+  set lines to collections.append using lines, "</sitemapindex>"
+  give back (text.join using lines, "\n") joined with "\n"
+end
+
+make ps_serve_sitemap_response using stmts, req, force_index, page_num
+  set origin to ps_get_canonical_origin using stmts, req
+  set ep to get_cache_epoch using stmts, "cache_epoch:sitemap"
+  set mode_tag to "root"
+  if force_index
+    set mode_tag to "index"
+  otherwise
+    if page_num is greater than 0
+      set mode_tag to "p" joined with (text.from using page_num)
+    end
+  end
+  set ck to "sitemap:xml:" joined with (text.from using ep) joined with ":" joined with mode_tag joined with ":" joined with (crypto.sha256_hex using origin)
+  set cached to cache.get using stmts.cms_cache, ck
+  set xml_body to ""
+  if cached.found and cached.value is not nothing and cached.value is not ""
+    set xml_body to text.from using cached.value
+  otherwise
+    set items to ps_collect_sitemap_records using stmts, origin
+    set total to collections.length using items
+    set page_sz to 5000
+    if force_index
+      set xml_body to ps_render_sitemap_index_xml using origin, total, page_sz
+    otherwise
+      if page_num is greater than 0
+        set start_idx to (page_num minus 1) times page_sz
+        if start_idx is at least total and not (page_num is 1 and total is 0)
+          give back server.text using 404, "Sitemap page not found"
+        end
+        set end_idx to math.min using total, (start_idx plus page_sz)
+        set sliced to collections.slice using items, start_idx, end_idx
+        set xml_body to ps_render_urlset_xml using sliced
+      otherwise
+        if total is greater than page_sz
+          set xml_body to ps_render_sitemap_index_xml using origin, total, page_sz
+        otherwise
+          set xml_body to ps_render_urlset_xml using items
+        end
+      end
+    end
+    call cache.set using stmts.cms_cache, ck, xml_body, 300000
+  end
+  set etag_val to "\"" joined with (crypto.sha256_hex using xml_body) joined with "\""
+  give back server.response using record {status: 200, headers: {"Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=300", "ETag": etag_val, "X-Content-Type-Options": "nosniff"}, body: xml_body}
+end
+
+make ps_build_robots_txt using stmts, req
+  set settings to get_site_settings_map using stmts
+  set custom to ""
+  if has_map_key using settings, "seo_robots_txt"
+    set custom to text.from using (settings at "seo_robots_txt")
+  end
+  set cleaned to text.replace using custom, "\r\n", "\n"
+  set cleaned to text.replace using cleaned, "\r", "\n"
+  set raw_lines to text.split using cleaned, "\n"
+  set out_lines to []
+  for each ln in raw_lines
+    set tr to text.trim using ln
+    if tr is not ""
+      if not (text.starts_with using (text.lower using tr), "sitemap:")
+        set out_lines to collections.append using out_lines, tr
+      end
+    end
+  end
+  if (collections.length using out_lines) is 0
+    set out_lines to ["User-agent: *", "Disallow: /admin/", "Disallow: /api/", "Disallow: /downloads/"]
+  end
+  set origin to ps_get_canonical_origin using stmts, req
+  set sm_url to ps_qualify_url using origin, "/sitemap.xml"
+  set out_lines to collections.append using out_lines, ("Sitemap: " joined with sm_url)
+  give back (text.join using out_lines, "\n") joined with "\n"
+end
+
+make ps_updater_allow_loopback
+  try
+    if env.has using "GRABLAB_ALLOW_LOOPBACK_UPDATER"
+      set raw to text.lower using (text.trim using (env.get using "GRABLAB_ALLOW_LOOPBACK_UPDATER"))
+      give back (raw is "1" or raw is "true" or raw is "yes")
+    end
+  catch err
+  end
+  give back no
+end
+
+make ps_validate_update_url using raw_url
+  set u to text.trim using (text.from using raw_url)
+  if u is ""
+    give back record {ok: no, url: "", error: "GRAB-E402: update URL is empty"}
+  end
+  if (text.contains using u, " ") or (text.contains using u, "\r") or (text.contains using u, "\n") or (text.contains using u, "\t") or (text.contains using u, "\\") or (text.contains using u, "#") or (text.contains using u, "@")
+    give back record {ok: no, url: "", error: "GRAB-E402: update URL contains forbidden whitespace, backslash, userinfo, or fragment"}
+  end
+  set u_low to text.lower using u
+  set allow_loop to call ps_updater_allow_loopback
+  if allow_loop and (text.starts_with using u_low, "http://127.0.0.1:")
+    give back record {ok: yes, url: u, error: ""}
+  end
+  if not (text.starts_with using u_low, "https://")
+    give back record {ok: no, url: "", error: "GRAB-E402: update URL must use https://"}
+  end
+  set rest to text.replace using u_low, "https://", ""
+  set host_port to (text.split using rest, "/") at 0
+  set host to (text.split using host_port, ":") at 0
+  if host is not "api.github.com" and host is not "github.com" and host is not "objects.githubusercontent.com" and host is not "release-assets.githubusercontent.com"
+    give back record {ok: no, url: "", error: ("GRAB-E402: host " joined with host joined with " is not in the GitHub release allowlist")}
+  end
+  give back record {ok: yes, url: u, error: ""}
+end
+
+make ps_parse_sha256sums using raw_text
+  set clean to text.replace using (text.from using raw_text), "\r\n", "\n"
+  set lines to text.split using clean, "\n"
+  set sums to {}
+  for each ln in lines
+    set tr to text.trim using ln
+    if tr is not "" and (not (text.starts_with using tr, "#"))
+      set parts to text.split using tr, " "
+      set non_empty to []
+      for each pt in parts
+        set p_tr to text.trim using pt
+        if p_tr is not ""
+          set non_empty to collections.append using non_empty, p_tr
+        end
+      end
+      if (collections.length using non_empty) is at least 2
+        set digest to text.lower using (non_empty at 0)
+        set fname to non_empty at ((collections.length using non_empty) minus 1)
+        if text.starts_with using fname, "*"
+          set fname to text.replace using fname, "*", ""
+        end
+        if is_hex_str using digest, 64
+          set sums to collections.put using sums, fname, digest
+        end
+      end
+    end
+  end
+  give back sums
+end
+
+route "GET" "/sitemap.xml" using req
+  give back ps_serve_sitemap_response using stmts, req, no, 0
+end
+
+route "GET" "/sitemap-index.xml" using req
+  give back ps_serve_sitemap_response using stmts, req, yes, 0
+end
+
+route "GET" "/robots.txt" using req
+  set rtxt to ps_build_robots_txt using stmts, req
+  give back server.response using record {status: 200, headers: {"Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=300", "X-Content-Type-Options": "nosniff"}, body: rtxt}
+end
+
+route "GET" "/api/admin/locales" using req
+  set auth to require_api_auth using stmts, req, "entries:read", no
+  if not auth.ok
+    give back auth.response
+  end
+  call ps_ensure_defaults using stmts
+  set locs_out to []
+  if stmts.power_seo_ready
+    set rows to data.query using stmts.power_seo.loc_get, record {mode: "all", sv: ""}
+    for each r in rows
+      set locs_out to collections.append using locs_out, (ps_format_locale_row using r)
+    end
+  end
+  give back server.json using 200, record {ok: yes, schema_ready: stmts.power_seo_ready, power_db_alias: stmts.power_db_alias, power_db_dedicated: stmts.power_db_dedicated, locales: locs_out}
+end
+
+route "POST" "/api/admin/locales" using req
+  set auth to require_api_auth using stmts, req, "locales:manage", yes
+  if not auth.ok
+    give back auth.response
+  end
+  if not stmts.power_seo_ready
+    give back ng_error using 503, "schema_not_migrated", "Milestone 5E i18n/SEO schema not migrated", ""
+  end
+  call ps_ensure_defaults using stmts
+  set jres to ng_parse_json_body using req
+  if not jres.ok or (not (is_record_value using jres.data))
+    give back ng_error using 400, "invalid_json", "Request body must be a JSON object", ""
+  end
+  set payload to jres.data
+  if (not (payload has "code")) or (not (payload has "label"))
+    give back ng_error using 422, "missing_fields", "code and label are required", ""
+  end
+  set c_chk to ps_validate_bcp47 using (payload at "code")
+  if not c_chk.ok
+    give back ng_error using 422, "invalid_locale_code", c_chk.error, "code"
+  end
+  set dup to data.one using stmts.power_seo.loc_get, record {mode: "code", sv: c_chk.code}
+  if dup is not nothing
+    give back ng_error using 409, "duplicate_locale", ("Locale " joined with c_chk.code joined with " already exists"), "code"
+  end
+  set lbl to text.trim using (text.from using (payload at "label"))
+  if lbl is "" or (text.length using lbl) is greater than 80
+    give back ng_error using 422, "invalid_label", "label must be 1..80 characters", "label"
+  end
+  set nat_lbl to lbl
+  if payload has "native_label" and (payload at "native_label") is not nothing
+    set t_nat to text.trim using (text.from using (payload at "native_label"))
+    if t_nat is not ""
+      set nat_lbl to t_nat
+    end
+  end
+  set is_def_i to 0
+  if payload has "is_default" and (is_truthy_val using (payload at "is_default"))
+    set is_def_i to 1
+  end
+  set is_rtl_i to 0
+  if payload has "is_rtl" and (is_truthy_val using (payload at "is_rtl"))
+    set is_rtl_i to 1
+  end
+  set is_act_i to 1
+  if payload has "is_active" and (payload at "is_active") is not nothing and (not (is_truthy_val using (payload at "is_active")))
+    set is_act_i to 0
+  end
+  if is_def_i is 1
+    set is_act_i to 1
+  end
+  set sort_v to 10
+  if payload has "sort_order" and (payload at "sort_order") is not nothing
+    set s_res to ng_parse_strict_int64 using (payload at "sort_order"), "sort_order"
+    if not s_res.ok or s_res.val is less than 0
+      give back ng_error using 422, "invalid_sort_order", "sort_order must be >= 0", "sort_order"
+    end
+    set sort_v to s_res.val
+  end
+  set pref_in to ""
+  if payload has "url_prefix" and (payload at "url_prefix") is not nothing
+    set pref_in to text.from using (payload at "url_prefix")
+  end
+  set p_chk to ps_normalize_url_prefix using c_chk.code, is_def_i, pref_in
+  if not p_chk.ok
+    give back ng_error using 422, "invalid_url_prefix", p_chk.error, "url_prefix"
+  end
+
+  set now_ms to call ng_now_ms
+  set tx_p to data.begin using stmts.power_db
+  try
+    if is_def_i is 1
+      call data.execute using stmts.power_seo.loc_upd, record {mode: "clear_default", code: c_chk.code, label: "", native_label: "", url_prefix: "", is_default: 0, is_rtl: 0, is_active: 1, sort_order: 0, updated_at_ms: now_ms}, tx_p
+    end
+    call data.execute using stmts.power_seo.loc_ins, record {code: c_chk.code, label: lbl, native_label: nat_lbl, url_prefix: p_chk.prefix, is_default: is_def_i, is_rtl: is_rtl_i, is_active: is_act_i, sort_order: sort_v, created_at_ms: now_ms, updated_at_ms: now_ms}, tx_p
+    set created to data.one using stmts.power_seo.loc_get, record {mode: "code", sv: c_chk.code}, tx_p
+    call data.commit using tx_p
+    call bump_cache_epoch using stmts, "cache_epoch:route"
+    call bump_cache_epoch using stmts, "cache_epoch:sitemap"
+    give back server.json using 201, record {ok: yes, locale: (ps_format_locale_row using created)}
+  catch tx_err
+    call data.rollback using tx_p
+    give back ng_error using 500, "db_error", tx_err.message, ""
+  end
+end
+
+route "PATCH" "/api/admin/locales/{code}" using req
+  set auth to require_api_auth using stmts, req, "locales:manage", yes
+  if not auth.ok
+    give back auth.response
+  end
+  if not stmts.power_seo_ready
+    give back ng_error using 503, "schema_not_migrated", "Milestone 5E i18n/SEO schema not migrated", ""
+  end
+  call ps_ensure_defaults using stmts
+  set c_chk to ps_validate_bcp47 using req.params.code
+  if not c_chk.ok
+    give back ng_error using 422, "invalid_locale_code", c_chk.error, "code"
+  end
+  set existing to data.one using stmts.power_seo.loc_get, record {mode: "code", sv: c_chk.code}
+  if existing is nothing
+    give back ng_error using 404, "not_found", "Locale not found", ""
+  end
+  set jres to ng_parse_json_body using req
+  if not jres.ok or (not (is_record_value using jres.data))
+    give back ng_error using 400, "invalid_json", "Request body must be a JSON object", ""
+  end
+  set payload to jres.data
+  set next_lbl to existing.label
+  if payload has "label" and (payload at "label") is not nothing
+    set next_lbl to text.trim using (text.from using (payload at "label"))
+  end
+  set next_nat to existing.native_label
+  if payload has "native_label" and (payload at "native_label") is not nothing
+    set next_nat to text.trim using (text.from using (payload at "native_label"))
+  end
+  set next_rtl to existing.is_rtl
+  if payload has "is_rtl" and (payload at "is_rtl") is not nothing
+    if is_truthy_val using (payload at "is_rtl")
+      set next_rtl to 1
+    otherwise
+      set next_rtl to 0
+    end
+  end
+  set next_act to existing.is_active
+  if payload has "is_active" and (payload at "is_active") is not nothing
+    if is_truthy_val using (payload at "is_active")
+      set next_act to 1
+    otherwise
+      set next_act to 0
+    end
+  end
+  if existing.is_default is 1
+    set next_act to 1
+  end
+  set next_sort to existing.sort_order
+  if payload has "sort_order" and (payload at "sort_order") is not nothing
+    set s_res to ng_parse_strict_int64 using (payload at "sort_order"), "sort_order"
+    if not s_res.ok or s_res.val is less than 0
+      give back ng_error using 422, "invalid_sort_order", "sort_order must be >= 0", "sort_order"
+    end
+    set next_sort to s_res.val
+  end
+
+  set now_ms to call ng_now_ms
+  set tx_p to data.begin using stmts.power_db
+  try
+    call data.execute using stmts.power_seo.loc_upd, record {mode: "upd", code: existing.code, label: next_lbl, native_label: next_nat, url_prefix: existing.url_prefix, is_default: existing.is_default, is_rtl: next_rtl, is_active: next_act, sort_order: next_sort, updated_at_ms: now_ms}, tx_p
+    set updated to data.one using stmts.power_seo.loc_get, record {mode: "code", sv: existing.code}, tx_p
+    call data.commit using tx_p
+    call bump_cache_epoch using stmts, "cache_epoch:route"
+    call bump_cache_epoch using stmts, "cache_epoch:sitemap"
+    give back server.json using 200, record {ok: yes, locale: (ps_format_locale_row using updated)}
+  catch tx_err
+    call data.rollback using tx_p
+    give back ng_error using 500, "db_error", tx_err.message, ""
+  end
+end
+
+route "DELETE" "/api/admin/locales/{code}" using req
+  set auth to require_api_auth using stmts, req, "locales:manage", yes
+  if not auth.ok
+    give back auth.response
+  end
+  if not stmts.power_seo_ready
+    give back ng_error using 503, "schema_not_migrated", "Milestone 5E i18n/SEO schema not migrated", ""
+  end
+  call ps_ensure_defaults using stmts
+  set c_chk to ps_validate_bcp47 using req.params.code
+  if not c_chk.ok
+    give back ng_error using 422, "invalid_locale_code", c_chk.error, "code"
+  end
+  set existing to data.one using stmts.power_seo.loc_get, record {mode: "code", sv: c_chk.code}
+  if existing is nothing
+    give back ng_error using 404, "not_found", "Locale not found", ""
+  end
+  if existing.is_default is 1
+    give back ng_error using 409, "default_locale_protected", "Cannot delete the default site locale", "code"
+  end
+  set refs to data.query using stmts.power_seo.eloc_get, record {mode: "locale", entry_id: 0, locale_code: existing.code, sv: ""}
+  if (collections.length using refs) is greater than 0
+    give back ng_error using 409, "locale_in_use", "Cannot delete locale while entry localizations exist", "code"
+  end
+  set tx_p to data.begin using stmts.power_db
+  try
+    call data.execute using stmts.power_seo.loc_del, record {code: existing.code}, tx_p
+    call data.commit using tx_p
+    call bump_cache_epoch using stmts, "cache_epoch:route"
+    call bump_cache_epoch using stmts, "cache_epoch:sitemap"
+    give back server.json using 200, record {ok: yes, deleted: yes, code: existing.code}
+  catch tx_err
+    call data.rollback using tx_p
+    give back ng_error using 409, "locale_in_use", tx_err.message, ""
+  end
+end
+
+route "GET" "/api/admin/entries/{id}/localizations" using req
+  set auth to require_api_auth using stmts, req, "entries:read", no
+  if not auth.ok
+    give back auth.response
+  end
+  call ps_ensure_defaults using stmts
+  set eid_res to ng_parse_strict_int64 using req.params.id, "id"
+  if not eid_res.ok
+    give back ng_error using 400, "invalid_id", "Invalid entry ID", "id"
+  end
+  set entry to data.one using stmts.get_entry, record {lookup: "id", iv: eid_res.val, sv: ""}
+  if entry is nothing
+    give back ng_error using 404, "not_found", "Entry not found", ""
+  end
+  if (not (role_has_capability using auth.session.role, "entries:read_all")) and (entry.author_id is nothing or entry.author_id is not auth.session.user_id)
+    give back ng_error using 403, "forbidden", "Forbidden: cannot view other authors' entry localizations", ""
+  end
+  set locs_out to []
+  if stmts.power_seo_ready
+    set rows to data.query using stmts.power_seo.eloc_get, record {mode: "entry", entry_id: entry.id, locale_code: "", sv: ""}
+    for each r in rows
+      set locs_out to collections.append using locs_out, (ps_format_eloc_row using r)
+    end
+  end
+  give back server.json using 200, record {ok: yes, entry: entry, source_sha256: (ps_source_sha256 using entry), localizations: locs_out}
+end
+
+route "GET" "/api/admin/entries/{id}/localizations/{locale}" using req
+  set auth to require_api_auth using stmts, req, "entries:read", no
+  if not auth.ok
+    give back auth.response
+  end
+  call ps_ensure_defaults using stmts
+  set eid_res to ng_parse_strict_int64 using req.params.id, "id"
+  if not eid_res.ok
+    give back ng_error using 400, "invalid_id", "Invalid entry ID", "id"
+  end
+  set entry to data.one using stmts.get_entry, record {lookup: "id", iv: eid_res.val, sv: ""}
+  if entry is nothing
+    give back ng_error using 404, "not_found", "Entry not found", ""
+  end
+  if (not (role_has_capability using auth.session.role, "entries:read_all")) and (entry.author_id is nothing or entry.author_id is not auth.session.user_id)
+    give back ng_error using 403, "forbidden", "Forbidden", ""
+  end
+  set c_chk to ps_validate_bcp47 using req.params.locale
+  if not c_chk.ok
+    give back ng_error using 422, "invalid_locale_code", c_chk.error, "locale"
+  end
+  set row to data.one using stmts.power_seo.eloc_get, record {mode: "entry_locale", entry_id: entry.id, locale_code: c_chk.code, sv: ""}
+  set loc_out to nothing
+  if row is not nothing
+    set loc_out to ps_format_eloc_row using row
+  end
+  give back server.json using 200, record {ok: yes, entry: entry, source_sha256: (ps_source_sha256 using entry), localization: loc_out}
+end
+
+route "PUT" "/api/admin/entries/{id}/localizations/{locale}" using req
+  set auth to require_api_auth using stmts, req, "entries:update:own", yes
+  if not auth.ok
+    give back auth.response
+  end
+  if not stmts.power_seo_ready
+    give back ng_error using 503, "schema_not_migrated", "Milestone 5E i18n/SEO schema not migrated", ""
+  end
+  call ps_ensure_defaults using stmts
+  set eid_res to ng_parse_strict_int64 using req.params.id, "id"
+  if not eid_res.ok
+    give back ng_error using 400, "invalid_id", "Invalid entry ID", "id"
+  end
+  set entry to data.one using stmts.get_entry, record {lookup: "id", iv: eid_res.val, sv: ""}
+  if entry is nothing
+    give back ng_error using 404, "not_found", "Entry not found", ""
+  end
+  if (not (role_has_capability using auth.session.role, "entries:update:any")) and (entry.author_id is nothing or entry.author_id is not auth.session.user_id)
+    give back ng_error using 403, "forbidden", "Forbidden: can only edit your own entry localizations", ""
+  end
+  set c_chk to ps_validate_bcp47 using req.params.locale
+  if not c_chk.ok
+    give back ng_error using 422, "invalid_locale_code", c_chk.error, "locale"
+  end
+  set loc_def to data.one using stmts.power_seo.loc_get, record {mode: "code", sv: c_chk.code}
+  if loc_def is nothing
+    give back ng_error using 404, "locale_not_found", ("Locale " joined with c_chk.code joined with " does not exist"), "locale"
+  end
+  set jres to ng_parse_json_body using req
+  if not jres.ok or (not (is_record_value using jres.data))
+    give back ng_error using 400, "invalid_json", "Request body must be a JSON object", ""
+  end
+  set payload to jres.data
+  set existing to data.one using stmts.power_seo.eloc_get, record {mode: "entry_locale", entry_id: entry.id, locale_code: c_chk.code, sv: ""}
+
+  set slug_v to entry.slug
+  if existing is not nothing
+    set slug_v to existing.slug
+  end
+  if payload has "slug" and (payload at "slug") is not nothing
+    set slug_v to normalize_slug using (text.from using (payload at "slug"))
+  end
+  if not (is_valid_entry_slug using slug_v)
+    give back ng_error using 422, "invalid_slug", "Invalid localized slug", "slug"
+  end
+  set full_p to ps_compute_localized_path using loc_def, entry.full_path, slug_v
+  if is_reserved_path using full_p
+    give back ng_error using 422, "reserved_path", "Localized path collides with reserved system prefix", "slug"
+  end
+
+  set path_dup to data.one using stmts.power_seo.eloc_get, record {mode: "path", entry_id: 0, locale_code: "", sv: full_p}
+  if path_dup is not nothing and (existing is nothing or path_dup.id is not existing.id)
+    give back ng_error using 409, "duplicate_localized_path", ("Localized path " joined with full_p joined with " is already taken"), "slug"
+  end
+  if loc_def.is_default is 0
+    set root_coll to data.one using stmts.get_entry, record {lookup: "path", iv: 0, sv: full_p}
+    if root_coll is not nothing
+      give back ng_error using 409, "path_collision", ("Path " joined with full_p joined with " belongs to an existing entry"), "slug"
+    end
+  end
+
+  set title_v to entry.title
+  if existing is not nothing
+    set title_v to existing.title
+  end
+  if payload has "title" and (payload at "title") is not nothing
+    set title_v to text.trim using (text.from using (payload at "title"))
+  end
+  if title_v is ""
+    give back ng_error using 422, "missing_title", "title is required", "title"
+  end
+
+  set body_v to entry.body_html
+  if existing is not nothing
+    set body_v to existing.body_html
+  end
+  if payload has "body_html" and (payload at "body_html") is not nothing
+    set b_chk to normalize_and_validate_body using (payload at "body_html")
+    if not b_chk.ok
+      give back ng_error using 422, "unsafe_body_html", b_chk.error, "body_html"
+    end
+    set body_v to b_chk.body_html
+  end
+
+  set excerpt_v to ""
+  if existing is not nothing
+    set excerpt_v to existing.excerpt
+  end
+  if payload has "excerpt" and (payload at "excerpt") is not nothing
+    set excerpt_v to text.trim using (text.from using (payload at "excerpt"))
+  end
+
+  set mt_v to title_v
+  if existing is not nothing and existing.meta_title is not ""
+    set mt_v to existing.meta_title
+  end
+  if payload has "meta_title" and (payload at "meta_title") is not nothing
+    set mt_v to text.trim using (text.from using (payload at "meta_title"))
+  end
+  set md_v to excerpt_v
+  if existing is not nothing and existing.meta_description is not ""
+    set md_v to existing.meta_description
+  end
+  if payload has "meta_description" and (payload at "meta_description") is not nothing
+    set md_v to text.trim using (text.from using (payload at "meta_description"))
+  end
+
+  set canon_v to ""
+  if existing is not nothing
+    set canon_v to existing.canonical_url
+  end
+  if payload has "canonical_url" and (payload at "canonical_url") is not nothing
+    set c_raw to text.trim using (text.from using (payload at "canonical_url"))
+    if c_raw is not "" and (not (is_safe_url using c_raw))
+      give back ng_error using 422, "unsafe_canonical_url", "canonical_url must be a safe path or http(s) URL", "canonical_url"
+    end
+    set canon_v to c_raw
+  end
+
+  set robots_v to "index,follow"
+  if existing is not nothing and existing.robots_directive is not ""
+    set robots_v to existing.robots_directive
+  end
+  if payload has "robots_directive" and (payload at "robots_directive") is not nothing
+    set robots_v to text.trim using (text.from using (payload at "robots_directive"))
+    if robots_v is ""
+      set robots_v to "index,follow"
+    end
+  end
+
+  set schema_v to "Article"
+  if existing is not nothing and existing.schema_type is not ""
+    set schema_v to existing.schema_type
+  end
+  if payload has "schema_type" and (payload at "schema_type") is not nothing
+    set st_chk to ps_normalize_schema_type using (payload at "schema_type")
+    if not st_chk.ok
+      give back ng_error using 422, "invalid_schema_type", st_chk.error, "schema_type"
+    end
+    set schema_v to st_chk.value
+  end
+
+  set schema_ov_v to "{}"
+  if existing is not nothing and existing.schema_override_json is not ""
+    set schema_ov_v to existing.schema_override_json
+  end
+  if payload has "schema_override" and (payload at "schema_override") is not nothing
+    set schema_ov_v to json.stringify using (payload at "schema_override")
+  otherwise
+    if payload has "schema_override_json" and (payload at "schema_override_json") is not nothing
+      set schema_ov_v to text.from using (payload at "schema_override_json")
+    end
+  end
+  set ld_chk to ps_build_validated_jsonld using stmts, schema_v, title_v, md_v, canon_v, entry, schema_ov_v
+  if not ld_chk.ok
+    give back ng_error using 422, "schema_validation_failed", ld_chk.error, "schema_type"
+  end
+
+  set og_mid to nothing
+  if existing is not nothing
+    set og_mid to existing.og_image_media_id
+  end
+  if payload has "og_image_media_id"
+    if (payload at "og_image_media_id") is nothing or (payload at "og_image_media_id") is ""
+      set og_mid to nothing
+    otherwise
+      set og_res to ng_parse_strict_int64 using (payload at "og_image_media_id"), "og_image_media_id"
+      if not og_res.ok
+        give back ng_error using 422, "invalid_media_id", og_res.error, "og_image_media_id"
+      end
+      set og_mid to og_res.val
+    end
+  end
+
+  set tstatus to "draft"
+  if existing is not nothing
+    set tstatus to existing.translation_status
+  end
+  if payload has "translation_status" and (payload at "translation_status") is not nothing
+    set req_ts to text.lower using (text.trim using (text.from using (payload at "translation_status")))
+    if req_ts is not "draft" and req_ts is not "in_review" and req_ts is not "published" and req_ts is not "needs_update"
+      give back ng_error using 422, "invalid_translation_status", "translation_status must be draft, in_review, published, or needs_update", "translation_status"
+    end
+    if req_ts is "published" and (not (role_has_capability using auth.session.role, "entries:publish"))
+      give back ng_error using 403, "forbidden", "Authors must submit translations for editor/admin approval before publishing", "translation_status"
+    end
+    set tstatus to req_ts
+  end
+
+  set now_ms to call ng_now_ms
+  set src_sha to ps_source_sha256 using entry
+  set pub_ms to 0
+  if existing is not nothing
+    set pub_ms to existing.published_at_ms
+  end
+  if tstatus is "published" and pub_ms is 0
+    set pub_ms to now_ms
+  end
+
+  set tx_p to data.begin using stmts.power_db
+  try
+    set loc_id to ""
+    if existing is not nothing
+      set loc_id to existing.id
+      call data.execute using stmts.power_seo.eloc_upd, record {mode: "upd", id: existing.id, entry_id: entry.id, slug: slug_v, full_path: full_p, title: title_v, body_html: body_v, excerpt: excerpt_v, custom_fields_json: "{}", meta_title: mt_v, meta_description: md_v, canonical_url: canon_v, robots_directive: robots_v, og_image_media_id: og_mid, schema_type: schema_v, schema_override_json: schema_ov_v, translation_status: tstatus, source_sha256: src_sha, published_at_ms: pub_ms, updated_at_ms: now_ms}, tx_p
+    otherwise
+      set loc_id to "eloc_" joined with (crypto.random_hex using 16)
+      call data.execute using stmts.power_seo.eloc_ins, record {id: loc_id, entry_id: entry.id, locale_code: c_chk.code, slug: slug_v, full_path: full_p, title: title_v, body_html: body_v, excerpt: excerpt_v, custom_fields_json: "{}", meta_title: mt_v, meta_description: md_v, canonical_url: canon_v, robots_directive: robots_v, og_image_media_id: og_mid, schema_type: schema_v, schema_override_json: schema_ov_v, translation_status: tstatus, source_sha256: src_sha, published_at_ms: pub_ms, created_at_ms: now_ms, updated_at_ms: now_ms}, tx_p
+    end
+    set saved to data.one using stmts.power_seo.eloc_get, record {mode: "entry_locale", entry_id: entry.id, locale_code: c_chk.code, sv: ""}, tx_p
+    call data.commit using tx_p
+    call bump_cache_epoch using stmts, "cache_epoch:route"
+    call bump_cache_epoch using stmts, "cache_epoch:sitemap"
+    give back server.json using 200, record {ok: yes, localization: (ps_format_eloc_row using saved), json_ld_preview: ld_chk.json_ld}
+  catch tx_err
+    call data.rollback using tx_p
+    give back ng_error using 500, "db_error", tx_err.message, ""
+  end
+end
+
+route "GET" "/api/admin/seo/templates" using req
+  set auth to require_api_auth using stmts, req, "seo:manage", no
+  if not auth.ok
+    give back auth.response
+  end
+  call ps_ensure_defaults using stmts
+  set tmpls_out to []
+  if stmts.power_seo_ready
+    set rows to data.query using stmts.power_seo.tmpl_get, record {mode: "all", sv: ""}
+    for each r in rows
+      set tmpls_out to collections.append using tmpls_out, (ps_format_tmpl_row using r)
+    end
+  end
+  set origin to ps_get_canonical_origin using stmts, req
+  set sm_items to ps_collect_sitemap_records using stmts, origin
+  set sm_cnt to collections.length using sm_items
+  set sm_pages to ((sm_cnt plus 4999) divided by 5000)
+  if sm_pages is less than 1
+    set sm_pages to 1
+  end
+  set settings to get_site_settings_map using stmts
+  set canon_org to ""
+  if has_map_key using settings, "canonical_origin"
+    set canon_org to settings at "canonical_origin"
+  end
+  set robots_txt to ps_build_robots_txt using stmts, req
+  set all_entries to data.query using stmts.get_entry, record {lookup: "all", iv: 0, sv: ""}
+  set entries_summary to []
+  for each e in all_entries
+    set entries_summary to collections.append using entries_summary, {"id": e.id, "id_str": (text.from using e.id), "title": e.title, "slug": e.slug, "full_path": e.full_path, "content_type_slug": e.content_type_slug, "status": e.status, "meta_title": e.meta_title, "meta_description": e.meta_description, "body_html": e.body_html}
+  end
+  give back server.json using 200, record {ok: yes, schema_ready: stmts.power_seo_ready, power_db_alias: stmts.power_db_alias, power_db_dedicated: stmts.power_db_dedicated, templates: tmpls_out, canonical_origin: canon_org, robots_txt: robots_txt, sitemap_url_count: sm_cnt, sitemap_url_count_str: (text.from using sm_cnt), sitemap_page_count: sm_pages, sitemap_page_count_str: (text.from using sm_pages), entries: entries_summary}
+end
+
+route "PUT" "/api/admin/seo/templates" using req
+  set auth to require_api_auth using stmts, req, "seo:manage", yes
+  if not auth.ok
+    give back auth.response
+  end
+  if not stmts.power_seo_ready
+    give back ng_error using 503, "schema_not_migrated", "Milestone 5E i18n/SEO schema not migrated", ""
+  end
+  call ps_ensure_defaults using stmts
+  set jres to ng_parse_json_body using req
+  if not jres.ok or (not (is_record_value using jres.data))
+    give back ng_error using 400, "invalid_json", "Request body must be a JSON object", ""
+  end
+  set payload to jres.data
+  set now_ms to call ng_now_ms
+  set now_rec to call dates.now_utc
+
+  if payload has "content_type_slug" and (payload at "content_type_slug") is not nothing
+    set ct_slug to normalize_slug using (text.from using (payload at "content_type_slug"))
+    if not (is_valid_slug using ct_slug)
+      give back ng_error using 422, "invalid_content_type", "Invalid content_type_slug", "content_type_slug"
+    end
+    set tt to "{{title}} | {{site_name}}"
+    if payload has "title_template" and (payload at "title_template") is not nothing
+      set tt to text.trim using (text.from using (payload at "title_template"))
+    end
+    set dt to "{{excerpt}}"
+    if payload has "description_template" and (payload at "description_template") is not nothing
+      set dt to text.trim using (text.from using (payload at "description_template"))
+    end
+    set st_raw to "Article"
+    if payload has "default_schema_type" and (payload at "default_schema_type") is not nothing
+      set st_raw to text.from using (payload at "default_schema_type")
+    end
+    set st_chk to ps_normalize_schema_type using st_raw
+    if not st_chk.ok
+      give back ng_error using 422, "invalid_schema_type", st_chk.error, "default_schema_type"
+    end
+    set r_dir to "index,follow"
+    if payload has "default_robots" and (payload at "default_robots") is not nothing
+      set r_dir to text.trim using (text.from using (payload at "default_robots"))
+    end
+    set og_fb to nothing
+    if payload has "og_fallback_media_id" and (payload at "og_fallback_media_id") is not nothing and (payload at "og_fallback_media_id") is not ""
+      set og_r to ng_parse_strict_int64 using (payload at "og_fallback_media_id"), "og_fallback_media_id"
+      if not og_r.ok
+        give back ng_error using 422, "invalid_media_id", og_r.error, "og_fallback_media_id"
+      end
+      set og_fb to og_r.val
+    end
+    set tx_p to data.begin using stmts.power_db
+    try
+      set ex_t to data.one using stmts.power_seo.tmpl_get, record {mode: "type", sv: ct_slug}, tx_p
+      if ex_t is not nothing
+        call data.execute using stmts.power_seo.tmpl_upd, record {title_template: tt, description_template: dt, default_schema_type: st_chk.value, default_robots: r_dir, og_fallback_media_id: og_fb, updated_at_ms: now_ms, content_type_slug: ct_slug}, tx_p
+      otherwise
+        call data.execute using stmts.power_seo.tmpl_ins, record {id: ("seotmpl_" joined with (crypto.random_hex using 16)), content_type_slug: ct_slug, title_template: tt, description_template: dt, default_schema_type: st_chk.value, default_robots: r_dir, og_fallback_media_id: og_fb, updated_at_ms: now_ms}, tx_p
+      end
+      call data.commit using tx_p
+    catch tx_err
+      call data.rollback using tx_p
+      give back ng_error using 500, "db_error", tx_err.message, ""
+    end
+  end
+
+  if (payload has "robots_txt") or (payload has "canonical_origin")
+    set tx_s to data.begin using stmts.db
+    try
+      if payload has "robots_txt" and (payload at "robots_txt") is not nothing
+        call upsert_setting using stmts, "seo_robots_txt", (text.from using (payload at "robots_txt")), now_rec.iso, tx_s
+      end
+      if payload has "canonical_origin" and (payload at "canonical_origin") is not nothing
+        set co_val to text.trim using (text.from using (payload at "canonical_origin"))
+        if co_val is not "" and (not (is_safe_url using co_val))
+          call data.rollback using tx_s
+          give back ng_error using 422, "unsafe_origin", "canonical_origin must be http(s)://", "canonical_origin"
+        end
+        call upsert_setting using stmts, "canonical_origin", co_val, now_rec.iso, tx_s
+      end
+      call data.commit using tx_s
+      call cache.delete using stmts.cms_cache, "site_settings"
+    catch sx_err
+      call data.rollback using tx_s
+      give back ng_error using 500, "db_error", sx_err.message, ""
+    end
+  end
+
+  call bump_cache_epoch using stmts, "cache_epoch:sitemap"
+  set rows to data.query using stmts.power_seo.tmpl_get, record {mode: "all", sv: ""}
+  set out to []
+  for each r in rows
+    set out to collections.append using out, (ps_format_tmpl_row using r)
+  end
+  give back server.json using 200, record {ok: yes, templates: out, robots_txt: (ps_build_robots_txt using stmts, req)}
+end
+
+route "POST" "/api/admin/seo/preview" using req
+  set auth to require_api_auth using stmts, req, "entries:read", yes
+  if not auth.ok
+    give back auth.response
+  end
+  set jres to ng_parse_json_body using req
+  if not jres.ok or (not (is_record_value using jres.data))
+    give back ng_error using 400, "invalid_json", "Request body must be a JSON object", ""
+  end
+  set payload to jres.data
+  set settings to get_site_settings_map using stmts
+  set site_name to settings at "site_title"
+
+  set raw_title to ""
+  if payload has "title" and (payload at "title") is not nothing
+    set raw_title to text.trim using (text.from using (payload at "title"))
+  end
+  set raw_meta_t to ""
+  if payload has "meta_title" and (payload at "meta_title") is not nothing
+    set raw_meta_t to text.trim using (text.from using (payload at "meta_title"))
+  end
+  set base_t to raw_meta_t
+  if base_t is ""
+    set base_t to raw_title
+  end
+
+  set raw_excerpt to ""
+  if payload has "excerpt" and (payload at "excerpt") is not nothing
+    set raw_excerpt to text.trim using (text.from using (payload at "excerpt"))
+  end
+  set raw_meta_d to ""
+  if payload has "meta_description" and (payload at "meta_description") is not nothing
+    set raw_meta_d to text.trim using (text.from using (payload at "meta_description"))
+  end
+  set base_d to raw_meta_d
+  if base_d is ""
+    set base_d to raw_excerpt
+  end
+
+  set t_tmpl to ""
+  if payload has "title_template" and (payload at "title_template") is not nothing
+    set t_tmpl to text.trim using (text.from using (payload at "title_template"))
+  end
+  set d_tmpl to ""
+  if payload has "description_template" and (payload at "description_template") is not nothing
+    set d_tmpl to text.trim using (text.from using (payload at "description_template"))
+  end
+
+  set eval_title to base_t
+  if t_tmpl is not "" and raw_meta_t is ""
+    set eval_title to ps_render_template_str using t_tmpl, base_t, site_name, raw_excerpt
+  end
+  set eval_desc to base_d
+  if d_tmpl is not "" and raw_meta_d is ""
+    set eval_desc to ps_render_template_str using d_tmpl, base_t, site_name, raw_excerpt
+  end
+
+  set t_chars to text.length using eval_title
+  set t_px to ps_estimate_serp_pixels using eval_title
+  set d_chars to text.length using eval_desc
+  set d_px to ps_estimate_serp_pixels using eval_desc
+
+  set schema_type_in to "Article"
+  if payload has "schema_type" and (payload at "schema_type") is not nothing
+    set schema_type_in to text.from using (payload at "schema_type")
+  end
+  set ov_json to "{}"
+  if payload has "schema_override" and (payload at "schema_override") is not nothing
+    set ov_json to json.stringify using (payload at "schema_override")
+  end
+
+  set entry_row to nothing
+  if payload has "entry_id" and (payload at "entry_id") is not nothing and (payload at "entry_id") is not ""
+    set er_res to ng_parse_strict_int64 using (payload at "entry_id"), "entry_id"
+    if er_res.ok
+      set entry_row to data.one using stmts.get_entry, record {lookup: "id", iv: er_res.val, sv: ""}
+    end
+  end
+
+  set ld_res to ps_build_validated_jsonld using stmts, schema_type_in, eval_title, eval_desc, "", entry_row, ov_json
+  set warns to []
+  if not ld_res.ok and ld_res.error is not ""
+    set warns to collections.append using warns, ld_res.error
+  end
+  if t_px is greater than 580
+    set warns to collections.append using warns, "Meta title exceeds 580px desktop SERP width"
+  end
+  if d_px is greater than 920
+    set warns to collections.append using warns, "Meta description exceeds 920px desktop SERP width"
+  end
+
+  set slug_s to "sample-page"
+  if payload has "slug" and (payload at "slug") is not nothing and (text.trim using (text.from using (payload at "slug"))) is not ""
+    set slug_s to normalize_slug using (text.from using (payload at "slug"))
+  end
+  set loc_s to "en"
+  if payload has "locale_code" and (payload at "locale_code") is not nothing and (text.trim using (text.from using (payload at "locale_code"))) is not ""
+    set loc_s to text.trim using (text.from using (payload at "locale_code"))
+  end
+  set origin to ps_get_canonical_origin using stmts, req
+  if origin is ""
+    set origin to "https://example.com"
+  end
+  set bc_url to origin joined with " › " joined with slug_s
+  if loc_s is not "en"
+    set bc_url to origin joined with " › " joined with loc_s joined with " › " joined with slug_s
+  end
+
+  give back server.json using 200, {"ok": yes, "preview": {"evaluated_title": eval_title, "evaluated_description": eval_desc, "breadcrumb_url": bc_url, "title_chars": t_chars, "title_chars_str": (text.from using t_chars), "title_pixels": t_px, "title_pixels_str": (text.from using t_px), "description_chars": d_chars, "description_chars_str": (text.from using d_chars), "description_pixels": d_px, "description_pixels_str": (text.from using d_px), "title_truncated_desktop": (t_px is greater than 580), "title_truncated_mobile": (t_px is greater than 520), "description_truncated_desktop": (d_px is greater than 920), "description_truncated_mobile": (d_px is greater than 680), "schema_type": schema_type_in, "json_ld": ld_res.json_ld, "warnings": warns}}
+end
+
+route "GET" "/api/admin/updates" using req
+  set auth to require_api_auth using stmts, req, "updates:manage", no
+  if not auth.ok
+    give back auth.response
+  end
+  set updates_out to []
+  if stmts.power_seo_ready
+    set rows to data.query using stmts.power_seo.upd_get, record {mode: "all", sv: "", limit_rows: 50}
+    for each r in rows
+      set updates_out to collections.append using updates_out, (ps_format_update_row using r)
+    end
+  end
+  give back server.json using 200, record {ok: yes, schema_ready: stmts.power_seo_ready, power_db_alias: stmts.power_db_alias, power_db_dedicated: stmts.power_db_dedicated, current_version: "v1.12.0", source_repo: "urbanspress/grablab-cms.stable", updates: updates_out}
+end
+
+route "POST" "/api/admin/updates/check" using req
+  set auth to require_api_auth using stmts, req, "updates:manage", yes
+  if not auth.ok
+    give back auth.response
+  end
+  if not stmts.power_seo_ready
+    give back ng_error using 503, "schema_not_migrated", "Milestone 5E updater schema not migrated", ""
+  end
+  set jres to ng_parse_json_body using req
+  set payload to {}
+  if jres.ok and (is_record_value using jres.data)
+    set payload to jres.data
+  end
+
+  set rel_tag to ""
+  set rel_url to ""
+  set bundle_url to ""
+  set sums_url to ""
+  set expected_sha to ""
+
+  if payload has "fixture" and (is_record_value using (payload at "fixture"))
+    set fx to payload at "fixture"
+    if fx has "release_tag" and (fx at "release_tag") is not nothing
+      set rel_tag to text.trim using (text.from using (fx at "release_tag"))
+    end
+    if fx has "release_url" and (fx at "release_url") is not nothing
+      set rel_url to text.trim using (text.from using (fx at "release_url"))
+    end
+    if fx has "bundle_url" and (fx at "bundle_url") is not nothing
+      set bundle_url to text.trim using (text.from using (fx at "bundle_url"))
+    end
+    if fx has "checksums_url" and (fx at "checksums_url") is not nothing
+      set sums_url to text.trim using (text.from using (fx at "checksums_url"))
+    end
+    if fx has "sha256sums_txt" and (fx at "sha256sums_txt") is not nothing
+      set parsed_sums to ps_parse_sha256sums using (fx at "sha256sums_txt")
+      for each sk in (collections.keys using parsed_sums)
+        if expected_sha is ""
+          set expected_sha to parsed_sums at sk
+        end
+      end
+    end
+  otherwise
+    set api_url to "https://api.github.com/repos/urbanspress/grablab-cms.stable/releases/latest"
+    try
+      if env.has using "GRABLAB_UPDATER_API_URL"
+        set env_u to text.trim using (env.get using "GRABLAB_UPDATER_API_URL")
+        if env_u is not ""
+          set api_url to env_u
+        end
+      end
+    catch err
+    end
+    if payload has "release_api_url" and (payload at "release_api_url") is not nothing
+      set req_u to text.trim using (text.from using (payload at "release_api_url"))
+      if req_u is not ""
+        set api_url to req_u
+      end
+    end
+    set u_chk to ps_validate_update_url using api_url
+    if not u_chk.ok
+      give back ng_error using 422, "GRAB-E402", u_chk.error, "release_api_url"
+    end
+    try
+      set rel_resp to http.get using u_chk.url, record {headers: {"Accept": "application/vnd.github+json", "User-Agent": "GrabLab-CMS-Updater/1.12.0"}, timeout_ms: 5000}
+      if not rel_resp.ok
+        give back ng_error using 502, "release_check_failed", ("Release API returned HTTP " joined with (text.from using rel_resp.status)), ""
+      end
+      set rel_json to json.parse using rel_resp.body
+      if rel_json has "tag_name" and (rel_json at "tag_name") is not nothing
+        set rel_tag to text.trim using (text.from using (rel_json at "tag_name"))
+      end
+      if rel_json has "html_url" and (rel_json at "html_url") is not nothing
+        set rel_url to text.trim using (text.from using (rel_json at "html_url"))
+      end
+      set b_name to ""
+      if rel_json has "assets" and (rel_json at "assets") is not nothing
+        for each ast in (rel_json at "assets")
+          if is_record_value using ast
+            set aname to text.trim using (text.from using (ast at "name"))
+            set alow to text.lower using aname
+            set aurl to text.trim using (text.from using (ast at "browser_download_url"))
+            if alow is "sha256sums.txt"
+              set sums_url to aurl
+            otherwise
+              if (text.ends_with using alow, ".zip") or (text.ends_with using alow, ".tar.gz")
+                if bundle_url is ""
+                  set b_name to aname
+                  set bundle_url to aurl
+                end
+              end
+            end
+          end
+        end
+      end
+      if sums_url is ""
+        give back ng_error using 422, "missing_sha256sums", "Release does not include SHA256SUMS.txt", ""
+      end
+      set s_chk to ps_validate_update_url using sums_url
+      if not s_chk.ok
+        give back ng_error using 422, "GRAB-E402", s_chk.error, "checksums_url"
+      end
+      if bundle_url is not ""
+        set b_chk to ps_validate_update_url using bundle_url
+        if not b_chk.ok
+          give back ng_error using 422, "GRAB-E402", b_chk.error, "bundle_url"
+        end
+      end
+      set sum_resp to http.get using s_chk.url, record {headers: {"User-Agent": "GrabLab-CMS-Updater/1.12.0"}, timeout_ms: 5000}
+      if not sum_resp.ok
+        give back ng_error using 502, "checksums_fetch_failed", ("SHA256SUMS.txt fetch returned HTTP " joined with (text.from using sum_resp.status)), ""
+      end
+      set parsed_sums to ps_parse_sha256sums using sum_resp.body
+      if b_name is not "" and (has_map_key using parsed_sums, b_name)
+        set expected_sha to parsed_sums at b_name
+      otherwise
+        for each sk in (collections.keys using parsed_sums)
+          if expected_sha is ""
+            set expected_sha to parsed_sums at sk
+          end
+        end
+      end
+    catch net_err
+      give back ng_error using 502, "release_check_failed", net_err.message, ""
+    end
+  end
+
+  if rel_tag is "" or (not (is_hex_str using expected_sha, 64))
+    give back ng_error using 422, "invalid_release_manifest", "Release tag and valid 64-hex SHA256SUMS digest are required", ""
+  end
+
+  set now_ms to call ng_now_ms
+  set upd_id to "upd_" joined with (crypto.random_hex using 16)
+  set tx_p to data.begin using stmts.power_db
+  try
+    call data.execute using stmts.power_seo.upd_ins, record {id: upd_id, release_tag: rel_tag, source_repo: "urbanspress/grablab-cms.stable", release_url: rel_url, bundle_url: bundle_url, checksums_url: sums_url, expected_sha256: expected_sha, verified_sha256: "", snapshot_id: "", snapshot_sha256: "", snapshot_manifest_json: "{}", down_sql_paths_json: "[\"migrations/012_power_i18n_seo.down.sql\",\"migrations/012_power_i18n_seo_postgres.down.sql\"]", status: "checked", error_message: "", created_by: auth.session.user_id, created_at_ms: now_ms, applied_at_ms: 0, rolled_back_at_ms: 0, updated_at_ms: now_ms}, tx_p
+    set created to data.one using stmts.power_seo.upd_get, record {mode: "id", sv: upd_id, limit_rows: 1}, tx_p
+    call data.commit using tx_p
+    give back server.json using 200, record {ok: yes, update: (ps_format_update_row using created)}
+  catch tx_err
+    call data.rollback using tx_p
+    give back ng_error using 500, "db_error", tx_err.message, ""
+  end
+end
+
+route "POST" "/api/admin/updates/apply" using req
+  set auth to require_api_auth using stmts, req, "updates:manage", yes
+  if not auth.ok
+    give back auth.response
+  end
+  if not stmts.power_seo_ready
+    give back ng_error using 503, "schema_not_migrated", "Milestone 5E updater schema not migrated", ""
+  end
+  set jres to ng_parse_json_body using req
+  if not jres.ok or (not (is_record_value using jres.data))
+    give back ng_error using 400, "invalid_json", "Request body must be a JSON object", ""
+  end
+  set payload to jres.data
+  if (not (payload has "update_id")) or (payload at "update_id") is nothing
+    give back ng_error using 422, "missing_update_id", "update_id is required", "update_id"
+  end
+  set uid to text.trim using (text.from using (payload at "update_id"))
+  set upd to data.one using stmts.power_seo.upd_get, record {mode: "id", sv: uid, limit_rows: 1}
+  if upd is nothing
+    give back ng_error using 404, "not_found", "Update record not found", ""
+  end
+  if upd.status is not "checked" and upd.status is not "staged"
+    give back ng_error using 409, "invalid_update_state", ("Cannot apply update from status " joined with upd.status), ""
+  end
+
+  set bundle_raw to ""
+  if payload has "fixture_payload" and (payload at "fixture_payload") is not nothing
+    set bundle_raw to text.from using (payload at "fixture_payload")
+  otherwise
+    set b_chk to ps_validate_update_url using upd.bundle_url
+    if not b_chk.ok
+      give back ng_error using 422, "GRAB-E402", b_chk.error, "bundle_url"
+    end
+    try
+      set b_resp to http.get using b_chk.url, record {headers: {"User-Agent": "GrabLab-CMS-Updater/1.12.0"}, timeout_ms: 8000}
+      if not b_resp.ok
+        give back ng_error using 502, "bundle_download_failed", ("Bundle download returned HTTP " joined with (text.from using b_resp.status)), ""
+      end
+      set bundle_raw to b_resp.body
+    catch b_err
+      give back ng_error using 502, "bundle_download_failed", b_err.message, ""
+    end
+  end
+
+  set actual_sha to crypto.sha256_hex using bundle_raw
+  set now_ms to call ng_now_ms
+  if (crypto.sha256_hex using actual_sha) is not (crypto.sha256_hex using upd.expected_sha256)
+    set tx_f to data.begin using stmts.power_db
+    try
+      call data.execute using stmts.power_seo.upd_upd, record {verified_sha256: actual_sha, snapshot_id: "", snapshot_sha256: "", snapshot_manifest_json: "{}", down_sql_paths_json: upd.down_sql_paths_json, status: "failed", error_message: ("SHA-256 verification failed: expected " joined with upd.expected_sha256 joined with " got " joined with actual_sha), applied_at_ms: 0, rolled_back_at_ms: 0, updated_at_ms: now_ms, id: upd.id}, tx_f
+      call data.commit using tx_f
+    catch ferr
+      call data.rollback using tx_f
+    end
+    give back ng_error using 422, "sha256_mismatch", "Release bundle SHA-256 checksum verification failed; update aborted safely.", "expected_sha256"
+  end
+
+  set settings to get_site_settings_map using stmts
+  set snap_id to "snap_" joined with (crypto.random_hex using 16)
+  set app_src_sha to ""
+  try
+    if files.exists using "src/app.grab"
+      set app_src_sha to crypto.sha256_hex using (files.read_text using "src/app.grab")
+    end
+  catch ferr
+  end
+  set snap_settings to {"site_title": (settings at "site_title"), "site_tagline": (settings at "site_tagline"), "active_theme_slug": (settings at "active_theme_slug")}
+  if has_map_key using settings, "seo_robots_txt"
+    set snap_settings to collections.put using snap_settings, "seo_robots_txt", (settings at "seo_robots_txt")
+  end
+  if has_map_key using settings, "canonical_origin"
+    set snap_settings to collections.put using snap_settings, "canonical_origin", (settings at "canonical_origin")
+  end
+  set down_paths to ["migrations/012_power_i18n_seo.down.sql", "migrations/012_power_i18n_seo_postgres.down.sql"]
+  set snap_obj to {"snapshot_id": snap_id, "created_at_ms": now_ms, "created_at_ms_str": (text.from using now_ms), "schema_version": "12", "active_theme": (settings at "active_theme_slug"), "app_digest_sha256": app_src_sha, "settings_snapshot": snap_settings, "down_sql_paths": down_paths}
+  set snap_json to json.stringify using snap_obj
+  set snap_sha to crypto.sha256_hex using snap_json
+
+  set tx_p to data.begin using stmts.power_db
+  try
+    call data.execute using stmts.power_seo.upd_upd, record {verified_sha256: actual_sha, snapshot_id: snap_id, snapshot_sha256: snap_sha, snapshot_manifest_json: snap_json, down_sql_paths_json: (json.stringify using down_paths), status: "applied", error_message: "", applied_at_ms: now_ms, rolled_back_at_ms: 0, updated_at_ms: now_ms, id: upd.id}, tx_p
+    set applied_row to data.one using stmts.power_seo.upd_get, record {mode: "id", sv: upd.id, limit_rows: 1}, tx_p
+    call data.commit using tx_p
+    give back server.json using 200, record {ok: yes, update: (ps_format_update_row using applied_row), snapshot: snap_obj}
+  catch tx_err
+    call data.rollback using tx_p
+    give back ng_error using 500, "db_error", tx_err.message, ""
+  end
+end
+
+route "POST" "/api/admin/updates/{id}/rollback" using req
+  set auth to require_api_auth using stmts, req, "updates:manage", yes
+  if not auth.ok
+    give back auth.response
+  end
+  if not stmts.power_seo_ready
+    give back ng_error using 503, "schema_not_migrated", "Milestone 5E updater schema not migrated", ""
+  end
+  set uid to text.trim using req.params.id
+  set upd to data.one using stmts.power_seo.upd_get, record {mode: "id", sv: uid, limit_rows: 1}
+  if upd is nothing
+    give back ng_error using 404, "not_found", "Update record not found", ""
+  end
+  if upd.status is not "applied"
+    give back ng_error using 409, "invalid_rollback_state", "Only an applied update can be rolled back", ""
+  end
+  set calc_snap_sha to crypto.sha256_hex using upd.snapshot_manifest_json
+  if (crypto.sha256_hex using calc_snap_sha) is not (crypto.sha256_hex using upd.snapshot_sha256)
+    give back ng_error using 422, "snapshot_integrity_error", "Pre-update snapshot SHA-256 verification failed", ""
+  end
+
+  set snap_obj to {}
+  try
+    set snap_obj to json.parse using upd.snapshot_manifest_json
+  catch err
+    give back ng_error using 422, "invalid_snapshot_manifest", "Snapshot manifest JSON is unreadable", ""
+  end
+
+  set now_rec to call dates.now_utc
+  set now_ms to call ng_now_ms
+  if (snap_obj has "settings_snapshot") and (is_record_value using (snap_obj at "settings_snapshot"))
+    set ss to snap_obj at "settings_snapshot"
+    set tx_s to data.begin using stmts.db
+    try
+      for each sk in (collections.keys using ss)
+        call upsert_setting using stmts, sk, (text.from using (ss at sk)), now_rec.iso, tx_s
+      end
+      call data.commit using tx_s
+      call cache.delete using stmts.cms_cache, "site_settings"
+    catch sx_err
+      call data.rollback using tx_s
+      give back ng_error using 500, "db_error", sx_err.message, ""
+    end
+  end
+
+  set tx_p to data.begin using stmts.power_db
+  try
+    call data.execute using stmts.power_seo.upd_upd, record {verified_sha256: upd.verified_sha256, snapshot_id: upd.snapshot_id, snapshot_sha256: upd.snapshot_sha256, snapshot_manifest_json: upd.snapshot_manifest_json, down_sql_paths_json: upd.down_sql_paths_json, status: "rolled_back", error_message: "", applied_at_ms: upd.applied_at_ms, rolled_back_at_ms: now_ms, updated_at_ms: now_ms, id: upd.id}, tx_p
+    set rb_row to data.one using stmts.power_seo.upd_get, record {mode: "id", sv: upd.id, limit_rows: 1}, tx_p
+    call data.commit using tx_p
+    call bump_cache_epoch using stmts, "cache_epoch:route"
+    call bump_cache_epoch using stmts, "cache_epoch:sitemap"
+    give back server.json using 200, record {ok: yes, restored_snapshot_id: upd.snapshot_id, update: (ps_format_update_row using rb_row)}
+  catch tx_err
+    call data.rollback using tx_p
+    give back ng_error using 500, "db_error", tx_err.message, ""
+  end
+end
+
 route "GET" "/api/{rest}" using req
   give back server.json using 404, record {error: "Unknown API endpoint", path: req.path}
 end
@@ -20898,6 +22812,17 @@ end
 
 route "GET" "/{slug}" using req
   set slug_norm to normalize_slug using req.params.slug
+  if (text.starts_with using slug_norm, "sitemap-") and (text.ends_with using slug_norm, ".xml")
+    set num_s to text.replace using slug_norm, "sitemap-", ""
+    set num_s to text.replace using num_s, ".xml", ""
+    if is_allowed_chars using num_s, "0123456789", 1, 6
+      set pg_n to text.to_integer using num_s
+      if pg_n is greater than 0
+        give back ps_serve_sitemap_response using stmts, req, no, pg_n
+      end
+    end
+    give back server.text using 404, "Sitemap page not found"
+  end
   set full_path to "/" joined with slug_norm
   if is_reserved_path using full_path
     give back render_theme_page using stmts, "404", {"requested_path": full_path, "current_path": full_path}, 404, []

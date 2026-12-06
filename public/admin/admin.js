@@ -1890,6 +1890,15 @@ function resolveAdminRoute(pathname) {
   if (clean === "/admin/settings") {
     return { page: "settings", title: "Settings & Users", subtitle: "Site configuration, optional OAuth2/PKCE social login, and user roles" };
   }
+  if (clean === "/admin/seo") {
+    return { page: "seo", title: "SEO & Locales", subtitle: "Three-pane SEO studio, Google SERP preview, JSON-LD schema, sitemaps, and side-by-side i18n translations" };
+  }
+  if (clean === "/admin/locales") {
+    return { page: "locales", title: "Locales & Translations", subtitle: "Manage BCP-47 languages, RTL settings, hreflang coverage, and side-by-side localization" };
+  }
+  if (clean === "/admin/updates") {
+    return { page: "updates", title: "System Updates", subtitle: "Verify stable releases via SHA256SUMS.txt, create automatic pre-update snapshots, and rollback safely" };
+  }
   if (clean === "/admin/store" || clean === "/admin/commerce") {
     return { page: "store", title: "Store Overview", subtitle: "Manage products, orders, coupons, customers, and payment settings" };
   }
@@ -1968,6 +1977,16 @@ function mountAdminView(page, root, api, role) {
   } else if (page === "redirects") {
     import("./redirects.js").then((mod) => {
       const view = mod.mountRedirects(root, api, role);
+      activeViewDispose = () => view.dispose();
+    });
+  } else if (page === "seo" || page === "locales") {
+    import("./seo.js").then((mod) => {
+      const view = mod.mountSEOStudio(root, api, role, { initialFocus: page });
+      activeViewDispose = () => view.dispose();
+    });
+  } else if (page === "updates") {
+    import("./updates.js").then((mod) => {
+      const view = mod.mountSystemUpdater(root, api, role);
       activeViewDispose = () => view.dispose();
     });
   } else if (page === "taxonomies") {
