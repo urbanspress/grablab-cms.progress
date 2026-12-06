@@ -125,6 +125,9 @@ export function buildNavModel(role, authorEnabled = false) {
   primary.push(profile);
 
   const more = [];
+  if (role === "admin" || role === "editor" || role === "author") {
+    more.push({ href: "/admin/messages", text: "Messages" });
+  }
   if (role === "admin" || role === "editor") {
     more.push({ href: "/admin/store/shoppers", text: "Shoppers" });
   }
@@ -381,7 +384,10 @@ function getSearchRoutes(role) {
     );
   }
   if (role === "admin" || role === "editor" || role === "author") {
-    routes.push({ label: "Author Studio", keys: ["author", "book", "books", "series", "radar"], path: "/admin/author" });
+    routes.push(
+      { label: "Messages & Site Health", keys: ["message", "messages", "health", "audit", "memory", "notifications"], path: "/admin/messages" },
+      { label: "Author Studio", keys: ["author", "book", "books", "series", "radar"], path: "/admin/author" }
+    );
   }
   return routes;
 }

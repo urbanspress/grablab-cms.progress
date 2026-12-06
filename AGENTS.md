@@ -46,8 +46,19 @@ End every Codex turn with **Recommended Next Model & Effort Tier**. Name one exa
 NEVER mark a milestone or implementation task complete until:
 1. `grab check` passes on all `.grab` and `.grab.html` files with zero errors.
 2. `grab format --write` (or `--check`) confirms canonical formatting.
-3. All automated DOM/WCAG AA audits (`commerce_dom_audit.mjs`, `author_dom_audit.mjs`, `profile_dom_audit.mjs`) and integration/release test suites (`integration_test.py`, `commerce_test.py`, `author_test.py`, `release_v100_test.py`, `release_v110_test.py`, `release_v140_test.py`, `release_v150_test.py`) pass **100%**.
+3. All automated DOM/WCAG AA audits (`commerce_dom_audit.mjs`, `author_dom_audit.mjs`, `profile_dom_audit.mjs`, `nextgen_m2a.test.js`, `nextgen_m4b.test.js`) and integration/release test suites (`integration_test.py`, `commerce_test.py`, `author_test.py`, `release_v100_test.py`, `release_v110_test.py`, `release_v140_test.py`, `release_v150_test.py`, `release_v160_test.py`, `release_v170_test.py`) pass **100%**.
 4. For any frontend/UI design milestone, the project owner has inspected live preview / Light & Dark screenshots and given explicit **Visual Approval** before any `git commit`, `git tag`, or `git push`.
+
+### Cross-OS Windows + Ubuntu 24.04 WSL Verification Gate
+Every implementation run on Windows MUST execute and pass both verification gates before marking work complete:
+1. **Native Windows Gate (`CGO_ENABLED=0`):**
+   - `CGO_ENABLED=0 go test -count=1 ./...`
+   - `grab check --platform-config grab.platform.json src/app.grab` and canonical `grab format` byte-for-byte parity across all `.grab` files
+   - `node --test tests/*.test.js` and DOM/WCAG AA audits (`node tests/profile_dom_audit.mjs`, `node tests/commerce_dom_audit.mjs`, `node tests/author_dom_audit.mjs`)
+   - `python tests/release_v160_test.py` and `python tests/release_v170_test.py`
+2. **Cross-OS Linux / Ubuntu 24.04 WSL Gate (`CGO_ENABLED=0`):**
+   - `CGO_ENABLED=0 GOOS=linux go build ./...`
+   - When `wsl -d Ubuntu-24.04` is available, run Linux verification inside WSL (`wsl -d Ubuntu-24.04 -- bash -lc "cd /mnt/c/Development/grablab-cms.progress && CGO_ENABLED=0 go test -count=1 ./... && python3 tests/release_v170_test.py"`). If `go` or `grab` is missing in WSL Ubuntu-24.04, bootstrap them cleanly before running the Linux gate.
 
 ---
 

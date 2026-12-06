@@ -162,7 +162,7 @@ Scope:
 
 ## `v1.7.0` — Next-Gen Milestone 4: Messages & Site Health Inbox, `0–100` Health Meter, `grex_site_memory` & One-Click "Preview & Fix"
 
-**Status:** Draft / In Review ([`NEXTGEN-ECOSYSTEM-SPEC-001.md`](../../grab.progress/specifications/NEXTGEN-ECOSYSTEM-SPEC-001.md), `ADR-029d`; Backwards-Compatible `MINOR`)
+**Status:** Implemented on `origin/main` (`NEXTGEN-ECOSYSTEM-SPEC-001.md` Milestone 4B, `ADR-029d`; Backwards-Compatible `MINOR` — `stable` promotion pending full `v1.6.0`+`v1.7.0` release sign-off)
 
 Scope:
 - **Additive PostgreSQL 18 Health & Memory Schema (`007_nextgen_health_memory_postgres.grab` + paired `.down.sql`):** Adds `site_health_audits`, `site_health_findings`, `admin_notifications`, and `grex_site_memory` tables (`TEXT` + `BIGINT`/`int64` columns).

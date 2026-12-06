@@ -1838,6 +1838,9 @@ function resolveAdminRoute(pathname) {
   if (clean === "/admin/profile") {
     return { page: "profile", title: "My Profile", subtitle: "Account identity, security, and personal preferences" };
   }
+  if (clean === "/admin/messages") {
+    return { page: "messages", title: "Messages & Site Health", subtitle: "Scheduled Grex AI 0-100 health scorecards, Preview & Fix actions, and Brand & Site Memory" };
+  }
   if (clean === "/admin/posts") {
     return { page: "posts", title: "Posts", subtitle: "Create, edit, publish, and manage blog posts" };
   }
@@ -1904,6 +1907,11 @@ function mountAdminView(page, root, api, role) {
   if (page === "profile") {
     const view = mountProfile(root, api);
     activeViewDispose = () => view.tabs.dispose();
+  } else if (page === "messages") {
+    import("./messages.js").then((mod) => {
+      const view = mod.mountMessages(root, api, role);
+      activeViewDispose = () => view.dispose();
+    });
   } else if (page === "overview") {
     mountOverview(root, api);
   } else if (page === "entries" || page === "posts" || page === "pages") {
@@ -2039,6 +2047,9 @@ function boot() {
   });
 
   utilityCtrl = mountUtilityActions(role, navigateSmoothly);
+  if (role !== "viewer") {
+    import("./messages.js").then((mod) => mod.syncNotificationsBell(api, navigateSmoothly)).catch(() => {});
+  }
 
   window.addEventListener("popstate", () => {
     navigateSmoothly(window.location.pathname, false);
