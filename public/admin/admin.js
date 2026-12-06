@@ -1873,7 +1873,10 @@ function resolveAdminRoute(pathname) {
     return { page: "media", title: "Media Library", subtitle: "Upload, audit accessibility metadata, and manage approved media assets" };
   }
   if (clean === "/admin/menus") {
-    return { page: "menus", title: "Navigation Menus", subtitle: "Manage theme navigation slots, nested hierarchy, and dynamic entry links" };
+    return { page: "menus", title: "Navigation Menus", subtitle: "Three-pane visual menu builder, conditional visibility rules, and live semantic preview" };
+  }
+  if (clean === "/admin/redirects") {
+    return { page: "redirects", title: "Redirects & 404 Monitor", subtitle: "Manage 301/302 URL redirects with DFS loop protection and resolve 404 hits in one click" };
   }
   if (clean === "/admin/taxonomies") {
     return { page: "taxonomies", title: "Taxonomies & Terms", subtitle: "Organize content types with categories, tags, and custom taxonomies" };
@@ -1958,7 +1961,15 @@ function mountAdminView(page, root, api, role) {
       activeViewDispose = () => view.dispose();
     });
   } else if (page === "menus") {
-    mountMenus(root, api);
+    import("./menus.js").then((mod) => {
+      const view = mod.mountMenuStudio(root, api, role);
+      activeViewDispose = () => view.dispose();
+    });
+  } else if (page === "redirects") {
+    import("./redirects.js").then((mod) => {
+      const view = mod.mountRedirects(root, api, role);
+      activeViewDispose = () => view.dispose();
+    });
   } else if (page === "taxonomies") {
     mountTaxonomies(root, api);
   } else if (page === "types") {

@@ -293,7 +293,35 @@ end
 
 set power_media_stmts to try_prepare_power_media_stmts using power_db_ctx.db
 
-set stmts to record {db: db, power_db: power_db_ctx.db, power_db_alias: power_db_ctx.alias, power_db_dedicated: power_db_ctx.dedicated, power_forms_ready: power_forms_stmts.ready, power_forms: power_forms_stmts, power_editorial_ready: power_editorial_stmts.ready, power_editorial: power_editorial_stmts, power_media_ready: power_media_stmts.ready, power_media: power_media_stmts, cms_cache: cms_cache, commerce_ready: commerce_stmts.ready, commerce: commerce_stmts, author_ready: author_stmts.ready, author: author_stmts, nextgen_ready: nextgen_stmts.ready, nextgen: nextgen_stmts, health_ready: health_stmts.ready, health: health_stmts, get_setting: stmt_get_setting, upsert_setting_update: stmt_upsert_setting_update, upsert_setting_insert: stmt_upsert_setting_insert, get_type: stmt_get_type, insert_type: stmt_insert_type, get_field_by_key: stmt_get_field_by_key, insert_field: stmt_insert_field, get_entry: stmt_get_entry, insert_entry: stmt_insert_entry, update_entry: stmt_update_entry, delete_entry: stmt_delete_entry, query_entries_by_term: stmt_query_entries_by_term, query_entries: stmt_query_entries, find_redirect_by_old_path: stmt_find_redirect_by_old_path, delete_redirect: stmt_delete_redirect, insert_redirect: stmt_insert_redirect, get_theme: stmt_get_theme, insert_theme: stmt_insert_theme, update_theme: stmt_update_theme, get_user: stmt_get_user, insert_user: stmt_insert_user, update_user: stmt_update_user, get_oauth: stmt_get_oauth, insert_oauth: stmt_insert_oauth, update_oauth: stmt_update_oauth, get_session_with_user: stmt_get_session_with_user, insert_session: stmt_insert_session, touch_session: stmt_touch_session, delete_sessions: stmt_delete_sessions, list_media: stmt_list_media, insert_media: stmt_insert_media, update_media: stmt_update_media, delete_media: stmt_delete_media, get_menu: stmt_get_menu, insert_menu: stmt_insert_menu, update_menu: stmt_update_menu, delete_menu: stmt_delete_menu, list_menu_items_by_menu: stmt_list_menu_items_by_menu, insert_menu_item: stmt_insert_menu_item, delete_menu_items: stmt_delete_menu_items, get_taxonomy: stmt_get_taxonomy, insert_taxonomy: stmt_insert_taxonomy, delete_taxonomy: stmt_delete_taxonomy, get_term: stmt_get_term, insert_term: stmt_insert_term, delete_term: stmt_delete_term, list_entry_terms: stmt_list_entry_terms, delete_entry_terms_by_entry: stmt_delete_entry_terms_by_entry, insert_entry_term: stmt_insert_entry_term}
+make try_prepare_power_navigation_stmts using target_db
+  try
+    set pn_menu_get to data.prepare using target_db, "SELECT id, slug, name, location, description, created_at_ms, updated_at_ms FROM cms_menus WHERE (:mode = 'all') OR (:mode = 'id' AND id = :sv) OR (:mode = 'slug' AND slug = :sv) OR (:mode = 'location' AND location = :sv) ORDER BY created_at_ms ASC, id ASC", record {params: record {mode: "text", sv: "text"}, columns: record {id: "text", slug: "text", name: "text", location: record {type: "text", nullable: yes}, description: "text", created_at_ms: "integer", updated_at_ms: "integer"}}
+    set pn_menu_ins to data.prepare using target_db, "INSERT INTO cms_menus (id, slug, name, location, description, created_at_ms, updated_at_ms) VALUES (:id, :slug, :name, :location, :description, :created_at_ms, :updated_at_ms)", record {params: record {id: "text", slug: "text", name: "text", location: record {type: "text", nullable: yes}, description: "text", created_at_ms: "integer", updated_at_ms: "integer"}, columns: record {}}
+    set pn_menu_upd to data.prepare using target_db, "UPDATE cms_menus SET name = CASE WHEN :mode = 'upd' THEN :name ELSE name END, location = CASE WHEN :mode = 'clear_loc' THEN NULL ELSE :location END, description = CASE WHEN :mode = 'upd' THEN :description ELSE description END, updated_at_ms = :updated_at_ms WHERE (:mode = 'upd' AND id = :id) OR (:mode = 'clear_loc' AND location = :location AND id <> :id)", record {params: record {mode: "text", id: "text", name: "text", location: record {type: "text", nullable: yes}, description: "text", updated_at_ms: "integer"}, columns: record {}}
+    set pn_menu_del to data.prepare using target_db, "DELETE FROM cms_menus WHERE id = :id", record {params: record {id: "text"}, columns: record {}}
+
+    set pn_item_get to data.prepare using target_db, "SELECT id, menu_id, parent_id, label, link_type, entry_id, target_url, open_in_new_tab, css_class, visibility_rules_json, sort_order, created_at_ms, updated_at_ms FROM cms_menu_items WHERE (:mode = 'menu' AND menu_id = :sv) OR (:mode = 'id' AND id = :sv) ORDER BY sort_order ASC, id ASC", record {params: record {mode: "text", sv: "text"}, columns: record {id: "text", menu_id: "text", parent_id: record {type: "text", nullable: yes}, label: "text", link_type: "text", entry_id: record {type: "integer", nullable: yes}, target_url: "text", open_in_new_tab: "integer", css_class: "text", visibility_rules_json: "text", sort_order: "integer", created_at_ms: "integer", updated_at_ms: "integer"}}
+    set pn_item_ins to data.prepare using target_db, "INSERT INTO cms_menu_items (id, menu_id, parent_id, label, link_type, entry_id, target_url, open_in_new_tab, css_class, visibility_rules_json, sort_order, created_at_ms, updated_at_ms) VALUES (:id, :menu_id, :parent_id, :label, :link_type, :entry_id, :target_url, :open_in_new_tab, :css_class, :visibility_rules_json, :sort_order, :created_at_ms, :updated_at_ms)", record {params: record {id: "text", menu_id: "text", parent_id: record {type: "text", nullable: yes}, label: "text", link_type: "text", entry_id: record {type: "integer", nullable: yes}, target_url: "text", open_in_new_tab: "integer", css_class: "text", visibility_rules_json: "text", sort_order: "integer", created_at_ms: "integer", updated_at_ms: "integer"}, columns: record {}}
+    set pn_item_del to data.prepare using target_db, "DELETE FROM cms_menu_items WHERE (:mode = 'menu' AND menu_id = :sv) OR (:mode = 'id' AND id = :sv)", record {params: record {mode: "text", sv: "text"}, columns: record {}}
+
+    set pn_redir_get to data.prepare using target_db, "SELECT id, source_path, target_path, status_code, is_active, hit_count, notes, created_by, created_at_ms, updated_at_ms, last_hit_at_ms FROM cms_redirects WHERE (:mode = 'all') OR (:mode = 'active' AND is_active = 1) OR (:mode = 'id' AND id = :sv) OR (:mode = 'path' AND source_path = :sv AND is_active = 1) OR (:mode = 'any_path' AND source_path = :sv) ORDER BY updated_at_ms DESC, id ASC", record {params: record {mode: "text", sv: "text"}, columns: record {id: "text", source_path: "text", target_path: "text", status_code: "integer", is_active: "integer", hit_count: "integer", notes: "text", created_by: record {type: "integer", nullable: yes}, created_at_ms: "integer", updated_at_ms: "integer", last_hit_at_ms: "integer"}}
+    set pn_redir_ins to data.prepare using target_db, "INSERT INTO cms_redirects (id, source_path, target_path, status_code, is_active, hit_count, notes, created_by, created_at_ms, updated_at_ms, last_hit_at_ms) VALUES (:id, :source_path, :target_path, :status_code, :is_active, :hit_count, :notes, :created_by, :created_at_ms, :updated_at_ms, :last_hit_at_ms)", record {params: record {id: "text", source_path: "text", target_path: "text", status_code: "integer", is_active: "integer", hit_count: "integer", notes: "text", created_by: record {type: "integer", nullable: yes}, created_at_ms: "integer", updated_at_ms: "integer", last_hit_at_ms: "integer"}, columns: record {}}
+    set pn_redir_upd to data.prepare using target_db, "UPDATE cms_redirects SET source_path = CASE WHEN :mode = 'upd' THEN :source_path ELSE source_path END, target_path = CASE WHEN :mode = 'upd' THEN :target_path ELSE target_path END, status_code = CASE WHEN :mode = 'upd' THEN :status_code ELSE status_code END, is_active = CASE WHEN :mode = 'upd' THEN :is_active ELSE is_active END, notes = CASE WHEN :mode = 'upd' THEN :notes ELSE notes END, hit_count = CASE WHEN :mode = 'hit' THEN hit_count + 1 ELSE hit_count END, updated_at_ms = CASE WHEN :mode = 'upd' THEN :now_ms ELSE updated_at_ms END, last_hit_at_ms = CASE WHEN :mode = 'hit' THEN :now_ms ELSE last_hit_at_ms END WHERE id = :id", record {params: record {mode: "text", id: "text", source_path: "text", target_path: "text", status_code: "integer", is_active: "integer", notes: "text", now_ms: "integer"}, columns: record {}}
+    set pn_redir_del to data.prepare using target_db, "DELETE FROM cms_redirects WHERE id = :id", record {params: record {id: "text"}, columns: record {}}
+
+    set pn_nf_get to data.prepare using target_db, "SELECT id, request_path, hit_count, last_referrer, resolved_redirect_id, first_seen_at_ms, last_seen_at_ms FROM cms_not_found_logs WHERE (:mode = 'all') OR (:mode = 'unresolved' AND resolved_redirect_id IS NULL) OR (:mode = 'resolved' AND resolved_redirect_id IS NOT NULL) OR (:mode = 'id' AND id = :sv) OR (:mode = 'path' AND request_path = :sv) OR (:mode = 'oldest_unresolved' AND resolved_redirect_id IS NULL) ORDER BY CASE WHEN :mode = 'oldest_unresolved' THEN last_seen_at_ms ELSE 0 END ASC, hit_count DESC, last_seen_at_ms DESC, id ASC LIMIT :limit_rows OFFSET :offset_rows", record {params: record {mode: "text", sv: "text", limit_rows: "integer", offset_rows: "integer"}, columns: record {id: "text", request_path: "text", hit_count: "integer", last_referrer: "text", resolved_redirect_id: record {type: "text", nullable: yes}, first_seen_at_ms: "integer", last_seen_at_ms: "integer"}}
+    set pn_nf_ins to data.prepare using target_db, "INSERT INTO cms_not_found_logs (id, request_path, hit_count, last_referrer, resolved_redirect_id, first_seen_at_ms, last_seen_at_ms) VALUES (:id, :request_path, 1, :last_referrer, NULL, :now_ms, :now_ms)", record {params: record {id: "text", request_path: "text", last_referrer: "text", now_ms: "integer"}, columns: record {}}
+    set pn_nf_upd to data.prepare using target_db, "UPDATE cms_not_found_logs SET request_path = CASE WHEN :mode = 'reuse' THEN :request_path ELSE request_path END, hit_count = CASE WHEN :mode = 'hit' THEN hit_count + 1 WHEN :mode = 'reuse' THEN 1 ELSE hit_count END, last_referrer = CASE WHEN :mode = 'reuse' THEN :last_referrer WHEN :mode = 'hit' AND :last_referrer <> '' THEN :last_referrer ELSE last_referrer END, resolved_redirect_id = CASE WHEN :mode = 'resolve' THEN :resolved_redirect_id WHEN :mode = 'reuse' THEN NULL ELSE resolved_redirect_id END, first_seen_at_ms = CASE WHEN :mode = 'reuse' THEN :now_ms ELSE first_seen_at_ms END, last_seen_at_ms = CASE WHEN :mode = 'resolve' THEN last_seen_at_ms ELSE :now_ms END WHERE (:mode = 'hit' AND request_path = :request_path) OR ((:mode = 'resolve' OR :mode = 'reuse') AND id = :id)", record {params: record {mode: "text", id: "text", request_path: "text", last_referrer: "text", resolved_redirect_id: record {type: "text", nullable: yes}, now_ms: "integer"}, columns: record {}}
+
+    give back record {ready: yes, err: "", menu_get: pn_menu_get, menu_ins: pn_menu_ins, menu_upd: pn_menu_upd, menu_del: pn_menu_del, item_get: pn_item_get, item_ins: pn_item_ins, item_del: pn_item_del, redir_get: pn_redir_get, redir_ins: pn_redir_ins, redir_upd: pn_redir_upd, redir_del: pn_redir_del, nf_get: pn_nf_get, nf_ins: pn_nf_ins, nf_upd: pn_nf_upd}
+  catch pnerr
+    give back record {ready: no, err: pnerr.message}
+  end
+end
+
+set power_nav_stmts to try_prepare_power_navigation_stmts using power_db_ctx.db
+
+set stmts to record {db: db, power_db: power_db_ctx.db, power_db_alias: power_db_ctx.alias, power_db_dedicated: power_db_ctx.dedicated, power_forms_ready: power_forms_stmts.ready, power_forms: power_forms_stmts, power_editorial_ready: power_editorial_stmts.ready, power_editorial: power_editorial_stmts, power_media_ready: power_media_stmts.ready, power_media: power_media_stmts, power_nav_ready: power_nav_stmts.ready, power_nav: power_nav_stmts, cms_cache: cms_cache, commerce_ready: commerce_stmts.ready, commerce: commerce_stmts, author_ready: author_stmts.ready, author: author_stmts, nextgen_ready: nextgen_stmts.ready, nextgen: nextgen_stmts, health_ready: health_stmts.ready, health: health_stmts, get_setting: stmt_get_setting, upsert_setting_update: stmt_upsert_setting_update, upsert_setting_insert: stmt_upsert_setting_insert, get_type: stmt_get_type, insert_type: stmt_insert_type, get_field_by_key: stmt_get_field_by_key, insert_field: stmt_insert_field, get_entry: stmt_get_entry, insert_entry: stmt_insert_entry, update_entry: stmt_update_entry, delete_entry: stmt_delete_entry, query_entries_by_term: stmt_query_entries_by_term, query_entries: stmt_query_entries, find_redirect_by_old_path: stmt_find_redirect_by_old_path, delete_redirect: stmt_delete_redirect, insert_redirect: stmt_insert_redirect, get_theme: stmt_get_theme, insert_theme: stmt_insert_theme, update_theme: stmt_update_theme, get_user: stmt_get_user, insert_user: stmt_insert_user, update_user: stmt_update_user, get_oauth: stmt_get_oauth, insert_oauth: stmt_insert_oauth, update_oauth: stmt_update_oauth, get_session_with_user: stmt_get_session_with_user, insert_session: stmt_insert_session, touch_session: stmt_touch_session, delete_sessions: stmt_delete_sessions, list_media: stmt_list_media, insert_media: stmt_insert_media, update_media: stmt_update_media, delete_media: stmt_delete_media, get_menu: stmt_get_menu, insert_menu: stmt_insert_menu, update_menu: stmt_update_menu, delete_menu: stmt_delete_menu, list_menu_items_by_menu: stmt_list_menu_items_by_menu, insert_menu_item: stmt_insert_menu_item, delete_menu_items: stmt_delete_menu_items, get_taxonomy: stmt_get_taxonomy, insert_taxonomy: stmt_insert_taxonomy, delete_taxonomy: stmt_delete_taxonomy, get_term: stmt_get_term, insert_term: stmt_insert_term, delete_term: stmt_delete_term, list_entry_terms: stmt_list_entry_terms, delete_entry_terms_by_entry: stmt_delete_entry_terms_by_entry, insert_entry_term: stmt_insert_entry_term}
 
 # ==============================================================================
 # Shared Helpers: Normalization, Identifier & URL Safety, Escaping
@@ -369,7 +397,7 @@ make is_reserved_path using raw_path
   if p is "/static" or (text.starts_with using p, "/static/")
     give back yes
   end
-  if p is "/media" or (text.starts_with using p, "/media/")
+  if p is "/media" or (text.starts_with using p, "/media/") or p is "/downloads" or (text.starts_with using p, "/downloads/")
     give back yes
   end
   if p is "/login" or (text.starts_with using p, "/login/") or p is "/logout" or (text.starts_with using p, "/logout/")
@@ -384,7 +412,7 @@ make is_reserved_path using raw_path
   if p is "/forms" or (text.starts_with using p, "/forms/")
     give back yes
   end
-  if p is "/_health" or p is "/_ready" or p is "/robots.txt" or p is "/sitemap.xml" or p is "/favicon.ico"
+  if p is "/_health" or p is "/_ready" or p is "/robots.txt" or p is "/sitemap.xml" or p is "/sitemap-index.xml" or p is "/favicon.ico"
     give back yes
   end
   give back no
@@ -571,7 +599,7 @@ make role_has_capability using role, cap
     give back yes
   end
   if role is "editor"
-    set editor_caps to ["admin:access", "entries:read", "entries:read_all", "entries:create", "entries:update:own", "entries:update:any", "entries:publish", "entries:delete:own", "entries:delete:any", "media:read", "media:upload", "media:update_own", "media:update_any", "media:delete_own", "media:delete_any", "media:folders", "media:tokens", "menus:manage", "taxonomies:manage", "commerce:manage", "author:manage", "forms:manage", "editorial:queue", "editorial:approve"]
+    set editor_caps to ["admin:access", "entries:read", "entries:read_all", "entries:create", "entries:update:own", "entries:update:any", "entries:publish", "entries:delete:own", "entries:delete:any", "media:read", "media:upload", "media:update_own", "media:update_any", "media:delete_own", "media:delete_any", "media:folders", "media:tokens", "menus:manage", "redirects:manage", "taxonomies:manage", "commerce:manage", "author:manage", "forms:manage", "editorial:queue", "editorial:approve"]
     for each item in editor_caps
       if item is cap
         give back yes
@@ -2230,10 +2258,16 @@ end
 make invalidate_menu_caches using stmts, location
   if location is not nothing and location is not ""
     call cache.delete using stmts.cms_cache, ("menu:loc:" joined with location)
+    call cache.delete using stmts.cms_cache, ("pmenu:loc:" joined with location)
   otherwise
     call cache.delete using stmts.cms_cache, "menu:loc:primary"
     call cache.delete using stmts.cms_cache, "menu:loc:footer"
     call cache.delete using stmts.cms_cache, "menu:loc:mobile"
+    call cache.delete using stmts.cms_cache, "menu:loc:sidebar"
+    call cache.delete using stmts.cms_cache, "pmenu:loc:primary"
+    call cache.delete using stmts.cms_cache, "pmenu:loc:footer"
+    call cache.delete using stmts.cms_cache, "pmenu:loc:mobile"
+    call cache.delete using stmts.cms_cache, "pmenu:loc:sidebar"
   end
   call bump_cache_epoch using stmts, "cache_epoch:menu"
 end
@@ -3076,7 +3110,7 @@ make render_grex_node using stmts, theme, registry, node, ctx, depth
       if has_map_key using ctx, "current_path"
         set cur_p to text.from using (ctx at "current_path")
       end
-      give back render_menu using stmts, nav_loc, cur_p
+      give back render_menu_with_ctx using stmts, nav_loc, cur_p, ctx
     end
   end
 
@@ -3319,16 +3353,20 @@ make render_theme_page using stmts, slot_name, page_data, status, query_items
     set html_out to text.replace using html_out, "<!-- @part:query_cards -->", cards_html
   end
   if text.contains using html_out, "<!-- @menu:primary -->"
-    set nav_primary to render_menu using stmts, "primary", canon_path
+    set nav_primary to render_menu_with_ctx using stmts, "primary", canon_path, merged
     set html_out to text.replace using html_out, "<!-- @menu:primary -->", nav_primary
   end
   if text.contains using html_out, "<!-- @menu:footer -->"
-    set nav_footer to render_menu using stmts, "footer", canon_path
+    set nav_footer to render_menu_with_ctx using stmts, "footer", canon_path, merged
     set html_out to text.replace using html_out, "<!-- @menu:footer -->", nav_footer
   end
   if text.contains using html_out, "<!-- @menu:mobile -->"
-    set nav_mobile to render_menu using stmts, "mobile", canon_path
+    set nav_mobile to render_menu_with_ctx using stmts, "mobile", canon_path, merged
     set html_out to text.replace using html_out, "<!-- @menu:mobile -->", nav_mobile
+  end
+  if text.contains using html_out, "<!-- @menu:sidebar -->"
+    set nav_sidebar to render_menu_with_ctx using stmts, "sidebar", canon_path, merged
+    set html_out to text.replace using html_out, "<!-- @menu:sidebar -->", nav_sidebar
   end
   if (has_map_key using merged, "_slot_catalog_html") and (text.contains using html_out, "<!-- @slot:catalog_html -->")
     set html_out to text.replace using html_out, "<!-- @slot:catalog_html -->", (text.from using (merged at "_slot_catalog_html"))
@@ -3726,7 +3764,7 @@ end
 # ==============================================================================
 
 make is_valid_menu_location using loc
-  give back (loc is "" or loc is "primary" or loc is "footer" or loc is "mobile")
+  give back (loc is "" or loc is "primary" or loc is "footer" or loc is "mobile" or loc is "sidebar")
 end
 
 make is_valid_external_menu_url using raw_url
@@ -3734,14 +3772,115 @@ make is_valid_external_menu_url using raw_url
   if u is "" or (text.contains using u, "\r") or (text.contains using u, "\n") or (text.contains using (json.stringify using u), "\\u000") or (text.contains using u, " ") or (text.contains using u, "\\")
     give back no
   end
-  if u is "/" or u is "/blog"
+  if text.starts_with using u, "//"
+    give back no
+  end
+  if text.starts_with using u, "/"
     give back yes
   end
   set low to text.lower using u
   if (text.starts_with using low, "https://") or (text.starts_with using low, "http://")
     give back (text.length using u) is greater than 8
   end
+  if text.starts_with using low, "mailto:"
+    give back (text.length using u) is greater than 7
+  end
   give back no
+end
+
+make pn_resolve_item_target_url using stmts, item, include_unpublished
+  set lt to text.lower using (text.trim using item.link_type)
+  if lt is "entry"
+    if item.entry_id is nothing
+      give back ""
+    end
+    set erow to data.one using stmts.get_entry, record {lookup: "id", iv: item.entry_id, sv: ""}
+    if erow is nothing
+      give back ""
+    end
+    if (not include_unpublished) and (erow.status is not "published")
+      give back ""
+    end
+    give back erow.full_path
+  end
+  if lt is "form"
+    set tu to text.trim using item.target_url
+    if not (is_valid_external_menu_url using tu)
+      give back ""
+    end
+    if (not include_unpublished) and stmts.power_forms_ready and (text.starts_with using tu, "/forms/")
+      set fslug to text.replace using tu, "/forms/", ""
+      set fslug to text.replace using fslug, "/", ""
+      set frow to data.one using stmts.power_forms.form_get, record {mode: "slug", sv: fslug}
+      if frow is nothing or frow.status is not "published"
+        give back ""
+      end
+    end
+    give back tu
+  end
+  if lt is "custom" or lt is "taxonomy" or lt is "external"
+    set tu to text.trim using item.target_url
+    if is_valid_external_menu_url using tu
+      give back tu
+    end
+    give back ""
+  end
+  give back ""
+end
+
+make pn_build_menu_children using stmts, rows, parent_id_val, depth_zero, include_unpublished, vis_ctx, seen_map
+  if depth_zero is greater than 3
+    give back []
+  end
+  set out to []
+  for each item in rows
+    set match_parent to no
+    if parent_id_val is nothing
+      if item.parent_id is nothing or item.parent_id is ""
+        set match_parent to yes
+      end
+    otherwise
+      if item.parent_id is not nothing and item.parent_id is parent_id_val
+        set match_parent to yes
+      end
+    end
+    if match_parent and (not (has_map_key using seen_map, item.id))
+      set vis_ok to yes
+      set vis_obj to {}
+      if item.visibility_rules_json is not nothing and (text.trim using item.visibility_rules_json) is not "" and (text.trim using item.visibility_rules_json) is not "{}"
+        try
+          set vis_obj to json.parse using item.visibility_rules_json
+          if not include_unpublished
+            set vres to evaluate_visibility_rules using vis_obj, vis_ctx
+            if (not vres.ok) or (not vres.visible)
+              set vis_ok to no
+            end
+          end
+        catch verr
+          set vis_obj to {}
+          if not include_unpublished
+            set vis_ok to no
+          end
+        end
+      end
+      if vis_ok
+        set resolved_url to pn_resolve_item_target_url using stmts, item, include_unpublished
+        if resolved_url is not "" or include_unpublished
+          set next_seen to collections.put using seen_map, item.id, yes
+          set kids to pn_build_menu_children using stmts, rows, item.id, (depth_zero plus 1), include_unpublished, vis_ctx, next_seen
+          set out to collections.append using out, record {id: item.id, parent_id: item.parent_id, label: item.label, link_type: item.link_type, entry_id: item.entry_id, entry_id_str: (pn_opt_int_str using item.entry_id), target_url: item.target_url, url: resolved_url, open_in_new_tab: (item.open_in_new_tab is 1), target_blank: (item.open_in_new_tab is 1), css_class: item.css_class, visibility_rules: vis_obj, visibility_rules_json: item.visibility_rules_json, sort_order: item.sort_order, sort_order_str: (text.from using item.sort_order), depth: depth_zero, depth_str: (text.from using depth_zero), children: kids}
+        end
+      end
+    end
+  end
+  give back out
+end
+
+make pn_opt_int_str using v
+  if v is nothing
+    give back ""
+  end
+  give back text.from using v
 end
 
 make resolve_menu_item_url using item, include_unpublished
@@ -3794,8 +3933,32 @@ make build_menu_children using rows, parent_id_val, depth, include_unpublished
   give back out
 end
 
-make get_menu_tree using stmts, location, include_unpublished
+make get_menu_tree_with_ctx using stmts, location, include_unpublished, vis_ctx
   if location is "" or (not (is_valid_menu_location using location))
+    give back nothing
+  end
+  if stmts.power_nav_ready
+    set p_ckey to "pmenu:loc:" joined with location
+    set raw_pack to nothing
+    set p_cached to cache.get using stmts.cms_cache, p_ckey
+    if p_cached.found
+      set raw_pack to p_cached.value
+    otherwise
+      set pm_row to data.one using stmts.power_nav.menu_get, record {mode: "location", sv: location}
+      if pm_row is not nothing
+        set pm_rows to data.query using stmts.power_nav.item_get, record {mode: "menu", sv: pm_row.id}
+        set raw_pack to record {menu: pm_row, rows: pm_rows}
+        call cache.set using stmts.cms_cache, p_ckey, raw_pack, 120000
+      end
+    end
+    if raw_pack is not nothing
+      set pm to raw_pack.menu
+      set tree_items to pn_build_menu_children using stmts, raw_pack.rows, nothing, 0, include_unpublished, vis_ctx, {}
+      give back record {id: pm.id, slug: pm.slug, name: pm.name, location: pm.location, description: pm.description, engine: "power", items: tree_items}
+    end
+  end
+
+  if location is "sidebar"
     give back nothing
   end
   set ckey to "menu:loc:" joined with location
@@ -3811,11 +3974,15 @@ make get_menu_tree using stmts, location, include_unpublished
   end
   set rows to data.query using stmts.list_menu_items_by_menu, record {menu_id: menu_row.id}
   set items_tree to build_menu_children using rows, nothing, 1, include_unpublished
-  set tree_obj to record {id: menu_row.id, slug: menu_row.slug, name: menu_row.name, location: menu_row.location, items: items_tree}
+  set tree_obj to record {id: menu_row.id, slug: menu_row.slug, name: menu_row.name, location: menu_row.location, engine: "legacy", items: items_tree}
   if not include_unpublished
     call cache.set using stmts.cms_cache, ckey, tree_obj, 120000
   end
   give back tree_obj
+end
+
+make get_menu_tree using stmts, location, include_unpublished
+  give back get_menu_tree_with_ctx using stmts, location, include_unpublished, {}
 end
 
 make render_menu_ul using nodes, current_path, depth
@@ -3846,13 +4013,17 @@ make render_menu_ul using nodes, current_path, depth
   give back "<ul>" joined with (text.join using li_parts, "") joined with "</ul>"
 end
 
-make render_menu using stmts, location, current_path
-  set tree to get_menu_tree using stmts, location, no
+make render_menu_with_ctx using stmts, location, current_path, vis_ctx
+  set tree to get_menu_tree_with_ctx using stmts, location, no, vis_ctx
   if tree is nothing
     give back ""
   end
   set ul_html to render_menu_ul using tree.items, current_path, 1
   give back "<nav class=\"cms-nav cms-nav-" joined with (escape_html using location) joined with "\" aria-label=\"" joined with (escape_html using tree.name) joined with "\">" joined with ul_html joined with "</nav>"
+end
+
+make render_menu using stmts, location, current_path
+  give back render_menu_with_ctx using stmts, location, current_path, {}
 end
 
 make validate_menu_hierarchy using items_list
@@ -6106,17 +6277,35 @@ make execute_mcp_tool using stmts, sess, tool_name, args
     if args has "location" and (args at "location") is not nothing
       set loc_filter to text.lower using (text.trim using (text.from using (args at "location")))
     end
-    set menus_rows to data.query using stmts.get_menu, record {lookup: "all", iv: 0, sv: ""}
     set out to []
-    for each m in menus_rows
-      set m_loc to ""
-      if m.location is not nothing
-        set m_loc to text.lower using (text.trim using m.location)
+    set seen_slugs to {}
+    if stmts.power_nav_ready
+      set p_menus to data.query using stmts.power_nav.menu_get, record {mode: "all", sv: ""}
+      for each pm in p_menus
+        set pm_loc to ""
+        if pm.location is not nothing
+          set pm_loc to text.lower using (text.trim using pm.location)
+        end
+        if loc_filter is "" or pm_loc is loc_filter
+          set pm_items to data.query using stmts.power_nav.item_get, record {mode: "menu", sv: pm.id}
+          set ptree to pn_build_menu_children using stmts, pm_items, nothing, 0, yes, {}, {}
+          set out to collections.append using out, record {id: pm.id, slug: pm.slug, name: pm.name, location: pm.location, items: ptree}
+          set seen_slugs to collections.put using seen_slugs, pm.slug, yes
+        end
       end
-      if loc_filter is "" or m_loc is loc_filter
-        set m_items to data.query using stmts.list_menu_items_by_menu, record {menu_id: m.id}
-        set tree to build_menu_children using m_items, nothing, 1, yes
-        set out to collections.append using out, record {id: m.id, slug: m.slug, name: m.name, location: m.location, items: tree}
+    end
+    set menus_rows to data.query using stmts.get_menu, record {lookup: "all", iv: 0, sv: ""}
+    for each m in menus_rows
+      if not (has_map_key using seen_slugs, m.slug)
+        set m_loc to ""
+        if m.location is not nothing
+          set m_loc to text.lower using (text.trim using m.location)
+        end
+        if loc_filter is "" or m_loc is loc_filter
+          set m_items to data.query using stmts.list_menu_items_by_menu, record {menu_id: m.id}
+          set tree to build_menu_children using m_items, nothing, 1, yes
+          set out to collections.append using out, record {id: m.id, slug: m.slug, name: m.name, location: m.location, items: tree}
+        end
       end
     end
     give back record {ok: yes, status: 200, payload: record {menus: out}}
@@ -6636,27 +6825,92 @@ make render_single_entry_with_ctx using stmts, entry, extra_ctx
   end
   try
     set cf_obj to json.parse using entry.custom_fields_json
-    if (is_record_value using cf_obj) and (cf_obj has "grex_layout") and (is_record_value using (cf_obj at "grex_layout"))
-      set rendered_body to render_validated_grex_html_with_ctx using stmts, (cf_obj at "grex_layout"), page_data, 0
-      set page_data to collections.put using page_data, "body_text", rendered_body
-      set public_cf to {}
-      for each cfk in (collections.keys using cf_obj)
-        if cfk is not "grex_layout"
-          set public_cf to collections.put using public_cf, cfk, (cf_obj at cfk)
+    if is_record_value using cf_obj
+      set page_data to collections.put using page_data, "entry_fields", cf_obj
+      if (cf_obj has "grex_layout") and (is_record_value using (cf_obj at "grex_layout"))
+        set rendered_body to render_validated_grex_html_with_ctx using stmts, (cf_obj at "grex_layout"), page_data, 0
+        set page_data to collections.put using page_data, "body_text", rendered_body
+        set public_cf to {}
+        for each cfk in (collections.keys using cf_obj)
+          if cfk is not "grex_layout"
+            set public_cf to collections.put using public_cf, cfk, (cf_obj at cfk)
+          end
         end
+        set page_data to collections.put using page_data, "entry_fields", public_cf
+        set page_data to collections.put using page_data, "custom_fields_summary", (json.stringify using public_cf)
       end
-      set page_data to collections.put using page_data, "custom_fields_summary", (json.stringify using public_cf)
     end
   catch err
   end
   give back render_theme_page using stmts, "single", page_data, 200, []
 end
 
-make resolve_public_path_with_ctx using stmts, req_path, extra_ctx
+make pn_sanitize_referrer using raw_ref
+  set r to text.trim using raw_ref
+  if r is ""
+    give back ""
+  end
+  set r to text.replace using r, "\r", ""
+  set r to text.replace using r, "\n", ""
+  set qparts to text.split using r, "?"
+  set clean to qparts at 0
+  set hparts to text.split using clean, "#"
+  set clean to hparts at 0
+  set low to text.lower using clean
+  if (not (text.starts_with using low, "http://")) and (not (text.starts_with using low, "https://")) and (not (text.starts_with using clean, "/"))
+    give back ""
+  end
+  if text.starts_with using clean, "//"
+    give back ""
+  end
+  if (text.length using clean) is greater than 255
+    set chars to text.split using clean, ""
+    set clean to text.join using (collections.slice using chars, 0, 255), ""
+  end
+  give back clean
+end
+
+make pn_record_not_found_hit using stmts, req, norm_path
+  if not stmts.power_nav_ready
+    give back nothing
+  end
+  set clean_path to norm_path
+  if (text.length using clean_path) is greater than 255
+    set chars to text.split using clean_path, ""
+    set clean_path to text.join using (collections.slice using chars, 0, 255), ""
+  end
+  if clean_path is "" or (is_reserved_path using clean_path)
+    give back nothing
+  end
+  set ref_val to ""
+  if req is not nothing
+    set ref_val to pn_sanitize_referrer using (get_req_header using req, "referer")
+  end
+  set now_ms to call ng_now_ms
+  set nf_id to "cnf_" joined with (crypto.random_hex using 16)
+  try
+    set upd_res to data.execute using stmts.power_nav.nf_upd, record {mode: "hit", id: "", request_path: clean_path, last_referrer: ref_val, resolved_redirect_id: nothing, now_ms: now_ms}
+    if upd_res.rows_affected is 0
+      set all_nf to data.query using stmts.power_nav.nf_get, record {mode: "all", sv: "", limit_rows: 10005, offset_rows: 0}
+      if (collections.length using all_nf) is at least 10000
+        set oldest to data.one using stmts.power_nav.nf_get, record {mode: "oldest_unresolved", sv: "", limit_rows: 1, offset_rows: 0}
+        if oldest is not nothing
+          call data.execute using stmts.power_nav.nf_upd, record {mode: "reuse", id: oldest.id, request_path: clean_path, last_referrer: ref_val, resolved_redirect_id: nothing, now_ms: now_ms}
+        end
+      otherwise
+        call data.execute using stmts.power_nav.nf_ins, record {id: nf_id, request_path: clean_path, last_referrer: ref_val, now_ms: now_ms}
+      end
+    end
+  catch nferr
+  end
+  give back nothing
+end
+
+make resolve_public_path_with_req using stmts, req, req_path, extra_ctx
   call pe_run_editorial_scheduler_sweep using stmts, no, "cms-auto"
   set norm_path to normalize_path using req_path
   if (has_unsafe_path_chars using req_path) or (is_reserved_path using norm_path)
-    give back render_theme_page using stmts, "404", {"requested_path": norm_path}, 404, []
+    give back render_theme_page using stmts, "404", {"requested_path": norm_path, "current_path": norm_path}, 404, []
   end
 
   set entry to data.one using stmts.get_entry, record {lookup: "path", iv: 0, sv: norm_path}
@@ -6667,12 +6921,43 @@ make resolve_public_path_with_ctx using stmts, req_path, extra_ctx
     give back render_single_entry using stmts, entry
   end
 
+  if stmts.power_nav_ready
+    set p_redir to data.one using stmts.power_nav.redir_get, record {mode: "path", sv: norm_path}
+    if p_redir is not nothing and p_redir.is_active is 1
+      set tgt_ok to yes
+      if text.starts_with using p_redir.target_path, "/"
+        if (normalize_path using p_redir.target_path) is norm_path or (is_reserved_path using p_redir.target_path)
+          set tgt_ok to no
+        end
+      end
+      if tgt_ok
+        try
+          set hit_now to call ng_now_ms
+          call data.execute using stmts.power_nav.redir_upd, record {mode: "hit", id: p_redir.id, source_path: p_redir.source_path, target_path: p_redir.target_path, status_code: p_redir.status_code, is_active: 1, notes: p_redir.notes, now_ms: hit_now}
+        catch herr
+        end
+        give back server.redirect using p_redir.target_path, p_redir.status_code
+      end
+    end
+  end
+
   set redir to data.one using stmts.find_redirect_by_old_path, record {old_path: norm_path}
   if redir is not nothing and redir.target_path is not norm_path and (not (is_reserved_path using redir.target_path))
     give back server.redirect using redir.target_path, 301
   end
 
-  give back render_theme_page using stmts, "404", {"requested_path": norm_path}, 404, []
+  call pn_record_not_found_hit using stmts, req, norm_path
+  set not_found_data to {"requested_path": norm_path, "current_path": norm_path}
+  if is_record_value using extra_ctx
+    for each k in (collections.keys using extra_ctx)
+      set not_found_data to collections.put using not_found_data, k, (extra_ctx at k)
+    end
+  end
+  give back render_theme_page using stmts, "404", not_found_data, 404, []
+end
+
+make resolve_public_path_with_ctx using stmts, req_path, extra_ctx
+  give back resolve_public_path_with_req using stmts, nothing, req_path, extra_ctx
 end
 
 # ==============================================================================
@@ -6841,7 +7126,15 @@ route "GET" "/admin/menus" using req
   if not gate.ok
     give back gate.response
   end
-  give back render_admin_dashboard using stmts, gate.session, "menus", "Navigation Menus", "Manage theme navigation slots, nested hierarchy, and dynamic entry links"
+  give back render_admin_dashboard using stmts, gate.session, "menus", "Navigation Menus", "Three-pane visual menu builder, conditional visibility rules, and live semantic preview"
+end
+
+route "GET" "/admin/redirects" using req
+  set gate to require_admin_html using stmts, req, "redirects:manage"
+  if not gate.ok
+    give back gate.response
+  end
+  give back render_admin_dashboard using stmts, gate.session, "redirects", "Redirects & 404 Monitor", "Manage 301/302 URL redirects with DFS loop protection and resolve 404 hits in one click"
 end
 
 route "GET" "/admin/taxonomies" using req
@@ -8840,16 +9133,258 @@ end
 # Navigation Menus API (/api/menus/{location}, /api/admin/menus/*)
 # ==============================================================================
 
+make pn_is_valid_menu_slug using raw
+  set s to text.lower using (text.trim using (text.from using raw))
+  give back is_allowed_chars using s, "abcdefghijklmnopqrstuvwxyz0123456789-", 2, 80
+end
+
+make pn_format_menu_record using m
+  give back {"id": m.id, "slug": m.slug, "name": m.name, "location": m.location, "description": m.description, "engine": "power", "created_at_ms": m.created_at_ms, "created_at_ms_str": (text.from using m.created_at_ms), "updated_at_ms": m.updated_at_ms, "updated_at_ms_str": (text.from using m.updated_at_ms)}
+end
+
+make pn_collect_menu_sources using stmts
+  set all_entries to data.query using stmts.get_entry, record {lookup: "all", iv: 0, sv: ""}
+  set pages to []
+  set posts to []
+  for each e in all_entries
+    if e.status is "published"
+      set item to {"entry_id": e.id, "entry_id_str": (text.from using e.id), "title": e.title, "slug": e.slug, "full_path": e.full_path, "content_type": e.content_type_slug}
+      if e.content_type_slug is "page"
+        set pages to collections.append using pages, item
+      otherwise
+        set posts to collections.append using posts, item
+      end
+    end
+  end
+  set tax_list to []
+  set trows to data.query using stmts.get_taxonomy, record {lookup: "all", iv: 0, sv: ""}
+  for each txrow in trows
+    set terms to data.query using stmts.get_term, record {lookup: "tax", id: 0, taxonomy_id: txrow.id, slug: ""}
+    for each tm in terms
+      set tax_list to collections.append using tax_list, {"term_id": tm.id, "taxonomy": txrow.slug, "name": tm.name, "slug": tm.slug, "target_url": ("/" joined with txrow.archive_slug joined with "/" joined with tm.slug)}
+    end
+  end
+  set form_list to []
+  if stmts.power_forms_ready
+    set frows to data.query using stmts.power_forms.form_get, record {mode: "all", sv: ""}
+    for each fr in frows
+      if fr.status is "published"
+        set form_list to collections.append using form_list, {"id": fr.id, "slug": fr.slug, "title": fr.title, "target_url": ("/forms/" joined with fr.slug)}
+      end
+    end
+  end
+  give back {"pages": pages, "posts": posts, "taxonomies": tax_list, "forms": form_list}
+end
+
+make pn_clear_menu_location using stmts, loc_val, keep_id, now_ms, tx_power
+  if loc_val is nothing or loc_val is ""
+    give back nothing
+  end
+  call data.execute using stmts.power_nav.menu_upd, record {mode: "clear_loc", id: keep_id, name: "", location: loc_val, description: "", updated_at_ms: now_ms}, tx_power
+  give back nothing
+end
+
+make pn_save_menu_items using stmts, menu_id, items_in
+  set menu_row to data.one using stmts.power_nav.menu_get, record {mode: "id", sv: menu_id}
+  if menu_row is nothing
+    give back server.json using 404, record {error: "Menu not found"}
+  end
+  set norm_list to []
+  set idx to 0
+  for each it in items_in
+    set lbl to ""
+    if it has "label" and (it at "label") is not nothing
+      set lbl to text.trim using (text.from using (it at "label"))
+    end
+    if lbl is "" or (text.length using lbl) is greater than 160
+      give back server.json using 400, record {error: "Every menu item requires a 1..160 char label"}
+    end
+    set lt to ""
+    if it has "link_type" and (it at "link_type") is not nothing
+      set lt to text.lower using (text.trim using (text.from using (it at "link_type")))
+    end
+    if lt is "external"
+      set lt to "custom"
+    end
+    if lt is not "entry" and lt is not "custom" and lt is not "taxonomy" and lt is not "form"
+      give back server.json using 400, record {error: "Menu item link_type must be entry, custom, taxonomy, or form"}
+    end
+    set eid_v to nothing
+    set tu_v to ""
+    if lt is "entry"
+      if (not (it has "entry_id")) or (it at "entry_id") is nothing
+        give back server.json using 400, record {error: "entry_id required for entry link"}
+      end
+      set eid_v to text.to_integer using (text.from using (it at "entry_id"))
+      set erow to data.one using stmts.get_entry, record {lookup: "id", iv: eid_v, sv: ""}
+      if erow is nothing
+        give back server.json using 400, record {error: "Referenced entry_id not found"}
+      end
+      set tu_v to erow.full_path
+    otherwise
+      set raw_tu to ""
+      if it has "target_url" and (it at "target_url") is not nothing
+        set raw_tu to text.trim using (text.from using (it at "target_url"))
+      otherwise
+        if it has "external_url" and (it at "external_url") is not nothing
+          set raw_tu to text.trim using (text.from using (it at "external_url"))
+        end
+      end
+      if not (is_valid_external_menu_url using raw_tu)
+        give back server.json using 400, record {error: "Invalid target_url (must be relative /path or https://, http://, mailto:)"}
+      end
+      set tu_v to raw_tu
+    end
+
+    set vis_json to "{}"
+    if it has "visibility_rules" and (it at "visibility_rules") is not nothing
+      set vres to evaluate_visibility_rules using (it at "visibility_rules"), {"auth_is_authenticated": no, "auth_user_role": "guest"}
+      if not vres.ok
+        give back ng_error using 422, "invalid_visibility_rules", vres.error, "visibility_rules"
+      end
+      set vis_json to json.stringify using (it at "visibility_rules")
+    otherwise
+      if it has "visibility_rules_json" and (it at "visibility_rules_json") is not nothing
+        set raw_vr to text.trim using (text.from using (it at "visibility_rules_json"))
+        if raw_vr is not "" and raw_vr is not "{}"
+          try
+            set parsed_vr to json.parse using raw_vr
+            set vres2 to evaluate_visibility_rules using parsed_vr, {"auth_is_authenticated": no, "auth_user_role": "guest"}
+            if not vres2.ok
+              give back ng_error using 422, "invalid_visibility_rules", vres2.error, "visibility_rules"
+            end
+            set vis_json to raw_vr
+          catch verr
+            give back ng_error using 422, "invalid_visibility_rules", "visibility_rules_json must be valid JSON", "visibility_rules"
+          end
+        end
+      end
+    end
+
+    set c_key to "idx:" joined with (text.from using idx)
+    if it has "client_id" and (it at "client_id") is not nothing and (text.trim using (text.from using (it at "client_id"))) is not ""
+      set c_key to text.trim using (text.from using (it at "client_id"))
+    otherwise
+      if it has "id" and (it at "id") is not nothing and (text.trim using (text.from using (it at "id"))) is not ""
+        set c_key to text.trim using (text.from using (it at "id"))
+      end
+    end
+    set p_key to ""
+    if it has "parent_key" and (it at "parent_key") is not nothing
+      set p_key to text.trim using (text.from using (it at "parent_key"))
+    otherwise
+      if it has "parent_id" and (it at "parent_id") is not nothing and (text.trim using (text.from using (it at "parent_id"))) is not ""
+        set p_key to text.trim using (text.from using (it at "parent_id"))
+      end
+    end
+    set tb_v to 0
+    if (it has "open_in_new_tab" and (is_truthy_val using (it at "open_in_new_tab"))) or (it has "target_blank" and (is_truthy_val using (it at "target_blank")))
+      set tb_v to 1
+    end
+    set cc_v to ""
+    if it has "css_class" and (it at "css_class") is not nothing
+      set cc_v to text.trim using (text.from using (it at "css_class"))
+    end
+    set sort_v to idx
+    if it has "sort_order" and (it at "sort_order") is not nothing
+      set sp to ng_parse_strict_int64 using (it at "sort_order"), "sort_order"
+      if sp.ok and sp.val is at least 0
+        set sort_v to sp.val
+      end
+    end
+    set norm_list to collections.append using norm_list, record {key: c_key, parent_key: p_key, label: lbl, link_type: lt, entry_id: eid_v, target_url: tu_v, open_in_new_tab: tb_v, css_class: cc_v, visibility_rules_json: vis_json, sort_order: sort_v}
+    set idx to idx plus 1
+  end
+
+  set by_key to {}
+  for each ni in norm_list
+    if has_map_key using by_key, ni.key
+      give back server.json using 400, record {error: "Duplicate menu item key"}
+    end
+    set by_key to collections.put using by_key, ni.key, ni
+  end
+  for each ni in norm_list
+    set depth_z to 0
+    set cur to ni
+    set visited to collections.put using {}, ni.key, yes
+    while cur.parent_key is not ""
+      if (cur.parent_key is ni.key) or (has_map_key using visited, cur.parent_key)
+        give back server.json using 400, record {error: "Cycle detected in menu hierarchy"}
+      end
+      if not (has_map_key using by_key, cur.parent_key)
+        give back server.json using 400, record {error: "Parent menu item missing from menu"}
+      end
+      set visited to collections.put using visited, cur.parent_key, yes
+      set depth_z to depth_z plus 1
+      if depth_z is greater than 3
+        give back server.json using 400, record {error: "Menu nesting depth exceeds maximum of 3 nested levels (4 tiers)"}
+      end
+      set next_pk to cur.parent_key
+      set cur to by_key at next_pk
+    end
+  end
+
+  set now_ms to call ng_now_ms
+  set tx_p to data.begin using stmts.power_db
+  try
+    call data.execute using stmts.power_nav.item_del, record {mode: "menu", sv: menu_id}, tx_p
+    set remaining to norm_list
+    set id_by_key to {}
+    set pass_num to 0
+    while (collections.length using remaining) is greater than 0 and pass_num is less than 6
+      set next_rem to []
+      for each ni in remaining
+        set resolved_pid to nothing
+        set ready to no
+        if ni.parent_key is ""
+          set ready to yes
+        otherwise
+          set ni_pk to ni.parent_key
+          if has_map_key using id_by_key, ni_pk
+            set resolved_pid to id_by_key at ni_pk
+            set ready to yes
+          end
+        end
+        if ready
+          set new_item_id to "cmitem_" joined with (crypto.random_hex using 16)
+          call data.execute using stmts.power_nav.item_ins, record {id: new_item_id, menu_id: menu_id, parent_id: resolved_pid, label: ni.label, link_type: ni.link_type, entry_id: ni.entry_id, target_url: ni.target_url, open_in_new_tab: ni.open_in_new_tab, css_class: ni.css_class, visibility_rules_json: ni.visibility_rules_json, sort_order: ni.sort_order, created_at_ms: now_ms, updated_at_ms: now_ms}, tx_p
+          set id_by_key to collections.put using id_by_key, ni.key, new_item_id
+        otherwise
+          set next_rem to collections.append using next_rem, ni
+        end
+      end
+      set remaining to next_rem
+      set pass_num to pass_num plus 1
+    end
+    call data.commit using tx_p
+    call invalidate_menu_caches using stmts, ""
+    set final_rows to data.query using stmts.power_nav.item_get, record {mode: "menu", sv: menu_id}
+    give back server.json using 200, record {ok: yes, items: (pn_build_menu_children using stmts, final_rows, nothing, 0, yes, {}, {}), flat_items: final_rows}
+  catch tx_err
+    call data.rollback using tx_p
+    give back server.json using 500, record {error: tx_err.message}
+  end
+end
+
 route "GET" "/api/menus/{location}" using req
   set loc to text.lower using (text.trim using req.params.location)
   if loc is "" or (not (is_valid_menu_location using loc))
     give back server.json using 404, record {error: "Unknown menu location"}
   end
-  set tree to get_menu_tree using stmts, loc, no
+  set vctx to build_visibility_ctx_from_req using stmts, req, {"route_path": req.path}
+  set tree to get_menu_tree_with_ctx using stmts, loc, no, vctx
   if tree is nothing
     give back server.json using 404, record {error: "No menu assigned to location " joined with loc}
   end
   give back server.json using 200, record {menu: tree}
+end
+
+route "GET" "/api/admin/menus/sources" using req
+  set auth to require_api_auth using stmts, req, "menus:manage", no
+  if not auth.ok
+    give back auth.response
+  end
+  give back server.json using 200, record {ok: yes, sources: (pn_collect_menu_sources using stmts)}
 end
 
 route "GET" "/api/admin/menus" using req
@@ -8857,14 +9392,26 @@ route "GET" "/api/admin/menus" using req
   if not auth.ok
     give back auth.response
   end
-  set mrows to data.query using stmts.get_menu, record {lookup: "all", iv: 0, sv: ""}
   set out to []
-  for each m in mrows
-    set items_rows to data.query using stmts.list_menu_items_by_menu, record {menu_id: m.id}
-    set tree to build_menu_children using items_rows, nothing, 1, yes
-    set out to collections.append using out, record {id: m.id, slug: m.slug, name: m.name, location: m.location, items: tree, flat_items: items_rows, created_at: m.created_at, updated_at: m.updated_at}
+  set seen_slugs to {}
+  if stmts.power_nav_ready
+    set p_menus to data.query using stmts.power_nav.menu_get, record {mode: "all", sv: ""}
+    for each pm in p_menus
+      set pm_rows to data.query using stmts.power_nav.item_get, record {mode: "menu", sv: pm.id}
+      set p_tree to pn_build_menu_children using stmts, pm_rows, nothing, 0, yes, {}, {}
+      set out to collections.append using out, record {id: pm.id, slug: pm.slug, name: pm.name, location: pm.location, description: pm.description, engine: "power", items: p_tree, flat_items: pm_rows, created_at_ms: pm.created_at_ms, created_at_ms_str: (text.from using pm.created_at_ms), updated_at_ms: pm.updated_at_ms, updated_at_ms_str: (text.from using pm.updated_at_ms)}
+      set seen_slugs to collections.put using seen_slugs, pm.slug, yes
+    end
   end
-  give back server.json using 200, record {menus: out}
+  set mrows to data.query using stmts.get_menu, record {lookup: "all", iv: 0, sv: ""}
+  for each m in mrows
+    if not (has_map_key using seen_slugs, m.slug)
+      set items_rows to data.query using stmts.list_menu_items_by_menu, record {menu_id: m.id}
+      set tree to build_menu_children using items_rows, nothing, 1, yes
+      set out to collections.append using out, record {id: m.id, slug: m.slug, name: m.name, location: m.location, description: "", engine: "legacy", items: tree, flat_items: items_rows, created_at: m.created_at, updated_at: m.updated_at}
+    end
+  end
+  give back server.json using 200, record {ok: yes, schema_ready: stmts.power_nav_ready, power_db_alias: stmts.power_db_alias, power_db_dedicated: stmts.power_db_dedicated, menus: out, sources: (pn_collect_menu_sources using stmts)}
 end
 
 route "POST" "/api/admin/menus" using req
@@ -8890,12 +9437,49 @@ route "POST" "/api/admin/menus" using req
     if payload has "location" and (payload at "location") is not nothing
       set loc_str to text.lower using (text.trim using (text.from using (payload at "location")))
       if not (is_valid_menu_location using loc_str)
-        give back server.json using 400, record {error: "Invalid location (allowed: primary, footer, mobile, or null)"}
+        give back server.json using 400, record {error: "Invalid location (allowed: primary, footer, mobile, sidebar, or null)"}
       end
       if loc_str is not ""
         set loc_val to loc_str
       end
     end
+
+    if stmts.power_nav_ready and (pn_is_valid_menu_slug using slug)
+      set dup_p to data.one using stmts.power_nav.menu_get, record {mode: "slug", sv: slug}
+      set dup_l to data.one using stmts.get_menu, record {lookup: "slug", iv: 0, sv: slug}
+      if dup_p is not nothing or dup_l is not nothing
+        give back server.json using 409, record {error: "Menu slug already exists"}
+      end
+      set desc to ""
+      if payload has "description" and (payload at "description") is not nothing
+        set desc to text.trim using (text.from using (payload at "description"))
+      end
+      set now_ms to call ng_now_ms
+      set new_mid to "cmenu_" joined with (crypto.random_hex using 16)
+      if loc_val is not nothing and (loc_val is "primary" or loc_val is "footer" or loc_val is "mobile")
+        set now_rec_l to call dates.now_utc
+        set tx_m to data.begin using stmts.db
+        try
+          call data.execute using stmts.update_menu, record {name: "", location: loc_val, updated_at: now_rec_l.iso, id: 0}, tx_m
+          call data.commit using tx_m
+        catch m_err
+          call data.rollback using tx_m
+        end
+      end
+      set tx_p to data.begin using stmts.power_db
+      try
+        call pn_clear_menu_location using stmts, loc_val, new_mid, now_ms, tx_p
+        call data.execute using stmts.power_nav.menu_ins, record {id: new_mid, slug: slug, name: name, location: loc_val, description: desc, created_at_ms: now_ms, updated_at_ms: now_ms}, tx_p
+        set created_p to data.one using stmts.power_nav.menu_get, record {mode: "id", sv: new_mid}, tx_p
+        call data.commit using tx_p
+        call invalidate_menu_caches using stmts, loc_str
+        give back server.json using 201, record {ok: yes, menu: (pn_format_menu_record using created_p)}
+      catch tx_err
+        call data.rollback using tx_p
+        give back server.json using 500, record {error: tx_err.message}
+      end
+    end
+
     set dup to data.one using stmts.get_menu, record {lookup: "slug", iv: 0, sv: slug}
     if dup is not nothing
       give back server.json using 409, record {error: "Menu slug already exists"}
@@ -8926,12 +9510,66 @@ route "PUT" "/api/admin/menus/{id}" using req
     give back auth.response
   end
   try
-    set menu_id to text.to_integer using req.params.id
+    set raw_id to text.trim using req.params.id
+    set payload to server.parse_json using req
+    if stmts.power_nav_ready and (text.starts_with using raw_id, "cmenu_")
+      set existing_p to data.one using stmts.power_nav.menu_get, record {mode: "id", sv: raw_id}
+      if existing_p is nothing
+        give back server.json using 404, record {error: "Menu not found"}
+      end
+      set next_name to existing_p.name
+      if payload has "name" and (payload at "name") is not nothing
+        set next_name to text.trim using (text.from using (payload at "name"))
+        if next_name is ""
+          give back server.json using 400, record {error: "Menu name cannot be empty"}
+        end
+      end
+      set next_desc to existing_p.description
+      if payload has "description" and (payload at "description") is not nothing
+        set next_desc to text.trim using (text.from using (payload at "description"))
+      end
+      set next_loc to existing_p.location
+      if payload has "location"
+        if (payload at "location") is nothing or (text.trim using (text.from using (payload at "location"))) is ""
+          set next_loc to nothing
+        otherwise
+          set cand to text.lower using (text.trim using (text.from using (payload at "location")))
+          if not (is_valid_menu_location using cand)
+            give back server.json using 400, record {error: "Invalid menu location"}
+          end
+          set next_loc to cand
+        end
+      end
+      set now_ms to call ng_now_ms
+      if next_loc is not nothing and (next_loc is "primary" or next_loc is "footer" or next_loc is "mobile")
+        set now_rec_l to call dates.now_utc
+        set tx_m to data.begin using stmts.db
+        try
+          call data.execute using stmts.update_menu, record {name: "", location: next_loc, updated_at: now_rec_l.iso, id: 0}, tx_m
+          call data.commit using tx_m
+        catch m_err
+          call data.rollback using tx_m
+        end
+      end
+      set tx_p to data.begin using stmts.power_db
+      try
+        call pn_clear_menu_location using stmts, next_loc, raw_id, now_ms, tx_p
+        call data.execute using stmts.power_nav.menu_upd, record {mode: "upd", id: raw_id, name: next_name, location: next_loc, description: next_desc, updated_at_ms: now_ms}, tx_p
+        set updated_p to data.one using stmts.power_nav.menu_get, record {mode: "id", sv: raw_id}, tx_p
+        call data.commit using tx_p
+        call invalidate_menu_caches using stmts, ""
+        give back server.json using 200, record {ok: yes, menu: (pn_format_menu_record using updated_p)}
+      catch tx_err
+        call data.rollback using tx_p
+        give back server.json using 500, record {error: tx_err.message}
+      end
+    end
+
+    set menu_id to text.to_integer using raw_id
     set existing to data.one using stmts.get_menu, record {lookup: "id", iv: menu_id, sv: ""}
     if existing is nothing
       give back server.json using 404, record {error: "Menu not found"}
     end
-    set payload to server.parse_json using req
     set next_name to existing.name
     if payload has "name" and (payload at "name") is not nothing
       set next_name to text.trim using (text.from using (payload at "name"))
@@ -8960,6 +9598,15 @@ route "PUT" "/api/admin/menus/{id}" using req
       call data.execute using stmts.update_menu, record {name: next_name, location: next_loc, updated_at: now_rec.iso, id: menu_id}, tx
       set updated to data.one using stmts.get_menu, record {lookup: "id", iv: menu_id, sv: ""}, tx
       call data.commit using tx
+      if stmts.power_nav_ready and next_loc is not nothing
+        set tx_pc to data.begin using stmts.power_db
+        try
+          call pn_clear_menu_location using stmts, next_loc, "", (call ng_now_ms), tx_pc
+          call data.commit using tx_pc
+        catch pcerr
+          call data.rollback using tx_pc
+        end
+      end
       call invalidate_menu_caches using stmts, ""
       give back server.json using 200, record {menu: updated}
     catch tx_err
@@ -8977,7 +9624,19 @@ route "DELETE" "/api/admin/menus/{id}" using req
     give back auth.response
   end
   try
-    set menu_id to text.to_integer using req.params.id
+    set raw_id to text.trim using req.params.id
+    if stmts.power_nav_ready and (text.starts_with using raw_id, "cmenu_")
+      set existing_p to data.one using stmts.power_nav.menu_get, record {mode: "id", sv: raw_id}
+      if existing_p is nothing
+        give back server.json using 404, record {error: "Menu not found"}
+      end
+      set tx_dp to data.begin using stmts.power_db
+      call data.execute using stmts.power_nav.menu_del, record {id: raw_id}, tx_dp
+      call data.commit using tx_dp
+      call invalidate_menu_caches using stmts, ""
+      give back server.json using 200, record {deleted: yes, id: raw_id}
+    end
+    set menu_id to text.to_integer using raw_id
     set existing to data.one using stmts.get_menu, record {lookup: "id", iv: menu_id, sv: ""}
     if existing is nothing
       give back server.json using 404, record {error: "Menu not found"}
@@ -8998,7 +9657,22 @@ route "POST" "/api/admin/menus/{id}/items" using req
     give back auth.response
   end
   try
-    set menu_id to text.to_integer using req.params.id
+    set raw_id to text.trim using req.params.id
+    if stmts.power_nav_ready and (text.starts_with using raw_id, "cmenu_")
+      set pm_row to data.one using stmts.power_nav.menu_get, record {mode: "id", sv: raw_id}
+      if pm_row is nothing
+        give back server.json using 404, record {error: "Menu not found"}
+      end
+      set payload to server.parse_json using req
+      set cur_rows to data.query using stmts.power_nav.item_get, record {mode: "menu", sv: raw_id}
+      set merged_items to []
+      for each cr in cur_rows
+        set merged_items to collections.append using merged_items, {"id": cr.id, "parent_id": cr.parent_id, "label": cr.label, "link_type": cr.link_type, "entry_id": cr.entry_id, "target_url": cr.target_url, "open_in_new_tab": (cr.open_in_new_tab is 1), "css_class": cr.css_class, "visibility_rules_json": cr.visibility_rules_json, "sort_order": cr.sort_order}
+      end
+      set merged_items to collections.append using merged_items, payload
+      give back pn_save_menu_items using stmts, raw_id, merged_items
+    end
+    set menu_id to text.to_integer using raw_id
     set menu_row to data.one using stmts.get_menu, record {lookup: "id", iv: menu_id, sv: ""}
     if menu_row is nothing
       give back server.json using 404, record {error: "Menu not found"}
@@ -9096,7 +9770,15 @@ route "PUT" "/api/admin/menus/{id}/items" using req
     give back auth.response
   end
   try
-    set menu_id to text.to_integer using req.params.id
+    set raw_id to text.trim using req.params.id
+    set payload to server.parse_json using req
+    if not (payload has "items")
+      give back server.json using 400, record {error: "items array is required"}
+    end
+    if stmts.power_nav_ready and (text.starts_with using raw_id, "cmenu_")
+      give back pn_save_menu_items using stmts, raw_id, (payload at "items")
+    end
+    set menu_id to text.to_integer using raw_id
     set menu_row to data.one using stmts.get_menu, record {lookup: "id", iv: menu_id, sv: ""}
     if menu_row is nothing
       give back server.json using 404, record {error: "Menu not found"}
@@ -9256,8 +9938,21 @@ route "DELETE" "/api/admin/menus/{id}/items/{item_id}" using req
     give back auth.response
   end
   try
-    set menu_id to text.to_integer using req.params.id
-    set item_id to text.to_integer using req.params.item_id
+    set raw_id to text.trim using req.params.id
+    set raw_item_id to text.trim using req.params.item_id
+    if stmts.power_nav_ready and (text.starts_with using raw_id, "cmenu_")
+      set ex_p to data.one using stmts.power_nav.item_get, record {mode: "id", sv: raw_item_id}
+      if ex_p is nothing or ex_p.menu_id is not raw_id
+        give back server.json using 404, record {error: "Menu item not found"}
+      end
+      set tx_p to data.begin using stmts.power_db
+      call data.execute using stmts.power_nav.item_del, record {mode: "id", sv: raw_item_id}, tx_p
+      call data.commit using tx_p
+      call invalidate_menu_caches using stmts, ""
+      give back server.json using 200, record {deleted: yes, id: raw_item_id}
+    end
+    set menu_id to text.to_integer using raw_id
+    set item_id to text.to_integer using raw_item_id
     set existing to data.one using stmts.list_menu_items_by_menu, record {menu_id: (0 minus item_id)}
     if existing is nothing or existing.menu_id is not menu_id
       give back server.json using 404, record {error: "Menu item not found"}
@@ -19277,6 +19972,490 @@ route "GET" "/downloads/{token}" using req
   give back server.response using record {status: 200, headers: {"Content-Type": mrow.mime_type, "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "Content-Disposition": ("attachment; filename=\"" joined with safe_fname joined with "\""), "X-GrabLab-Payload-Encoding": "base64"}, body: raw_b64}
 end
 
+# ==============================================================================
+# Module 18: Milestone 5D Visual Menu, Navigation & Redirect Manager
+# ==============================================================================
+
+make pn_format_redirect_record using r
+  give back {"id": r.id, "source_path": r.source_path, "target_path": r.target_path, "status_code": r.status_code, "status_code_str": (text.from using r.status_code), "is_active": (r.is_active is 1), "hit_count": r.hit_count, "hit_count_str": (text.from using r.hit_count), "notes": r.notes, "created_by": r.created_by, "created_at_ms": r.created_at_ms, "created_at_ms_str": (text.from using r.created_at_ms), "updated_at_ms": r.updated_at_ms, "updated_at_ms_str": (text.from using r.updated_at_ms), "last_hit_at_ms": r.last_hit_at_ms, "last_hit_at_ms_str": (text.from using r.last_hit_at_ms)}
+end
+
+make pn_format_nf_record using nf
+  give back {"id": nf.id, "request_path": nf.request_path, "hit_count": nf.hit_count, "hit_count_str": (text.from using nf.hit_count), "last_referrer": nf.last_referrer, "resolved_redirect_id": nf.resolved_redirect_id, "first_seen_at_ms": nf.first_seen_at_ms, "first_seen_at_ms_str": (text.from using nf.first_seen_at_ms), "last_seen_at_ms": nf.last_seen_at_ms, "last_seen_at_ms_str": (text.from using nf.last_seen_at_ms)}
+end
+
+make pn_validate_redirect_source using raw_src
+  set s to text.trim using (text.from using raw_src)
+  if s is "" or (has_unsafe_path_chars using s) or (text.contains using s, " ")
+    give back record {ok: no, path: "", code: "invalid_source_path", error: "source_path must be a clean local path starting with /"}
+  end
+  set low to text.lower using s
+  if (text.starts_with using low, "http://") or (text.starts_with using low, "https://") or (text.starts_with using low, "//") or (text.starts_with using low, "javascript:") or (text.starts_with using low, "data:")
+    give back record {ok: no, path: "", code: "invalid_source_path", error: "source_path must be a local path starting with /"}
+  end
+  set norm to normalize_path using s
+  if norm is "/" or (text.length using norm) is greater than 255
+    give back record {ok: no, path: "", code: "invalid_source_path", error: "source_path must be 2..255 chars and cannot be /"}
+  end
+  if is_reserved_path using norm
+    give back record {ok: no, path: "", code: "reserved_source_path", error: "source_path cannot use a reserved system prefix"}
+  end
+  give back record {ok: yes, path: norm, code: "", error: ""}
+end
+
+make pn_validate_redirect_target using raw_tgt
+  set s to text.trim using (text.from using raw_tgt)
+  if s is "" or (text.length using s) is greater than 512 or (text.contains using s, "\r") or (text.contains using s, "\n") or (text.contains using s, "\\") or (text.contains using s, " ") or (text.contains using (json.stringify using s), "\\u000")
+    give back record {ok: no, path: "", code: "invalid_target_path", error: "target_path is invalid"}
+  end
+  if text.starts_with using s, "//"
+    give back record {ok: no, path: "", code: "invalid_target_path", error: "Protocol-relative target_path is forbidden"}
+  end
+  set low to text.lower using s
+  if (text.starts_with using low, "javascript:") or (text.starts_with using low, "data:") or (text.starts_with using low, "vbscript:")
+    give back record {ok: no, path: "", code: "unsafe_target_scheme", error: "Unsafe target_path URI scheme rejected"}
+  end
+  if text.starts_with using s, "/"
+    if text.contains using s, ".."
+      give back record {ok: no, path: "", code: "invalid_target_path", error: "Traversal segments forbidden in target_path"}
+    end
+    set norm to normalize_path using s
+    if is_reserved_path using norm
+      give back record {ok: no, path: "", code: "reserved_target_path", error: "target_path cannot point to a reserved system prefix"}
+    end
+    give back record {ok: yes, path: norm, code: "", error: ""}
+  end
+  if (text.starts_with using low, "https://") or (text.starts_with using low, "http://")
+    set after to text.replace using low, "https://", ""
+    if text.starts_with using low, "http://"
+      set after to text.replace using low, "http://", ""
+    end
+    if after is "" or (text.starts_with using after, "/") or (not (text.contains using after, "."))
+      give back record {ok: no, path: "", code: "invalid_target_path", error: "External redirect URL must include a valid host"}
+    end
+    give back record {ok: yes, path: s, code: "", error: ""}
+  end
+  give back record {ok: no, path: "", code: "invalid_target_path", error: "target_path must start with /, https://, or http://"}
+end
+
+make pn_detect_redirect_cycle using stmts, cand_id, cand_source, cand_target
+  set src_norm to normalize_path using cand_source
+  set tgt_raw to text.trim using cand_target
+  if not (text.starts_with using tgt_raw, "/")
+    give back record {ok: yes, code: "", error: ""}
+  end
+  set tgt_norm to normalize_path using tgt_raw
+  if src_norm is tgt_norm
+    give back record {ok: no, code: "redirect_self_loop", error: "Self-loop redirect is forbidden (source_path == target_path)"}
+  end
+
+  set adj to {}
+  set active_redirs to data.query using stmts.power_nav.redir_get, record {mode: "active", sv: ""}
+  for each r in active_redirs
+    if cand_id is "" or r.id is not cand_id
+      set rs to normalize_path using r.source_path
+      set rt to text.trim using r.target_path
+      if (text.starts_with using rt, "/") and (rs is not src_norm)
+        set adj to collections.put using adj, rs, (normalize_path using rt)
+      end
+    end
+  end
+  set hist_rows to data.query using stmts.find_redirect_by_old_path, record {old_path: "__ALL__"}
+  for each hr in hist_rows
+    set hs to normalize_path using hr.old_path
+    set ht to normalize_path using hr.target_path
+    if (hs is not src_norm) and (not (has_map_key using adj, hs))
+      set adj to collections.put using adj, hs, ht
+    end
+  end
+  set adj to collections.put using adj, src_norm, tgt_norm
+
+  set color to {}
+  set stack to [record {node: src_norm, expanded: no}]
+  set cycle_found to no
+  while (collections.length using stack) is greater than 0 and (not cycle_found)
+    set top_idx to (collections.length using stack) minus 1
+    set frame to stack at top_idx
+    set stack to collections.slice using stack, 0, top_idx
+    set cur_node to frame.node
+    if frame.expanded
+      set color to collections.put using color, cur_node, 2
+    otherwise
+      set cur_col to 0
+      if has_map_key using color, cur_node
+        set cur_col to color at cur_node
+      end
+      if cur_col is 0
+        set color to collections.put using color, cur_node, 1
+        set stack to collections.append using stack, record {node: cur_node, expanded: yes}
+        if has_map_key using adj, cur_node
+          set nxt to adj at cur_node
+          set nxt_col to 0
+          if has_map_key using color, nxt
+            set nxt_col to color at nxt
+          end
+          if nxt_col is 1
+            set cycle_found to yes
+          otherwise
+            if nxt_col is 0
+              set stack to collections.append using stack, record {node: nxt, expanded: no}
+            end
+          end
+        end
+      end
+    end
+  end
+
+  if cycle_found
+    give back record {ok: no, code: "redirect_cycle_detected", error: "Circular redirect chain detected by DFS"}
+  end
+  give back record {ok: yes, code: "", error: ""}
+end
+
+route "GET" "/api/admin/redirects" using req
+  set auth to require_api_auth using stmts, req, "redirects:manage", no
+  if not auth.ok
+    give back auth.response
+  end
+  set redirs_out to []
+  set total_hits to 0
+  set active_cnt to 0
+  if stmts.power_nav_ready
+    set rows to data.query using stmts.power_nav.redir_get, record {mode: "all", sv: ""}
+    for each r in rows
+      set redirs_out to collections.append using redirs_out, (pn_format_redirect_record using r)
+      set total_hits to total_hits plus r.hit_count
+      if r.is_active is 1
+        set active_cnt to active_cnt plus 1
+      end
+    end
+  end
+  set hist_rows to data.query using stmts.find_redirect_by_old_path, record {old_path: "__ALL__"}
+  set slug_hist_out to []
+  for each hr in hist_rows
+    set slug_hist_out to collections.append using slug_hist_out, {"id": hr.id, "id_str": (text.from using hr.id), "old_path": hr.old_path, "target_path": hr.target_path, "entry_id": hr.entry_id, "entry_id_str": (text.from using hr.entry_id), "status_code": 301, "status_code_str": "301", "created_at": hr.created_at}
+  end
+  set unres_cnt to 0
+  if stmts.power_nav_ready
+    set nf_unres to data.query using stmts.power_nav.nf_get, record {mode: "unresolved", sv: "", limit_rows: 10000, offset_rows: 0}
+    set unres_cnt to collections.length using nf_unres
+  end
+  set tot_r to collections.length using redirs_out
+  set tot_s to collections.length using slug_hist_out
+  set kpis to {"total_redirects": tot_r, "total_redirects_str": (text.from using tot_r), "active_redirects": active_cnt, "active_redirects_str": (text.from using active_cnt), "total_hits": total_hits, "total_hits_str": (text.from using total_hits), "unresolved_404_count": unres_cnt, "unresolved_404_count_str": (text.from using unres_cnt), "auto_slug_redirects": tot_s, "auto_slug_redirects_str": (text.from using tot_s)}
+  give back server.json using 200, record {ok: yes, schema_ready: stmts.power_nav_ready, power_db_alias: stmts.power_db_alias, power_db_dedicated: stmts.power_db_dedicated, kpis: kpis, redirects: redirs_out, slug_history: slug_hist_out}
+end
+
+route "POST" "/api/admin/redirects" using req
+  set auth to require_api_auth using stmts, req, "redirects:manage", yes
+  if not auth.ok
+    give back auth.response
+  end
+  if not stmts.power_nav_ready
+    give back ng_error using 503, "schema_not_migrated", "Milestone 5D navigation schema not migrated", ""
+  end
+  set jres to ng_parse_json_body using req
+  if not jres.ok or (not (is_record_value using jres.data))
+    give back ng_error using 400, "invalid_json", "Request body must be a JSON object", ""
+  end
+  set payload to jres.data
+  if (not (payload has "source_path")) or (not (payload has "target_path"))
+    give back ng_error using 422, "missing_fields", "source_path and target_path are required", ""
+  end
+
+  set src_chk to pn_validate_redirect_source using (payload at "source_path")
+  if not src_chk.ok
+    give back ng_error using 422, src_chk.code, src_chk.error, "source_path"
+  end
+  set tgt_chk to pn_validate_redirect_target using (payload at "target_path")
+  if not tgt_chk.ok
+    give back ng_error using 422, tgt_chk.code, tgt_chk.error, "target_path"
+  end
+
+  set scode to 301
+  if payload has "status_code" and (payload at "status_code") is not nothing
+    set sc_res to ng_parse_strict_int64 using (payload at "status_code"), "status_code"
+    if not sc_res.ok or (sc_res.val is not 301 and sc_res.val is not 302)
+      give back ng_error using 422, "invalid_status_code", "status_code must be 301 or 302", "status_code"
+    end
+    set scode to sc_res.val
+  end
+  set active_i to 1
+  if payload has "is_active" and (payload at "is_active") is not nothing
+    if not (is_truthy_val using (payload at "is_active"))
+      set active_i to 0
+    end
+  end
+  set notes_v to ""
+  if payload has "notes" and (payload at "notes") is not nothing
+    set notes_v to text.trim using (text.from using (payload at "notes"))
+  end
+
+  set live_entry to data.one using stmts.get_entry, record {lookup: "path", iv: 0, sv: src_chk.path}
+  if live_entry is not nothing and live_entry.status is "published"
+    give back ng_error using 409, "entry_path_collision", "source_path collides with a published entry", "source_path"
+  end
+  set dup_r to data.one using stmts.power_nav.redir_get, record {mode: "any_path", sv: src_chk.path}
+  if dup_r is not nothing
+    give back ng_error using 409, "duplicate_source_path", "A redirect rule for this source_path already exists", "source_path"
+  end
+
+  if active_i is 1
+    set cyc_chk to pn_detect_redirect_cycle using stmts, "", src_chk.path, tgt_chk.path
+    if not cyc_chk.ok
+      give back ng_error using 422, cyc_chk.code, cyc_chk.error, "target_path"
+    end
+  end
+
+  set now_ms to call ng_now_ms
+  set rid to "credir_" joined with (crypto.random_hex using 16)
+  set tx_p to data.begin using stmts.power_db
+  try
+    call data.execute using stmts.power_nav.redir_ins, record {id: rid, source_path: src_chk.path, target_path: tgt_chk.path, status_code: scode, is_active: active_i, hit_count: 0, notes: notes_v, created_by: auth.session.user_id, created_at_ms: now_ms, updated_at_ms: now_ms, last_hit_at_ms: 0}, tx_p
+    set created to data.one using stmts.power_nav.redir_get, record {mode: "id", sv: rid}, tx_p
+    call data.commit using tx_p
+    call bump_cache_epoch using stmts, "cache_epoch:route"
+    call bump_cache_epoch using stmts, "cache_epoch:sitemap"
+    give back server.json using 201, record {ok: yes, redirect: (pn_format_redirect_record using created)}
+  catch tx_err
+    call data.rollback using tx_p
+    give back ng_error using 500, "db_error", tx_err.message, ""
+  end
+end
+
+make pn_handle_redirect_update using stmts, req, auth
+  if not stmts.power_nav_ready
+    give back ng_error using 503, "schema_not_migrated", "Milestone 5D navigation schema not migrated", ""
+  end
+  set rid to text.trim using req.params.id
+  set existing to data.one using stmts.power_nav.redir_get, record {mode: "id", sv: rid}
+  if existing is nothing
+    give back ng_error using 404, "not_found", "Redirect rule not found", ""
+  end
+  set jres to ng_parse_json_body using req
+  if not jres.ok or (not (is_record_value using jres.data))
+    give back ng_error using 400, "invalid_json", "Request body must be a JSON object", ""
+  end
+  set payload to jres.data
+
+  set next_src to existing.source_path
+  if payload has "source_path" and (payload at "source_path") is not nothing
+    set src_chk to pn_validate_redirect_source using (payload at "source_path")
+    if not src_chk.ok
+      give back ng_error using 422, src_chk.code, src_chk.error, "source_path"
+    end
+    set next_src to src_chk.path
+  end
+  set next_tgt to existing.target_path
+  if payload has "target_path" and (payload at "target_path") is not nothing
+    set tgt_chk to pn_validate_redirect_target using (payload at "target_path")
+    if not tgt_chk.ok
+      give back ng_error using 422, tgt_chk.code, tgt_chk.error, "target_path"
+    end
+    set next_tgt to tgt_chk.path
+  end
+  set next_code to existing.status_code
+  if payload has "status_code" and (payload at "status_code") is not nothing
+    set sc_res to ng_parse_strict_int64 using (payload at "status_code"), "status_code"
+    if not sc_res.ok or (sc_res.val is not 301 and sc_res.val is not 302)
+      give back ng_error using 422, "invalid_status_code", "status_code must be 301 or 302", "status_code"
+    end
+    set next_code to sc_res.val
+  end
+  set next_active to existing.is_active
+  if payload has "is_active" and (payload at "is_active") is not nothing
+    if is_truthy_val using (payload at "is_active")
+      set next_active to 1
+    otherwise
+      set next_active to 0
+    end
+  end
+  set next_notes to existing.notes
+  if payload has "notes" and (payload at "notes") is not nothing
+    set next_notes to text.trim using (text.from using (payload at "notes"))
+  end
+
+  if next_src is not existing.source_path
+    set live_entry to data.one using stmts.get_entry, record {lookup: "path", iv: 0, sv: next_src}
+    if live_entry is not nothing and live_entry.status is "published"
+      give back ng_error using 409, "entry_path_collision", "source_path collides with a published entry", "source_path"
+    end
+    set dup_r to data.one using stmts.power_nav.redir_get, record {mode: "any_path", sv: next_src}
+    if dup_r is not nothing and dup_r.id is not rid
+      give back ng_error using 409, "duplicate_source_path", "A redirect rule for this source_path already exists", "source_path"
+    end
+  end
+
+  if next_active is 1
+    set cyc_chk to pn_detect_redirect_cycle using stmts, rid, next_src, next_tgt
+    if not cyc_chk.ok
+      give back ng_error using 422, cyc_chk.code, cyc_chk.error, "target_path"
+    end
+  end
+
+  set now_ms to call ng_now_ms
+  set tx_p to data.begin using stmts.power_db
+  try
+    call data.execute using stmts.power_nav.redir_upd, record {mode: "upd", id: rid, source_path: next_src, target_path: next_tgt, status_code: next_code, is_active: next_active, notes: next_notes, now_ms: now_ms}, tx_p
+    set updated to data.one using stmts.power_nav.redir_get, record {mode: "id", sv: rid}, tx_p
+    call data.commit using tx_p
+    call bump_cache_epoch using stmts, "cache_epoch:route"
+    call bump_cache_epoch using stmts, "cache_epoch:sitemap"
+    give back server.json using 200, record {ok: yes, redirect: (pn_format_redirect_record using updated)}
+  catch tx_err
+    call data.rollback using tx_p
+    give back ng_error using 500, "db_error", tx_err.message, ""
+  end
+end
+
+route "PUT" "/api/admin/redirects/{id}" using req
+  set auth to require_api_auth using stmts, req, "redirects:manage", yes
+  if not auth.ok
+    give back auth.response
+  end
+  give back pn_handle_redirect_update using stmts, req, auth
+end
+
+route "PATCH" "/api/admin/redirects/{id}" using req
+  set auth to require_api_auth using stmts, req, "redirects:manage", yes
+  if not auth.ok
+    give back auth.response
+  end
+  give back pn_handle_redirect_update using stmts, req, auth
+end
+
+route "DELETE" "/api/admin/redirects/{id}" using req
+  set auth to require_api_auth using stmts, req, "redirects:manage", yes
+  if not auth.ok
+    give back auth.response
+  end
+  if not stmts.power_nav_ready
+    give back ng_error using 503, "schema_not_migrated", "Milestone 5D navigation schema not migrated", ""
+  end
+  set rid to text.trim using req.params.id
+  set existing to data.one using stmts.power_nav.redir_get, record {mode: "id", sv: rid}
+  if existing is nothing
+    give back ng_error using 404, "not_found", "Redirect rule not found", ""
+  end
+  set tx_p to data.begin using stmts.power_db
+  call data.execute using stmts.power_nav.redir_del, record {id: rid}, tx_p
+  call data.commit using tx_p
+  call bump_cache_epoch using stmts, "cache_epoch:route"
+  call bump_cache_epoch using stmts, "cache_epoch:sitemap"
+  give back server.json using 200, record {ok: yes, deleted: yes, id: rid}
+end
+
+route "GET" "/api/admin/not-found-logs" using req
+  set auth to require_api_auth using stmts, req, "redirects:manage", no
+  if not auth.ok
+    give back auth.response
+  end
+  set mode_val to "all"
+  set filt to text.lower using (text.trim using (get_query_param using req, "filter"))
+  if filt is "unresolved" or filt is "resolved"
+    set mode_val to filt
+  end
+  set lim to 50
+  set off to 0
+  set lim_raw to get_query_param using req, "limit"
+  if lim_raw is not ""
+    try
+      set lim to math.clamp using (text.to_integer using lim_raw), 1, 100
+    catch err
+    end
+  end
+  set off_raw to get_query_param using req, "offset"
+  if off_raw is not ""
+    try
+      set off to math.max using 0, (text.to_integer using off_raw)
+    catch err
+    end
+  end
+  set logs_out to []
+  if stmts.power_nav_ready
+    set rows to data.query using stmts.power_nav.nf_get, record {mode: mode_val, sv: "", limit_rows: lim, offset_rows: off}
+    for each row in rows
+      set logs_out to collections.append using logs_out, (pn_format_nf_record using row)
+    end
+  end
+  give back server.json using 200, record {ok: yes, schema_ready: stmts.power_nav_ready, not_found_logs: logs_out}
+end
+
+route "POST" "/api/admin/not-found-logs/{id}/resolve" using req
+  set auth to require_api_auth using stmts, req, "redirects:manage", yes
+  if not auth.ok
+    give back auth.response
+  end
+  if not stmts.power_nav_ready
+    give back ng_error using 503, "schema_not_migrated", "Milestone 5D navigation schema not migrated", ""
+  end
+  set nf_id to text.trim using req.params.id
+  set nf_row to data.one using stmts.power_nav.nf_get, record {mode: "id", sv: nf_id, limit_rows: 1, offset_rows: 0}
+  if nf_row is nothing
+    give back ng_error using 404, "not_found", "404 log entry not found", ""
+  end
+  set jres to ng_parse_json_body using req
+  if not jres.ok or (not (is_record_value using jres.data))
+    give back ng_error using 400, "invalid_json", "Request body must be a JSON object", ""
+  end
+  set payload to jres.data
+  if (not (payload has "target_path")) or (payload at "target_path") is nothing
+    give back ng_error using 422, "missing_target_path", "target_path is required", "target_path"
+  end
+
+  set src_chk to pn_validate_redirect_source using nf_row.request_path
+  if not src_chk.ok
+    give back ng_error using 422, src_chk.code, src_chk.error, "source_path"
+  end
+  set tgt_chk to pn_validate_redirect_target using (payload at "target_path")
+  if not tgt_chk.ok
+    give back ng_error using 422, tgt_chk.code, tgt_chk.error, "target_path"
+  end
+  set scode to 301
+  if payload has "status_code" and (payload at "status_code") is not nothing
+    set sc_res to ng_parse_strict_int64 using (payload at "status_code"), "status_code"
+    if not sc_res.ok or (sc_res.val is not 301 and sc_res.val is not 302)
+      give back ng_error using 422, "invalid_status_code", "status_code must be 301 or 302", "status_code"
+    end
+    set scode to sc_res.val
+  end
+  set notes_v to "Resolved from 404 Hit Monitor"
+  if payload has "notes" and (payload at "notes") is not nothing
+    set notes_v to text.trim using (text.from using (payload at "notes"))
+  end
+
+  set live_entry to data.one using stmts.get_entry, record {lookup: "path", iv: 0, sv: src_chk.path}
+  if live_entry is not nothing and live_entry.status is "published"
+    give back ng_error using 409, "entry_path_collision", "404 path now collides with a published entry", "source_path"
+  end
+  set dup_r to data.one using stmts.power_nav.redir_get, record {mode: "any_path", sv: src_chk.path}
+  if dup_r is not nothing
+    give back ng_error using 409, "duplicate_source_path", "A redirect rule for this path already exists", "source_path"
+  end
+
+  set cyc_chk to pn_detect_redirect_cycle using stmts, "", src_chk.path, tgt_chk.path
+  if not cyc_chk.ok
+    give back ng_error using 422, cyc_chk.code, cyc_chk.error, "target_path"
+  end
+
+  set now_ms to call ng_now_ms
+  set rid to "credir_" joined with (crypto.random_hex using 16)
+  set tx_p to data.begin using stmts.power_db
+  try
+    call data.execute using stmts.power_nav.redir_ins, record {id: rid, source_path: src_chk.path, target_path: tgt_chk.path, status_code: scode, is_active: 1, hit_count: 0, notes: notes_v, created_by: auth.session.user_id, created_at_ms: now_ms, updated_at_ms: now_ms, last_hit_at_ms: 0}, tx_p
+    call data.execute using stmts.power_nav.nf_upd, record {mode: "resolve", id: nf_row.id, request_path: nf_row.request_path, last_referrer: nf_row.last_referrer, resolved_redirect_id: rid, now_ms: now_ms}, tx_p
+    set created_r to data.one using stmts.power_nav.redir_get, record {mode: "id", sv: rid}, tx_p
+    set updated_nf to data.one using stmts.power_nav.nf_get, record {mode: "id", sv: nf_id, limit_rows: 1, offset_rows: 0}, tx_p
+    call data.commit using tx_p
+    call bump_cache_epoch using stmts, "cache_epoch:route"
+    call bump_cache_epoch using stmts, "cache_epoch:sitemap"
+    give back server.json using 201, record {ok: yes, redirect: (pn_format_redirect_record using created_r), not_found_log: (pn_format_nf_record using updated_nf)}
+  catch tx_err
+    call data.rollback using tx_p
+    give back ng_error using 500, "db_error", tx_err.message, ""
+  end
+end
+
 route "GET" "/api/{rest}" using req
   give back server.json using 404, record {error: "Unknown API endpoint", path: req.path}
 end
@@ -19337,13 +20516,14 @@ end
 route "GET" "/" using req
   call pe_run_editorial_scheduler_sweep using stmts, no, "cms-auto"
   set settings to get_site_settings_map using stmts
+  set home_vctx to build_visibility_ctx_from_req using stmts, req, {"route_slug": "", "route_type": "home", "current_path": "/"}
   set home_id_raw to settings at "home_entry_id"
   if home_id_raw is not ""
     try
       set home_id to text.to_integer using home_id_raw
       set home_entry to data.one using stmts.get_entry, record {lookup: "id", iv: home_id, sv: ""}
       if home_entry is not nothing and home_entry.status is "published"
-        give back render_single_entry using stmts, home_entry
+        give back render_single_entry_with_ctx using stmts, home_entry, home_vctx
       end
     catch err
     end
@@ -19363,7 +20543,11 @@ route "GET" "/" using req
     set cnt to text.from using qres.data.pagination.total_items
   end
   set summary to build_entries_summary using items
-  give back render_theme_page using stmts, "home", {"page_title": "Home", "meta_description": (settings at "site_tagline"), "published_count": cnt, "entries_summary": summary, "current_path": "/"}, 200, items
+  set page_d to {"page_title": "Home", "meta_description": (settings at "site_tagline"), "published_count": cnt, "entries_summary": summary, "current_path": "/"}
+  for each vk in (collections.keys using home_vctx)
+    set page_d to collections.put using page_d, vk, (home_vctx at vk)
+  end
+  give back render_theme_page using stmts, "home", page_d, 200, items
 end
 
 route "GET" "/category/{slug}" using req
@@ -19738,7 +20922,7 @@ route "GET" "/{slug}" using req
     give back render_theme_page using stmts, "archive", {"archive_label": archive_type.label_plural, "archive_slug": slug_norm, "meta_description": archive_type.label_plural joined with " archive", "entry_count": cnt, "published_count": cnt, "entries_summary": summary, "current_path": full_path}, 200, items
   end
 
-  give back resolve_public_path_with_ctx using stmts, full_path, (build_visibility_ctx_from_req using stmts, req, {"route_slug": slug_norm, "route_type": "single"})
+  give back resolve_public_path_with_req using stmts, req, full_path, (build_visibility_ctx_from_req using stmts, req, {"route_slug": slug_norm, "route_type": "single"})
 end
 
 route "GET" "/{type_prefix}/{slug}" using req
@@ -19754,7 +20938,12 @@ route "GET" "/{type_prefix}/{slug}" using req
     give back render_taxonomy_archive using stmts, tax_row, slug_norm, full_path, req
   end
 
-  give back resolve_public_path_with_ctx using stmts, full_path, (build_visibility_ctx_from_req using stmts, req, {"route_slug": slug_norm, "route_type": prefix_norm})
+  give back resolve_public_path_with_req using stmts, req, full_path, (build_visibility_ctx_from_req using stmts, req, {"route_slug": slug_norm, "route_type": prefix_norm})
+end
+
+route "GET" "/{p1}/{p2}/{p3}" using req
+  set full_path to "/" joined with (normalize_slug using req.params.p1) joined with "/" joined with (normalize_slug using req.params.p2) joined with "/" joined with (normalize_slug using req.params.p3)
+  give back resolve_public_path_with_req using stmts, req, full_path, (build_visibility_ctx_from_req using stmts, req, {"route_slug": (normalize_slug using req.params.p3), "route_type": (normalize_slug using req.params.p1)})
 end
 
 # ==============================================================================

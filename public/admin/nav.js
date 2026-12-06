@@ -131,6 +131,7 @@ export function buildNavModel(role, authorEnabled = false) {
   }
   if (role === "admin" || role === "editor") {
     more.push({ href: "/admin/forms", text: "Forms" });
+    more.push({ href: "/admin/redirects", text: "Redirects" });
     more.push({ href: "/admin/store/shoppers", text: "Shoppers" });
   }
   if (role === "admin") {
@@ -374,6 +375,7 @@ function getSearchRoutes(role) {
     routes.push(
       { label: "Forms & Submissions", keys: ["form", "forms", "submissions", "webhook"], path: "/admin/forms" },
       { label: "Navigation Menus", keys: ["menu", "menus", "nav"], path: "/admin/menus" },
+      { label: "Redirects & 404 Monitor", keys: ["redirect", "redirects", "301", "302", "404"], path: "/admin/redirects" },
       { label: "Taxonomies & Terms", keys: ["taxonomy", "taxonomies", "category", "tag"], path: "/admin/taxonomies" },
       { label: "Commerce", keys: ["commerce", "store", "shop", "product", "order", "coupon"], path: "/admin/store" },
       { label: "Shoppers Directory", keys: ["shopper", "shoppers", "directory", "customers"], path: "/admin/store/shoppers" }

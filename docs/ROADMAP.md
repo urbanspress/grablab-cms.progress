@@ -213,7 +213,7 @@ Scope:
 
 ## `v1.11.0` — Milestone 5D: Visual Menu, Navigation & Redirect Manager
 
-**Status:** Approved — Queued After `v1.10.0` ([`specifications/GRABLAB-POWER-SUITE-SPEC-001.md`](../specifications/GRABLAB-POWER-SUITE-SPEC-001.md); Backwards-Compatible `MINOR`)
+**Status:** Implemented & Verified in Working Tree — Awaiting Owner Visual Approval ([`specifications/GRABLAB-POWER-SUITE-SPEC-001.md`](../specifications/GRABLAB-POWER-SUITE-SPEC-001.md); Backwards-Compatible `MINOR`)
 
 Scope:
 - **Reversible Migration `011` (`cms_menus`, `cms_menu_items`, `cms_redirects`, `cms_not_found_logs`):** `TEXT` + `BIGINT` schema with `.down.sql` rollbacks preserving full `v0.4` `menus` compatibility.
