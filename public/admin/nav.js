@@ -126,6 +126,7 @@ export function buildNavModel(role, authorEnabled = false) {
 
   const more = [];
   if (role === "admin" || role === "editor" || role === "author") {
+    more.push({ href: "/admin/editorial", text: "Editorial" });
     more.push({ href: "/admin/messages", text: "Messages" });
   }
   if (role === "admin" || role === "editor") {

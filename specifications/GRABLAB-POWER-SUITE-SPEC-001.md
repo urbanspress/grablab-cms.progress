@@ -1,48 +1,49 @@
-# GRABLAB-POWER-SUITE-SPEC-001 · GrabLab CMS Power Suite (`v1.8.0` – `v1.12.0`)
+# GRABLAB-POWER-SUITE-SPEC-001 · GrabLab CMS Power Suite (`v1.8.0` – `v1.13.0`)
 
 **Document ID:** `GRABLAB-POWER-SUITE-SPEC-001`  
-**Status:** Approved — Milestone 5A (`v1.8.0`) Active (`Q1–Q5` Owner Confirmed 2026-12-06)  
-**Versions Covered:** `v1.8.0`, `v1.9.0`, `v1.10.0`, `v1.11.0`, `v1.12.0` (Milestones `5A`–`5E`)  
+**Status:** Approved — Milestones `5A`–`5E` Approved (`Q1–Q5` Confirmed 2026-12-06); Milestone `5F` (`v1.13.0`) Appended for Review  
+**Versions Covered:** `v1.8.0`, `v1.9.0`, `v1.10.0`, `v1.11.0`, `v1.12.0`, `v1.13.0` (Milestones `5A`–`5F`)  
 **SemVer Tier:** Backwards-Compatible `MINOR` releases (`1.x.0`) per `ADR-027c`  
 **Platform Baseline:** GRAB `v1.1.0` (`grab` CLI, `Grisp`, `use data`, `use cache`, `server.asset`, `grab mcp`) + Grex JS `v1.0.0` + Go `1.26` (`CGO_ENABLED=0`)  
 **Target Repository:** `urbanspress/grablab-cms.progress` (`C:\Development\grablab-cms.progress`)  
 **Last Updated:** 2026-12-06  
 
 > [!NOTE]
-> **Owner Approval & Build Sequence (`2026-12-06`):** Project owner approved `GRABLAB-POWER-SUITE-SPEC-001` with confirmed decisions `Q1–Q5`, authorizing sequential execution starting with **Milestone 5A (`v1.8.0`)**. Milestones `5B`–`5E` proceed one release at a time after each milestone passes all Windows + Ubuntu 24.04 WSL gates and Owner Visual Approval.
+> **Owner Approval & Build Sequence (`2026-12-06`):** Project owner approved `GRABLAB-POWER-SUITE-SPEC-001` with confirmed decisions `Q1–Q5`, authorizing sequential execution starting with **Milestone 5A (`v1.8.0`)** followed by **Milestone 5B (`v1.9.0`)**. Milestones `5C`–`5F` proceed one release at a time after each milestone passes all Windows + Ubuntu 24.04 WSL gates and Owner Visual Approval.
 
 ---
 
 ## 1. Executive Summary & Core Non-Negotiable Invariants
 
 ### 1.1 Plain-English Overview
-GrabLab CMS `v1.0.0`–`v1.7.0` established the zero-plugin content core, exclusive active theme engine, e-commerce, author publishing, universal profile studio, PostgreSQL 18 visual query loops, and automated site health monitoring. The **GrabLab CMS Power Suite (`v1.8.0`–`v1.12.0`)** turns GrabLab into a complete, self-hosted, modern publishing platform across five backwards-compatible `MINOR` releases—without ever introducing third-party plugin loaders or legacy WordPress clutter:
+GrabLab CMS `v1.0.0`–`v1.7.0` established the zero-plugin content core, exclusive active theme engine, e-commerce, author publishing, universal profile studio, PostgreSQL 18 visual query loops, and automated site health monitoring. The **GrabLab CMS Power Suite (`v1.8.0`–`v1.13.0`)** turns GrabLab into a complete, self-hosted, modern publishing platform across six backwards-compatible `MINOR` releases—without ever introducing third-party plugin loaders or legacy WordPress clutter:
 
 1. **Milestone 5A (`v1.8.0`) — Visual Form Builder & Submission Workflows:** Drag/keyboard 3-pane form studio, spam-hardened public submissions, HMAC-SHA256 webhooks, and a Shopify-style Submissions Inbox with CSV export.
 2. **Milestone 5B (`v1.9.0`) — Multi-Role Editorial & Approval Workflows:** `draft -> in_review -> approved -> scheduled -> published` governance, multi-worker leased publish/unpublish scheduler, slide-over inline review threads, and side-by-side revision diffs with 1-click restore.
 3. **Milestone 5C (`v1.10.0`) — Smart Media & Digital Asset Vault:** Foldered Bento asset browser, interactive `int64` basis-point focal-point crosshair picker, offline `CGO_ENABLED=0` WebP variant generation, mandatory WCAG alt-text gate, and signed/expiring download tokens (local + S3/Backblaze B2).
 4. **Milestone 5D (`v1.11.0`) — Visual Menu, Navigation & Redirect Manager:** 3-pane nested menu builder with server-evaluated conditional visibility per item, `301`/`302` redirect engine with loop protection, and a bounded 404 hit logger with 1-click redirect creation.
 5. **Milestone 5E (`v1.12.0`) — Multi-Language (`i18n`) Content & Automated SEO / Sitemap Engine:** Side-by-side locale switcher, automatic `hreflang` alternates, dynamic `/sitemap.xml` and `/robots.txt`, and a 3-pane live Google Search snippet preview + XSS-safe JSON-LD schema studio (`Article`, `Product`, `Book`, `FAQ`).
+6. **Milestone 5F (`v1.13.0`) — Google Docs-Style Studio Post Editor, Gutenberg-Style GrexBuilder Block Inserter, RankMath Live Grader & Demographic-Aware Grex AI Writing Co-Pilot:** Distraction-free semantic post canvas (`<article>`, `<section>`, `<header>`, `<blockquote>`, `<figure>`) with sticky toolbar, `/block` + `+` GrexBuilder/Synced/Query/Form block inserter, right-hand Featured Image + Dynamic Data Tags + clickable Outline, real-time `int64` `0–100` SEO/Readability/Goal grader, and demographic-aware offline Ollama `qwen4` / deterministic playbook writing co-pilot behind 1-click Undo / `SHA-256` snapshots.
 
 ### 1.2 Non-Negotiable House & Architecture Standards
-Every file, schema, endpoint, and UI screen delivered under Milestones `5A`–`5E` MUST obey all six core invariants below:
+Every file, schema, endpoint, and UI screen delivered under Milestones `5A`–`5F` MUST obey all six core invariants below:
 
 1. **Zero-Plugin Core + Exclusive Active Theme (`GRABLAB-EXPERT.md` §1–§2):**
    - Zero third-party plugin loaders, zero runtime code evaluation, zero mystery shortcodes.
-   - All five capabilities live natively inside core `.grab` modules, `internal/power/*` Go packages, reversible `008`–`012` migrations, and pure `Grex JS v1.0.0` admin assets.
+   - All six capabilities live natively inside core `.grab` modules, `internal/power/*` Go packages, reversible `008`–`013` migrations, and pure `Grex JS v1.0.0` admin assets.
    - Only one theme is active at any time; inactive themes remain completely inert.
 2. **Pure `CGO_ENABLED=0` Go + GRAB + Grex JS Hygiene:**
    - **Zero `<div>` soup:** `divCount === 0` across every template, form, drawer, preview, and admin workspace.
    - **Zero unsafe DOM/CSS injection:** `innerHTMLWriteCount === 0`, `eval()` / `new Function()` count `=== 0`, and `inlineStyleCount === 0` (zero `style=""` attributes; dynamic geometry, progress bars, and crosshair coordinates MUST use semantic `<progress>`, CSS classes/tokens, or SVG `setAttribute(...)`).
    - **Single-Source SVG Icons:** All workspace icons come strictly from `createElementNS` helpers in `public/admin/icons.js` (never raw `<svg>` HTML strings).
 3. **Database Parity, `TEXT` Columns & Exact `int64` / `ADR-025c` Arithmetic:**
-   - Every migration (`008`–`012`) ships with **PostgreSQL 18 (`pgx/v5` parameterized `$1..$N`)**, **SQLite (`modernc.org/sqlite`)**, and **MariaDB** parity, plus paired **`.down.sql`** rollback scripts (`008`–`012` for SQLite and PostgreSQL 18).
-   - **Zero `VARCHAR(n)` columns** in new `008`–`012` tables: use `TEXT` for all string identifiers, slugs, enums (`CHECK` constraints), timestamps/JSON payloads, and **`BIGINT`** (`int64`) for all numeric fields (UTC millisecond timestamps, basis points `0..10000`, byte sizes, pixel dimensions, hit counts, sort orders, fence tokens).
+   - Every migration (`008`–`013`) ships with **PostgreSQL 18 (`pgx/v5` parameterized `$1..$N`)**, **SQLite (`modernc.org/sqlite`)**, and **MariaDB** parity, plus paired **`.down.sql`** rollback scripts (`008`–`013` for SQLite and PostgreSQL 18).
+   - **Zero `VARCHAR(n)` columns** in new `008`–`013` tables: use `TEXT` for all string identifiers, slugs, enums (`CHECK` constraints), timestamps/JSON payloads, and **`BIGINT`** (`int64`) for all numeric fields (UTC millisecond timestamps, basis points `0..10000`, byte sizes, pixel dimensions, hit counts, sort orders, fence tokens, SEO/readability pillar scores).
    - Every wire response exposing numeric values or basis-point coordinates uses exact `int64` math paired with **`ADR-025c` base-10 wire strings** (zero `float64` coercion for counts, dimensions, percentages, or prices).
 4. **GRAB 128-Prepared-Statement Budget Architecture (`power_db` Split + Mode Multiplexing):**
    - **Pre-Implementation Contract Verification (`grab.progress/internal/data/manager.go`):** `src/app.grab`'s primary `db` handle (`"main"`) sits at **127 / 128** startup prepared statements post-Milestone 4B, and GRAB enforces `len(p.statements) < 128` per connection pool alias (`m.pools[alias]`).
-   - **Mandatory Architectural Pattern:** Open a dedicated secondary database pool alias (`set power_db to data.open using "power"`, falling back gracefully if `"power"` is not granted) for Power Suite `5A`–`5E` operations, keeping `db` (`"main"`) strictly at `127 / 128` and bounding `power_db <= 60` (`< 128`).
-   - Each milestone (`5A`–`5E`) is strictly budgeted to **`<= 12` consolidated mode-multiplexed prepared statements** on `power_db` (matching the established `(:mode = ...)` pattern in `src/app.grab`), backed by pure-Go `internal/power/<module>` packages (`pgx/v5` `$1..$N` and `modernc.org/sqlite` parity) for complex compilation, validation, diffing, HMAC signing, WebP processing, visibility pruning, and XML/JSON-LD generation.
+   - **Mandatory Architectural Pattern:** Open a dedicated secondary database pool alias (`set power_db to data.open using "power"`, falling back gracefully if `"power"` is not granted) for Power Suite `5A`–`5F` operations, keeping `db` (`"main"`) strictly at `127 / 128` and bounding `power_db <= 72` (`< 128`).
+   - Each milestone (`5A`–`5F`) is strictly budgeted to **`<= 12` consolidated mode-multiplexed prepared statements** on `power_db` (matching the established `(:mode = ...)` pattern in `src/app.grab`), backed by pure-Go `internal/power/<module>` packages (`pgx/v5` `$1..$N` and `modernc.org/sqlite` parity) for complex compilation, validation, diffing, HMAC signing, WebP processing, visibility pruning, XML/JSON-LD generation, and RankMath/Flesch-Kincaid `int64` scoring.
 5. **Plain-English Top-of-File Header Comments:**
    - Every new `.go`, `.grab`, `.sql`, `.js`, `.css`, and `.mjs` file MUST begin with two plain-English lines:
      - `# What this file does:` (or `//` / `--` / `/*`)
@@ -391,16 +392,85 @@ Milestones **5A (Visual Form Builder)**, **5D (Nested Menu Builder)**, and **5E 
 
 ---
 
-## 8. Cross-Milestone Verification, Release & Visual Approval Gates
+## 8. Milestone 5F (`v1.13.0`) — Google Docs-Style Studio Post Editor, Gutenberg-Style GrexBuilder Block Inserter, RankMath Live Grader & Demographic-Aware Grex AI Writing Co-Pilot
 
-Every milestone (`5A` through `5E`) ships sequentially as its own verified `MINOR` release (`v1.8.0` -> `v1.9.0` -> `v1.10.0` -> `v1.11.0` -> `v1.12.0`) and MUST pass **100%** of these gates before promotion:
+### 8.1 Reversible Migration `013`
+- **Migration Files:**
+  - `migrations/013_power_studio_editor.grab` (SQLite)
+  - `migrations/013_power_studio_editor_postgres.grab` (PostgreSQL 18)
+  - `migrations/013_power_studio_editor_mariadb.grab` (MariaDB)
+  - `migrations/013_power_studio_editor.down.sql` (SQLite rollback)
+  - `migrations/013_power_studio_editor_postgres.down.sql` (PostgreSQL 18 rollback)
+- **Schema (`TEXT` + `BIGINT`, zero `VARCHAR(n)`):**
+
+| Table | Key Columns & Constraints |
+|---|---|
+| `cms_post_blocks` | `id TEXT PRIMARY KEY`, `entry_id BIGINT NOT NULL REFERENCES entries(id) ON DELETE CASCADE`, `parent_block_id TEXT NULL`, `block_kind TEXT NOT NULL CHECK (block_kind IN ('paragraph','heading','quote','list','figure','code','grex_block','synced_component','query_loop','form_embed'))`, `block_ref_slug TEXT NOT NULL DEFAULT ''`, `attrs_json TEXT NOT NULL DEFAULT '{}'`, `content_text TEXT NOT NULL DEFAULT ''`, `sort_order BIGINT NOT NULL DEFAULT 0 CHECK (sort_order >= 0)`, `created_at_ms BIGINT NOT NULL CHECK (created_at_ms >= 0)`, `updated_at_ms BIGINT NOT NULL CHECK (updated_at_ms >= 0)` |
+| `cms_editor_goals` | `entry_id BIGINT PRIMARY KEY REFERENCES entries(id) ON DELETE CASCADE`, `goal_kind TEXT NOT NULL DEFAULT 'educational_guide' CHECK (goal_kind IN ('newsletter_signup','product_sale','lead_form','educational_guide','thought_leadership'))`, `focus_keyword TEXT NOT NULL DEFAULT ''`, `cta_target_url TEXT NOT NULL DEFAULT ''`, `cta_label TEXT NOT NULL DEFAULT ''`, `demographic_role TEXT NOT NULL DEFAULT ''`, `demographic_level TEXT NOT NULL DEFAULT 'general' CHECK (demographic_level IN ('beginner','intermediate','executive','technical','general'))`, `demographic_industry TEXT NOT NULL DEFAULT ''`, `demographic_pain_point TEXT NOT NULL DEFAULT ''`, `featured_media_id BIGINT NULL REFERENCES media(id) ON DELETE SET NULL`, `score_total BIGINT NOT NULL DEFAULT 0 CHECK (score_total BETWEEN 0 AND 100)`, `score_hook BIGINT NOT NULL DEFAULT 0 CHECK (score_hook BETWEEN 0 AND 25)`, `score_readability BIGINT NOT NULL DEFAULT 0 CHECK (score_readability BETWEEN 0 AND 25)`, `score_seo_links BIGINT NOT NULL DEFAULT 0 CHECK (score_seo_links BETWEEN 0 AND 25)`, `score_cta_goal BIGINT NOT NULL DEFAULT 0 CHECK (score_cta_goal BETWEEN 0 AND 25)`, `flesch_kincaid_bps BIGINT NOT NULL DEFAULT 0 CHECK (flesch_kincaid_bps >= 0)`, `word_count BIGINT NOT NULL DEFAULT 0 CHECK (word_count >= 0)`, `updated_at_ms BIGINT NOT NULL CHECK (updated_at_ms >= 0)` |
+| `cms_ai_copilot_snapshots` | `id TEXT PRIMARY KEY`, `entry_id BIGINT NOT NULL REFERENCES entries(id) ON DELETE CASCADE`, `block_id TEXT NOT NULL DEFAULT ''`, `provider TEXT NOT NULL CHECK (provider IN ('ollama_qwen4','deterministic_playbook'))`, `prompt_summary TEXT NOT NULL DEFAULT ''`, `before_blocks_json TEXT NOT NULL`, `after_blocks_json TEXT NOT NULL`, `before_sha256 TEXT NOT NULL`, `after_sha256 TEXT NOT NULL`, `status TEXT NOT NULL DEFAULT 'applied' CHECK (status IN ('preview','applied','reverted'))`, `created_by BIGINT NULL REFERENCES users(id) ON DELETE SET NULL`, `created_at_ms BIGINT NOT NULL CHECK (created_at_ms >= 0)`, `reverted_at_ms BIGINT NOT NULL DEFAULT 0 CHECK (reverted_at_ms >= 0)` |
+
+- **Indexes:** `idx_cms_post_blocks_entry(entry_id, sort_order)`, `idx_cms_editor_goals_score(score_total, updated_at_ms)`, `idx_cms_ai_copilot_entry(entry_id, created_at_ms)`.
+- **`.down.sql` Rollback:** Drops the three indexes and `cms_ai_copilot_snapshots`, `cms_editor_goals`, `cms_post_blocks` inside `BEGIN; ... COMMIT;`.
+
+### 8.2 Distraction-Free Google Docs-Style Semantic Post Canvas & GrexBuilder Block Inserter
+- **Pure Semantic HTML5 Canvas (`divCount === 0`, `innerHTMLWriteCount === 0`, zero inline `style=""`):**
+  - Renders an uncluttered, centered Google Docs-style editing surface built strictly from `<main>`, `<header>`, `<article>`, `<section>`, `<blockquote>`, `<figure>`, `<figcaption>`, `<p>`, `<h2>`–`<h4>`, `<ol>`/`<ul>`/`<li>`, and `<pre><code>`.
+  - **Sticky Formatting Toolbar:** Top-pinned semantic `<menu>` / `<nav aria-label="Post formatting toolbar">` with single-source `createElementNS` SVG icons (`public/admin/icons.js`), Undo/Redo, Heading/Paragraph/Quote/List transforms, Link & Dynamic Data Tag picker, and Live Preview / Editorial Submit (`5B`) actions.
+- **Gutenberg-Style `/` Slash-Command & `+` Block Inserter:**
+  - Pressing `/` at the start of an empty block or activating the inline `+` button opens an accessible `role="listbox"` block inserter supporting full keyboard navigation (`ArrowUp`, `ArrowDown`, `Enter`, `Escape` focus restoration) across four block families:
+    1. **Custom GrexBuilder Blocks:** Loaded strictly from validated `themes/<active>/blocks.json` + `grex.elements.json` manifests (zero `<div>`, zero arbitrary scripts).
+    2. **Global Synced `<grab-component>` Blocks:** Inserts reusable synced components (`synced_components` from Milestone `v1.6.0`), recording `synced_component_usages` and rendering live previews.
+    3. **Visual Query Loops:** Inserts allowlisted `query_loops` (`v1.6.0`) directly inside posts/pages.
+    4. **Forms (`5A`):** Inserts published `cms_forms` (`v1.8.0`) as live semantic `<form><fieldset>` blocks.
+  - Block saves compile deterministically into sanitized `entries.body_html` and create immutable `5B` `cms_entry_revisions` snapshots.
+
+### 8.3 Right-Hand Studio Inspector (`Featured Image`, `Dynamic Data Tags`, `Post Structure Outline`)
+- **Featured Image Card:** Wired directly to the Smart Media Vault (`5C` `cms_media_asset_meta`), displaying the active WebP thumbnail, exact `(focal_x_bps, focal_y_bps)` coordinates (`tabular-nums`), and an enforced WCAG `alt_text` / `is_decorative` badge (`422` pre-publish warning if missing).
+- **Dynamic Data Tags:** Contextual click-or-keyboard tag inserter supporting allowlisted bindings (`{author.name}`, `{product.price_cents}`, `{entry.published_date}`, `{site.name}`, `{entry.reading_minutes}`) evaluated safely with context-aware escaping and `ADR-025c` exact string formatting.
+- **Live Clickable Post Structure Outline:** Real-time heading (`H1`–`H4`) and embedded block tree (`<nav aria-label="Post structure outline">`) showing live word count, reading time (`tabular-nums`), and instant scroll/focus jump to any block in `<article>`.
+
+### 8.4 Real-Time RankMath-Style `0–100` SEO, Readability & Goal-Alignment Meter (`internal/power/studio`)
+- **Statement Budget:** `<= 12` consolidated mode-multiplexed statements on `power_db`.
+- **Exact `int64` Scoring Engine (`internal/power/studio/grader.go`):**
+  - Zero `float64` in API payloads; emits integer subscores (`0–25` each, total `0–100`), `ADR-025c` base-10 wire strings, and `flesch_kincaid_bps` (`0..10000` basis points):
+    1. **Title & Hook (`0–25`):** Focus keyword presence, optimal length (`40–60` chars), opening hook strength, and duplicate-heading avoidance.
+    2. **Flesch-Kincaid Readability (`0–25`):** Pure `int64` syllable/word/sentence formula, short-paragraph cadence (`<= 120` words/paragraph), transition cues, and passive-voice ratio bounds.
+    3. **On-Page SEO & Links (`0–25`):** Clean H2/H3 structure, internal/external link coverage, meta title/description bounds, and `5C` image alt-text compliance.
+    4. **CTA Goal Alignment (`0–25`):** Verifies alignment between `cms_editor_goals.goal_kind` (`newsletter_signup`, `product_sale`, `lead_form`, `educational_guide`, `thought_leadership`), embedded `5A` Form / Product CTA / target URL, and closing call-to-action placement.
+  - Visualized in the right `<aside>` via a single-source `createElementNS` `0–100` radial ring (`createHealthRing`) and 4 semantic `<progress>` pillar bars (`tabular-nums`).
+
+### 8.5 Demographic-Aware & Goal-Driven Grex AI Writing Co-Pilot
+- **Goal & Target Reader Setup Card:** Lets the author define **Entry Title**, **Goal** (`goal_kind` + `cta_target_url` + `cta_label`), and **Target Reader Demographic** (`demographic_role`, `demographic_level`, `demographic_industry`, `demographic_pain_point`) persisted in `cms_editor_goals`.
+- **Section-by-Section Contextual Suggestions:** Analyzes the active block, surrounding outline, `grex_site_memory` (`v1.7.0` brand voice & forbidden terms), and target reader demographic to propose targeted headline hooks, opening paragraphs, transition bridges, FAQ/proof blocks, and goal-aligned CTAs.
+- **Offline Ollama `qwen4` + Deterministic Playbook Engine:**
+  - When enabled, calls local **Ollama (`qwen4`)** strictly via `GRAB-E402` loopback allowlist (`http://127.0.0.1:11434/api/generate`), never leaking site secrets or PII.
+  - Automatically falls back to (or runs directly in) a fast, deterministic **Offline Playbook Engine** (`internal/power/studio/copilot.go`) so offline/CI/air-gapped environments receive structured, demographic-tailored suggestions with zero network dependency.
+- **1-Click Undo & `SHA-256` Snapshot Protection:**
+  - Applying any AI suggestion records `before_blocks_json`, `after_blocks_json`, `before_sha256`, and `after_sha256` inside `cms_ai_copilot_snapshots` (plus an incremental `5B` `cms_entry_revisions` entry).
+  - Clicking **1-Click Undo** (`POST /api/admin/entries/:id/studio/copilot/:snap_id/undo`) atomically restores `before_blocks_json` (verifying `before_sha256`), marks the snapshot `reverted`, and refreshes the RankMath live meter.
+
+### 8.6 API Contracts & UI Blueprint
+| Method & Route | Auth / Cap | Behavior & Guardrails |
+|---|---|---|
+| `GET /admin/entries/:id/studio` | `admin`, `editor`, `author` (own) | Renders the distraction-free Google Docs-Style Studio Post Editor (`divCount === 0`, `innerHTMLWriteCount === 0`, zero `style=""`). |
+| `GET/PUT /api/admin/entries/:id/studio` | `admin`, `editor`, `author` (own) + CSRF | Reads or atomically saves `cms_post_blocks` + `cms_editor_goals`, recompiles sanitized `entries.body_html`, writes a `5B` revision, and returns updated `int64` RankMath scores. |
+| `POST /api/admin/entries/:id/studio/grade` | `admin`, `editor`, `author` (own) + CSRF | Evaluates live RankMath `0–100` score + per-pillar checklist without mutating DB state. |
+| `POST /api/admin/entries/:id/studio/copilot/suggest` | `admin`, `editor`, `author` (own) + CSRF | Generates section-by-section demographic-aware suggestions via Ollama `qwen4` or deterministic playbook. |
+| `POST /api/admin/entries/:id/studio/copilot/apply` | `admin`, `editor`, `author` (own) + CSRF | Applies a previewed suggestion, stores `before_sha256`/`after_sha256` in `cms_ai_copilot_snapshots`, and updates `cms_post_blocks`. |
+| `POST /api/admin/entries/:id/studio/copilot/:snap_id/undo` | `admin`, `editor`, `author` (own) + CSRF | 1-click restores `before_blocks_json` verified by `before_sha256` and invalidates `use cache`. |
+
+---
+
+## 9. Cross-Milestone Verification, Release & Visual Approval Gates
+
+Every milestone (`5A` through `5F`) ships sequentially as its own verified `MINOR` release (`v1.8.0` -> `v1.9.0` -> `v1.10.0` -> `v1.11.0` -> `v1.12.0` -> `v1.13.0`) and MUST pass **100%** of these gates before promotion:
 
 1. **Native Windows Gate (`CGO_ENABLED=0`):**
    - `CGO_ENABLED=0 go test -count=1 ./...` (covering Go packages `internal/power/*`, SQLite `modernc.org/sqlite` execution, PostgreSQL 18 schema parity + `.down.sql` reversibility checks, and exact `int64` / `ADR-025c` vector tests).
    - `grab check --platform-config grab.platform.json src/app.grab` + canonical `grab format` byte-for-byte parity across all `.grab` files.
    - Automated prepared-statement ceiling check confirming `db <= 127` and `power_db <= 128`.
-   - `node --test tests/*.test.js` + per-milestone DOM & WCAG AA/AAA audits (`tests/power_5a_dom_audit.mjs` .. `tests/power_5e_dom_audit.mjs` verifying `divCount === 0`, `innerHTMLWriteCount === 0`, `inlineStyleCount === 0`, `createElementNS` SVG icons, full keyboard navigation + focus restoration, and Light + Dark contrast).
-   - Python end-to-end suites (`tests/release_v100_test.py` .. `tests/release_v1120_test.py`, verifying zero regression on `v1.0`–`v1.7` contracts).
+   - `node --test tests/*.test.js` + per-milestone DOM & WCAG AA/AAA audits (`tests/power_5a_dom_audit.mjs` .. `tests/power_5f_dom_audit.mjs` verifying `divCount === 0`, `innerHTMLWriteCount === 0`, `inlineStyleCount === 0`, `createElementNS` SVG icons, full keyboard navigation + focus restoration, and Light + Dark contrast).
+   - Python end-to-end suites (`tests/release_v100_test.py` .. `tests/release_v1130_test.py`, verifying zero regression on `v1.0`–`v1.7` contracts).
 2. **Cross-OS Ubuntu 24.04 WSL Gate (`CGO_ENABLED=0`):**
    - `CGO_ENABLED=0 GOOS=linux go build ./...`
    - `wsl -d Ubuntu-24.04 -- bash -lc "cd /mnt/c/Development/grablab-cms.progress && CGO_ENABLED=0 go test -count=1 ./... && python3 tests/release_v1x0_test.py"`
@@ -412,7 +482,7 @@ Every milestone (`5A` through `5E`) ships sequentially as its own verified `MINO
 
 ---
 
-## 9. Confirmed Owner Decisions (`Q1–Q5`) & Approval Record
+## 10. Confirmed Owner Decisions (`Q1–Q5`) & Approval Record
 
 The project owner reviewed and approved all five defaults on **2026-12-06**:
 
@@ -420,9 +490,9 @@ The project owner reviewed and approved all five defaults on **2026-12-06**:
 - **Q2 (Media & Storage — `5C`):** Confirmed — Keep **`320 / 640 / 1024 / 1600 px`** WebP defaults and **local storage by default**, with S3 / Backblaze B2 strictly opt-in via `.env`.
 - **Q3 (Editorial Approval — `5B`):** Confirmed — Always require an **Editor** or **Admin** to approve/publish an **Author's** draft (`draft -> in_review -> approved -> scheduled -> published`).
 - **Q4 (Locale URLs — `5E`):** Confirmed — Keep primary default language (`en`) at clean root URLs (`/about`) and prefix added languages (`/es/about`, `/fr/about`).
-- **Q5 (Build Order & Safe Updater — `5A`–`5E`):** Confirmed — Build, verify, and visually review **one milestone at a time** (`5A -> 5B -> 5C -> 5D -> 5E`), and include a **1-Click Safe GrabLab Updater** (`/admin/updates` checking `urbanspress/grablab-cms.stable`, verifying `SHA256SUMS.txt`, creating an automatic `SHA-256` + `.down.sql` backup snapshot, and supporting 1-click rollback) in **Milestone 5E (`v1.12.0`)**.
+- **Q5 (Build Order & Safe Updater — `5A`–`5F`):** Confirmed — Build, verify, and visually review **one milestone at a time** (`5A -> 5B -> 5C -> 5D -> 5E -> 5F`), and include a **1-Click Safe GrabLab Updater** (`/admin/updates` checking `urbanspress/grablab-cms.stable`, verifying `SHA256SUMS.txt`, creating an automatic `SHA-256` + `.down.sql` backup snapshot, and supporting 1-click rollback) in **Milestone 5E (`v1.12.0`)**.
 
 ---
 
 ### Sign-Off Status
-- **Current Status:** `Approved` (`2026-12-06`) — Milestone `5A` (`v1.8.0`) authorized for implementation; Milestones `5B`–`5E` execute sequentially after each preceding milestone passes Windows + Ubuntu 24.04 WSL gates and Owner Visual Approval.
+- **Current Status:** `Approved` (`5A`–`5E`, `2026-12-06`) — Milestone `5A` (`v1.8.0`) verified; Milestone `5B` (`v1.9.0`) active; Milestones `5C`–`5E` execute sequentially after each preceding milestone passes Windows + Ubuntu 24.04 WSL gates and Owner Visual Approval; Milestone `5F` (`v1.13.0`) appended for sequential execution after `5E`.

@@ -24,6 +24,11 @@ const ICON_PATHS = Object.freeze({
   replay: "M1 4v6h6M3.51 15a9 9 0 1 0 2.13-9.36L1 10",
   close: "M18 6L6 18M6 6l12 12",
   sliders: "M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3M1 14h6m2-6h6m2 8h6",
+  clock: "M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 5v5l3 3",
+  calendar: "M19 4H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zM16 2v4M8 2v4M3 10h18",
+  comment: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z",
+  gitDiff: "M18 18a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 6a3 3 0 1 0 0 6 3 3 0 0 0 0-6zm7 1h3a2 2 0 0 1 2 2v3m-7 5H8a2 2 0 0 1-2-2v-3",
+  send: "M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z",
 });
 
 /**

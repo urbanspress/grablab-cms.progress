@@ -257,9 +257,15 @@ function mountEntries(root, api, role, pageMode = "entries") {
   });
   const statusOptions =
     role === "author"
-      ? [{ value: "draft", label: "Draft (Authors cannot publish)" }]
+      ? [
+          { value: "draft", label: "Draft" },
+          { value: "in_review", label: "In Review (Submit for Approval)" },
+        ]
       : [
           { value: "draft", label: "Draft" },
+          { value: "in_review", label: "In Review" },
+          { value: "approved", label: "Approved" },
+          { value: "scheduled", label: "Scheduled" },
           { value: "published", label: "Published" },
           { value: "archived", label: "Archived" },
         ];
@@ -387,6 +393,9 @@ function mountEntries(root, api, role, pageMode = "entries") {
       options: [
         { value: "all", label: "All Statuses" },
         { value: "published", label: "Published" },
+        { value: "scheduled", label: "Scheduled" },
+        { value: "approved", label: "Approved" },
+        { value: "in_review", label: "In Review" },
         { value: "draft", label: "Draft" },
         { value: "archived", label: "Archived" },
       ],
@@ -1841,6 +1850,9 @@ function resolveAdminRoute(pathname) {
   if (clean === "/admin/messages") {
     return { page: "messages", title: "Messages & Site Health", subtitle: "Scheduled Grex AI 0-100 health scorecards, Preview & Fix actions, and Brand & Site Memory" };
   }
+  if (clean === "/admin/editorial") {
+    return { page: "editorial", title: "Editorial & Approvals", subtitle: "Multi-role review queue, scheduled publishing, inline comment threads, and revision diffs" };
+  }
   if (clean === "/admin/forms") {
     return { page: "forms", title: "Forms & Submissions", subtitle: "Visual form studio, spam protection, webhook delivery logs, and submissions inbox" };
   }
@@ -1917,6 +1929,11 @@ function mountAdminView(page, root, api, role) {
   } else if (page === "messages") {
     import("./messages.js").then((mod) => {
       const view = mod.mountMessages(root, api, role);
+      activeViewDispose = () => view.dispose();
+    });
+  } else if (page === "editorial") {
+    import("./editorial.js").then((mod) => {
+      const view = mod.mountEditorial(root, api, role);
       activeViewDispose = () => view.dispose();
     });
   } else if (page === "forms") {

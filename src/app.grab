@@ -246,7 +246,28 @@ end
 
 set power_forms_stmts to try_prepare_power_forms_stmts using power_db_ctx.db
 
-set stmts to record {db: db, power_db: power_db_ctx.db, power_db_alias: power_db_ctx.alias, power_db_dedicated: power_db_ctx.dedicated, power_forms_ready: power_forms_stmts.ready, power_forms: power_forms_stmts, cms_cache: cms_cache, commerce_ready: commerce_stmts.ready, commerce: commerce_stmts, author_ready: author_stmts.ready, author: author_stmts, nextgen_ready: nextgen_stmts.ready, nextgen: nextgen_stmts, health_ready: health_stmts.ready, health: health_stmts, get_setting: stmt_get_setting, upsert_setting_update: stmt_upsert_setting_update, upsert_setting_insert: stmt_upsert_setting_insert, get_type: stmt_get_type, insert_type: stmt_insert_type, get_field_by_key: stmt_get_field_by_key, insert_field: stmt_insert_field, get_entry: stmt_get_entry, insert_entry: stmt_insert_entry, update_entry: stmt_update_entry, delete_entry: stmt_delete_entry, query_entries_by_term: stmt_query_entries_by_term, query_entries: stmt_query_entries, find_redirect_by_old_path: stmt_find_redirect_by_old_path, delete_redirect: stmt_delete_redirect, insert_redirect: stmt_insert_redirect, get_theme: stmt_get_theme, insert_theme: stmt_insert_theme, update_theme: stmt_update_theme, get_user: stmt_get_user, insert_user: stmt_insert_user, update_user: stmt_update_user, get_oauth: stmt_get_oauth, insert_oauth: stmt_insert_oauth, update_oauth: stmt_update_oauth, get_session_with_user: stmt_get_session_with_user, insert_session: stmt_insert_session, touch_session: stmt_touch_session, delete_sessions: stmt_delete_sessions, list_media: stmt_list_media, insert_media: stmt_insert_media, update_media: stmt_update_media, delete_media: stmt_delete_media, get_menu: stmt_get_menu, insert_menu: stmt_insert_menu, update_menu: stmt_update_menu, delete_menu: stmt_delete_menu, list_menu_items_by_menu: stmt_list_menu_items_by_menu, insert_menu_item: stmt_insert_menu_item, delete_menu_items: stmt_delete_menu_items, get_taxonomy: stmt_get_taxonomy, insert_taxonomy: stmt_insert_taxonomy, delete_taxonomy: stmt_delete_taxonomy, get_term: stmt_get_term, insert_term: stmt_insert_term, delete_term: stmt_delete_term, list_entry_terms: stmt_list_entry_terms, delete_entry_terms_by_entry: stmt_delete_entry_terms_by_entry, insert_entry_term: stmt_insert_entry_term}
+make try_prepare_power_editorial_stmts using target_db
+  try
+    set pe_rev_get to data.prepare using target_db, "SELECT id, entry_id, reviewer_user_id, author_user_id, from_status, to_status, decision, field_anchor, comment_text, is_resolved, created_at_ms, updated_at_ms FROM cms_editorial_reviews WHERE (:mode = 'all') OR (:mode = 'entry' AND entry_id = :entry_id) OR (:mode = 'id' AND id = :sv AND entry_id = :entry_id) ORDER BY created_at_ms ASC, id ASC LIMIT :limit_rows", record {params: record {mode: "text", entry_id: "integer", sv: "text", limit_rows: "integer"}, columns: record {id: "text", entry_id: "integer", reviewer_user_id: record {type: "integer", nullable: yes}, author_user_id: record {type: "integer", nullable: yes}, from_status: "text", to_status: "text", decision: "text", field_anchor: "text", comment_text: "text", is_resolved: "integer", created_at_ms: "integer", updated_at_ms: "integer"}}
+    set pe_rev_ins to data.prepare using target_db, "INSERT INTO cms_editorial_reviews (id, entry_id, reviewer_user_id, author_user_id, from_status, to_status, decision, field_anchor, comment_text, is_resolved, created_at_ms, updated_at_ms) VALUES (:id, :entry_id, :reviewer_user_id, :author_user_id, :from_status, :to_status, :decision, :field_anchor, :comment_text, :is_resolved, :created_at_ms, :updated_at_ms)", record {params: record {id: "text", entry_id: "integer", reviewer_user_id: record {type: "integer", nullable: yes}, author_user_id: record {type: "integer", nullable: yes}, from_status: "text", to_status: "text", decision: "text", field_anchor: "text", comment_text: "text", is_resolved: "integer", created_at_ms: "integer", updated_at_ms: "integer"}, columns: record {}}
+    set pe_rev_upd to data.prepare using target_db, "UPDATE cms_editorial_reviews SET is_resolved = :is_resolved, updated_at_ms = :updated_at_ms WHERE id = :id AND entry_id = :entry_id", record {params: record {is_resolved: "integer", updated_at_ms: "integer", id: "text", entry_id: "integer"}, columns: record {}}
+
+    set pe_sched_get to data.prepare using target_db, "SELECT id, entry_id, action, scheduled_for_ms, status, lease_owner, lease_expires_at_ms, fence_token, last_error, created_by, created_at_ms, updated_at_ms FROM cms_entry_schedules WHERE (:mode = 'all') OR (:mode = 'entry' AND entry_id = :entry_id) OR (:mode = 'id' AND id = :sv AND entry_id = :entry_id) OR (:mode = 'due' AND scheduled_for_ms <= :now_ms AND (status = 'pending' OR (status = 'leased' AND lease_expires_at_ms < :now_ms))) ORDER BY scheduled_for_ms ASC, id ASC LIMIT :limit_rows", record {params: record {mode: "text", entry_id: "integer", sv: "text", now_ms: "integer", limit_rows: "integer"}, columns: record {id: "text", entry_id: "integer", action: "text", scheduled_for_ms: "integer", status: "text", lease_owner: "text", lease_expires_at_ms: "integer", fence_token: "integer", last_error: "text", created_by: record {type: "integer", nullable: yes}, created_at_ms: "integer", updated_at_ms: "integer"}}
+    set pe_sched_ins to data.prepare using target_db, "INSERT INTO cms_entry_schedules (id, entry_id, action, scheduled_for_ms, status, lease_owner, lease_expires_at_ms, fence_token, last_error, created_by, created_at_ms, updated_at_ms) VALUES (:id, :entry_id, :action, :scheduled_for_ms, :status, :lease_owner, :lease_expires_at_ms, :fence_token, :last_error, :created_by, :created_at_ms, :updated_at_ms)", record {params: record {id: "text", entry_id: "integer", action: "text", scheduled_for_ms: "integer", status: "text", lease_owner: "text", lease_expires_at_ms: "integer", fence_token: "integer", last_error: "text", created_by: record {type: "integer", nullable: yes}, created_at_ms: "integer", updated_at_ms: "integer"}, columns: record {}}
+    set pe_sched_upd to data.prepare using target_db, "UPDATE cms_entry_schedules SET status = :next_status, lease_owner = :lease_owner, lease_expires_at_ms = :lease_expires_at_ms, fence_token = CASE WHEN :mode = 'lease' THEN fence_token + 1 ELSE fence_token END, last_error = :last_error, updated_at_ms = :updated_at_ms WHERE (:mode = 'lease' AND id = :id AND fence_token = :expected_fence AND (status = 'pending' OR (status = 'leased' AND lease_expires_at_ms < :now_ms))) OR (:mode = 'finish' AND id = :id AND status = 'leased' AND fence_token = :expected_fence) OR (:mode = 'cancel' AND id = :id AND entry_id = :entry_id AND status IN ('pending','leased')) OR (:mode = 'cancel_entry' AND entry_id = :entry_id AND action = :action AND status IN ('pending','leased'))", record {params: record {mode: "text", next_status: "text", lease_owner: "text", lease_expires_at_ms: "integer", last_error: "text", updated_at_ms: "integer", id: "text", expected_fence: "integer", now_ms: "integer", entry_id: "integer", action: "text"}, columns: record {}}
+
+    set pe_ver_get to data.prepare using target_db, "SELECT id, entry_id, revision_num, title, slug, status, body_html, custom_fields_json, meta_title, meta_description, content_sha256, change_summary, created_by, created_at_ms FROM cms_entry_revisions WHERE (:mode = 'entry' AND entry_id = :entry_id) OR (:mode = 'id' AND id = :sv AND entry_id = :entry_id) OR (:mode = 'num' AND entry_id = :entry_id AND revision_num = :rev_num) ORDER BY revision_num DESC LIMIT :limit_rows", record {params: record {mode: "text", entry_id: "integer", sv: "text", rev_num: "integer", limit_rows: "integer"}, columns: record {id: "text", entry_id: "integer", revision_num: "integer", title: "text", slug: "text", status: "text", body_html: "text", custom_fields_json: "text", meta_title: "text", meta_description: "text", content_sha256: "text", change_summary: "text", created_by: record {type: "integer", nullable: yes}, created_at_ms: "integer"}}
+    set pe_ver_ins to data.prepare using target_db, "INSERT INTO cms_entry_revisions (id, entry_id, revision_num, title, slug, status, body_html, custom_fields_json, meta_title, meta_description, content_sha256, change_summary, created_by, created_at_ms) VALUES (:id, :entry_id, :revision_num, :title, :slug, :status, :body_html, :custom_fields_json, :meta_title, :meta_description, :content_sha256, :change_summary, :created_by, :created_at_ms)", record {params: record {id: "text", entry_id: "integer", revision_num: "integer", title: "text", slug: "text", status: "text", body_html: "text", custom_fields_json: "text", meta_title: "text", meta_description: "text", content_sha256: "text", change_summary: "text", created_by: record {type: "integer", nullable: yes}, created_at_ms: "integer"}, columns: record {}}
+
+    give back record {ready: yes, err: "", rev_get: pe_rev_get, rev_ins: pe_rev_ins, rev_upd: pe_rev_upd, sched_get: pe_sched_get, sched_ins: pe_sched_ins, sched_upd: pe_sched_upd, ver_get: pe_ver_get, ver_ins: pe_ver_ins}
+  catch peerr
+    give back record {ready: no, err: peerr.message}
+  end
+end
+
+set power_editorial_stmts to try_prepare_power_editorial_stmts using power_db_ctx.db
+
+set stmts to record {db: db, power_db: power_db_ctx.db, power_db_alias: power_db_ctx.alias, power_db_dedicated: power_db_ctx.dedicated, power_forms_ready: power_forms_stmts.ready, power_forms: power_forms_stmts, power_editorial_ready: power_editorial_stmts.ready, power_editorial: power_editorial_stmts, cms_cache: cms_cache, commerce_ready: commerce_stmts.ready, commerce: commerce_stmts, author_ready: author_stmts.ready, author: author_stmts, nextgen_ready: nextgen_stmts.ready, nextgen: nextgen_stmts, health_ready: health_stmts.ready, health: health_stmts, get_setting: stmt_get_setting, upsert_setting_update: stmt_upsert_setting_update, upsert_setting_insert: stmt_upsert_setting_insert, get_type: stmt_get_type, insert_type: stmt_insert_type, get_field_by_key: stmt_get_field_by_key, insert_field: stmt_insert_field, get_entry: stmt_get_entry, insert_entry: stmt_insert_entry, update_entry: stmt_update_entry, delete_entry: stmt_delete_entry, query_entries_by_term: stmt_query_entries_by_term, query_entries: stmt_query_entries, find_redirect_by_old_path: stmt_find_redirect_by_old_path, delete_redirect: stmt_delete_redirect, insert_redirect: stmt_insert_redirect, get_theme: stmt_get_theme, insert_theme: stmt_insert_theme, update_theme: stmt_update_theme, get_user: stmt_get_user, insert_user: stmt_insert_user, update_user: stmt_update_user, get_oauth: stmt_get_oauth, insert_oauth: stmt_insert_oauth, update_oauth: stmt_update_oauth, get_session_with_user: stmt_get_session_with_user, insert_session: stmt_insert_session, touch_session: stmt_touch_session, delete_sessions: stmt_delete_sessions, list_media: stmt_list_media, insert_media: stmt_insert_media, update_media: stmt_update_media, delete_media: stmt_delete_media, get_menu: stmt_get_menu, insert_menu: stmt_insert_menu, update_menu: stmt_update_menu, delete_menu: stmt_delete_menu, list_menu_items_by_menu: stmt_list_menu_items_by_menu, insert_menu_item: stmt_insert_menu_item, delete_menu_items: stmt_delete_menu_items, get_taxonomy: stmt_get_taxonomy, insert_taxonomy: stmt_insert_taxonomy, delete_taxonomy: stmt_delete_taxonomy, get_term: stmt_get_term, insert_term: stmt_insert_term, delete_term: stmt_delete_term, list_entry_terms: stmt_list_entry_terms, delete_entry_terms_by_entry: stmt_delete_entry_terms_by_entry, insert_entry_term: stmt_insert_entry_term}
 
 # ==============================================================================
 # Shared Helpers: Normalization, Identifier & URL Safety, Escaping
@@ -524,7 +545,7 @@ make role_has_capability using role, cap
     give back yes
   end
   if role is "editor"
-    set editor_caps to ["admin:access", "entries:read", "entries:read_all", "entries:create", "entries:update:own", "entries:update:any", "entries:publish", "entries:delete:own", "entries:delete:any", "media:read", "media:upload", "media:update_own", "media:update_any", "media:delete_own", "media:delete_any", "menus:manage", "taxonomies:manage", "commerce:manage", "author:manage", "forms:manage"]
+    set editor_caps to ["admin:access", "entries:read", "entries:read_all", "entries:create", "entries:update:own", "entries:update:any", "entries:publish", "entries:delete:own", "entries:delete:any", "media:read", "media:upload", "media:update_own", "media:update_any", "media:delete_own", "media:delete_any", "menus:manage", "taxonomies:manage", "commerce:manage", "author:manage", "forms:manage", "editorial:queue", "editorial:approve"]
     for each item in editor_caps
       if item is cap
         give back yes
@@ -533,7 +554,7 @@ make role_has_capability using role, cap
     give back no
   end
   if role is "author"
-    set author_caps to ["admin:access", "entries:read", "entries:create", "entries:update:own", "entries:delete:own", "media:read", "media:upload", "media:update_own", "media:delete_own", "author:manage"]
+    set author_caps to ["admin:access", "entries:read", "entries:create", "entries:update:own", "entries:delete:own", "media:read", "media:upload", "media:update_own", "media:delete_own", "author:manage", "editorial:queue"]
     for each item in author_caps
       if item is cap
         give back yes
@@ -6606,6 +6627,7 @@ make render_single_entry_with_ctx using stmts, entry, extra_ctx
 end
 
 make resolve_public_path_with_ctx using stmts, req_path, extra_ctx
+  call pe_run_editorial_scheduler_sweep using stmts, no, "cms-auto"
   set norm_path to normalize_path using req_path
   if (has_unsafe_path_chars using req_path) or (is_reserved_path using norm_path)
     give back render_theme_page using stmts, "404", {"requested_path": norm_path}, 404, []
@@ -6912,6 +6934,14 @@ route "GET" "/admin/forms/{id}/builder" using req
     give back gate.response
   end
   give back render_admin_dashboard using stmts, gate.session, "forms_builder", "Visual Form Builder", "Three-pane semantic form studio, field inspector, and webhook configuration"
+end
+
+route "GET" "/admin/editorial" using req
+  set gate to require_admin_html using stmts, req, "editorial:queue"
+  if not gate.ok
+    give back gate.response
+  end
+  give back render_admin_dashboard using stmts, gate.session, "editorial", "Editorial & Approvals", "Multi-role review queue, scheduled publishing, inline comment threads, and revision diffs"
 end
 
 route "GET" "/admin/profile" using req
@@ -7967,11 +7997,11 @@ route "POST" "/api/entries" using req
     if payload has "status"
       set status to text.lower using (text.trim using (text.from using (payload at "status")))
     end
-    if status is not "draft" and status is not "published" and status is not "archived"
-      give back server.json using 400, record {error: "Status must be draft, published, or archived"}
+    if status is not "draft" and status is not "in_review" and status is not "approved" and status is not "scheduled" and status is not "published" and status is not "archived"
+      give back server.json using 400, record {error: "Status must be draft, in_review, approved, scheduled, published, or archived"}
     end
-    if status is "published" and (not (role_has_capability using auth.session.role, "entries:publish"))
-      give back server.json using 403, record {error: "Forbidden: insufficient capability to publish entries"}
+    if (status is "approved" or status is "scheduled" or status is "published") and (not (role_has_capability using auth.session.role, "entries:publish"))
+      give back server.json using 403, record {error: "Forbidden: insufficient capability to approve, schedule, or publish entries"}
     end
 
     set body_html to ""
@@ -8027,6 +8057,9 @@ route "POST" "/api/entries" using req
         end
       end
       call data.commit using tx
+      if stmts.power_editorial_ready
+        call pe_snapshot_entry_revision using stmts, created, auth.session.user_id, ("Created entry (" joined with status joined with ")")
+      end
       if status is "published"
         call runHook using stmts, registry, "content:after_publish", {"full_path": full_path, "old_path": "", "content_type_slug": ct.slug, "entry_id": created.id}
       otherwise
@@ -8089,11 +8122,11 @@ route "PUT" "/api/entries/{id}" using req
     if payload has "status" and (payload at "status") is not nothing
       set new_status to text.lower using (text.trim using (text.from using (payload at "status")))
     end
-    if new_status is not "draft" and new_status is not "published" and new_status is not "archived"
-      give back server.json using 400, record {error: "Status must be draft, published, or archived"}
+    if new_status is not "draft" and new_status is not "in_review" and new_status is not "approved" and new_status is not "scheduled" and new_status is not "published" and new_status is not "archived"
+      give back server.json using 400, record {error: "Status must be draft, in_review, approved, scheduled, published, or archived"}
     end
-    if new_status is "published" and (not (role_has_capability using auth.session.role, "entries:publish"))
-      give back server.json using 403, record {error: "Forbidden: insufficient capability to publish entries"}
+    if (new_status is "approved" or new_status is "scheduled" or new_status is "published") and (new_status is not existing.status) and (not (role_has_capability using auth.session.role, "entries:publish"))
+      give back server.json using 403, record {error: "Forbidden: insufficient capability to approve, schedule, or publish entries"}
     end
 
     set new_body to existing.body_html
@@ -8152,6 +8185,9 @@ route "PUT" "/api/entries/{id}" using req
       end
       set updated to data.one using stmts.get_entry, record {lookup: "id", iv: entry_id, sv: ""}, tx
       call data.commit using tx
+      if stmts.power_editorial_ready
+        call pe_snapshot_entry_revision using stmts, updated, auth.session.user_id, ("Updated entry (" joined with new_status joined with ")")
+      end
       if new_status is "published" or existing.status is "published"
         call runHook using stmts, registry, "content:after_publish", {"full_path": new_full_path, "old_path": existing.full_path, "content_type_slug": ct.slug, "entry_id": entry_id}
       otherwise
@@ -17087,6 +17123,1054 @@ route "POST" "/api/forms/{slug}/submit" using req
   give back server.json using 201, {"ok": yes, "submission_id": sub_id, "status": sub_status, "spam_flagged": is_spam, "message": form_row.success_message, "redirect_url": form_row.redirect_url, "webhook_status": wh_status, "webhook_attempts": wh_attempts, "webhook_attempts_str": (text.from using wh_attempts), "payload_sha256": payload_sha}
 end
 
+# ==============================================================================
+# Module 16: Milestone 5B Multi-Role Editorial Workflows, Scheduler & Revision Diffs
+# ==============================================================================
+
+make pe_compute_content_sha256 using title, slug, body_html, cf_json, meta_title, meta_desc
+  set parts to [title, slug, body_html, cf_json, meta_title, meta_desc]
+  set acc to ""
+  for each p in parts
+    set s to text.from using p
+    set acc to acc joined with (text.from using (text.length using s)) joined with ":" joined with s joined with "|"
+  end
+  give back crypto.sha256_hex using acc
+end
+
+make pe_valid_anchor using raw
+  set a to text.lower using (text.trim using (text.from using raw))
+  if a is ""
+    give back "general"
+  end
+  set allowed to ["general", "title", "body", "seo_meta", "slug", "custom_fields"]
+  for each item in allowed
+    if item is a
+      give back a
+    end
+  end
+  give back ""
+end
+
+make pe_format_review_row using row
+  give back {"id": row.id, "entry_id": row.entry_id, "entry_id_str": (text.from using row.entry_id), "reviewer_user_id": row.reviewer_user_id, "author_user_id": row.author_user_id, "from_status": row.from_status, "to_status": row.to_status, "decision": row.decision, "field_anchor": row.field_anchor, "comment_text": row.comment_text, "is_resolved": (row.is_resolved is 1), "created_at_ms": row.created_at_ms, "created_at_ms_str": (text.from using row.created_at_ms), "updated_at_ms": row.updated_at_ms, "updated_at_ms_str": (text.from using row.updated_at_ms)}
+end
+
+make pe_format_schedule_row using row
+  give back {"id": row.id, "entry_id": row.entry_id, "entry_id_str": (text.from using row.entry_id), "action": row.action, "scheduled_for_ms": row.scheduled_for_ms, "scheduled_for_ms_str": (text.from using row.scheduled_for_ms), "status": row.status, "lease_owner": row.lease_owner, "lease_expires_at_ms": row.lease_expires_at_ms, "lease_expires_at_ms_str": (text.from using row.lease_expires_at_ms), "fence_token": row.fence_token, "fence_token_str": (text.from using row.fence_token), "last_error": row.last_error, "created_by": row.created_by, "created_at_ms": row.created_at_ms, "created_at_ms_str": (text.from using row.created_at_ms), "updated_at_ms": row.updated_at_ms, "updated_at_ms_str": (text.from using row.updated_at_ms)}
+end
+
+make pe_format_revision_row using row, include_body
+  set out to {"id": row.id, "entry_id": row.entry_id, "entry_id_str": (text.from using row.entry_id), "revision_num": row.revision_num, "revision_num_str": (text.from using row.revision_num), "title": row.title, "slug": row.slug, "status": row.status, "meta_title": row.meta_title, "meta_description": row.meta_description, "content_sha256": row.content_sha256, "change_summary": row.change_summary, "created_by": row.created_by, "created_at_ms": row.created_at_ms, "created_at_ms_str": (text.from using row.created_at_ms)}
+  if include_body
+    set out to collections.put using out, "body_html", row.body_html
+    set out to collections.put using out, "custom_fields_json", row.custom_fields_json
+  end
+  give back out
+end
+
+make pe_snapshot_entry_revision using stmts, entry_row, actor_uid, summary
+  if (not stmts.power_editorial_ready) or entry_row is nothing
+    give back nothing
+  end
+  set latest to data.one using stmts.power_editorial.ver_get, record {mode: "entry", entry_id: entry_row.id, sv: "", rev_num: 0, limit_rows: 1}
+  set next_num to 1
+  if latest is not nothing
+    set next_num to latest.revision_num plus 1
+  end
+  set now_ms to call ng_now_ms
+  set rev_id to "erev_" joined with (crypto.random_hex using 16)
+  set sha to pe_compute_content_sha256 using entry_row.title, entry_row.slug, entry_row.body_html, entry_row.custom_fields_json, entry_row.meta_title, entry_row.meta_description
+  set tx to data.begin using stmts.power_db
+  try
+    call data.execute using stmts.power_editorial.ver_ins, record {id: rev_id, entry_id: entry_row.id, revision_num: next_num, title: entry_row.title, slug: entry_row.slug, status: entry_row.status, body_html: entry_row.body_html, custom_fields_json: entry_row.custom_fields_json, meta_title: entry_row.meta_title, meta_description: entry_row.meta_description, content_sha256: sha, change_summary: summary, created_by: actor_uid, created_at_ms: now_ms}, tx
+    call data.commit using tx
+  catch err
+    call data.rollback using tx
+    give back nothing
+  end
+  give back data.one using stmts.power_editorial.ver_get, record {mode: "id", entry_id: entry_row.id, sv: rev_id, rev_num: 0, limit_rows: 1}
+end
+
+make pe_evaluate_transition using role, is_own, from_status, action
+  set r to text.lower using (text.trim using (text.from using role))
+  set cur to text.lower using (text.trim using (text.from using from_status))
+  set act to text.lower using (text.trim using (text.from using action))
+  if r is "viewer" or (r is not "admin" and r is not "editor" and r is not "author")
+    give back record {ok: no, status_code: 403, code: "FORBIDDEN_ROLE", error: "Viewer role has no editorial workflow access", to_status: "", decision: ""}
+  end
+  if r is "author" and (not is_own)
+    give back record {ok: no, status_code: 403, code: "FORBIDDEN_OTHER_ENTRY", error: "Authors may only manage their own entries", to_status: "", decision: ""}
+  end
+
+  if act is "submit" or act is "in_review"
+    if cur is not "draft"
+      give back record {ok: no, status_code: 422, code: "INVALID_TRANSITION", error: ("Cannot submit entry from status " joined with cur), to_status: "", decision: ""}
+    end
+    give back record {ok: yes, status_code: 200, code: "", error: "", to_status: "in_review", decision: "submitted"}
+  end
+
+  if act is "withdraw"
+    if cur is not "in_review"
+      give back record {ok: no, status_code: 422, code: "INVALID_TRANSITION", error: ("Cannot withdraw entry from status " joined with cur), to_status: "", decision: ""}
+    end
+    give back record {ok: yes, status_code: 200, code: "", error: "", to_status: "draft", decision: "comment"}
+  end
+
+  if act is "request_changes" or act is "reject"
+    if r is "author"
+      give back record {ok: no, status_code: 403, code: "FORBIDDEN_AUTHOR_DECISION", error: "Only editors or admins can request changes", to_status: "", decision: ""}
+    end
+    if cur is not "in_review" and cur is not "approved" and cur is not "scheduled"
+      give back record {ok: no, status_code: 422, code: "INVALID_TRANSITION", error: ("Cannot request changes from status " joined with cur), to_status: "", decision: ""}
+    end
+    set dec to "changes_requested"
+    if act is "reject"
+      set dec to "rejected"
+    end
+    give back record {ok: yes, status_code: 200, code: "", error: "", to_status: "draft", decision: dec}
+  end
+
+  if act is "approve" or act is "approved"
+    if r is "author"
+      give back record {ok: no, status_code: 403, code: "FORBIDDEN_SELF_APPROVE", error: "Authors cannot approve their own drafts; Editor or Admin approval is required", to_status: "", decision: ""}
+    end
+    if cur is not "draft" and cur is not "in_review"
+      give back record {ok: no, status_code: 422, code: "INVALID_TRANSITION", error: ("Cannot approve entry from status " joined with cur), to_status: "", decision: ""}
+    end
+    give back record {ok: yes, status_code: 200, code: "", error: "", to_status: "approved", decision: "approved"}
+  end
+
+  if act is "schedule" or act is "scheduled"
+    if r is "author"
+      give back record {ok: no, status_code: 403, code: "FORBIDDEN_AUTHOR_SCHEDULE", error: "Authors cannot schedule publication", to_status: "", decision: ""}
+    end
+    if cur is not "approved" and cur is not "scheduled"
+      give back record {ok: no, status_code: 422, code: "INVALID_TRANSITION", error: ("Entry must be approved before scheduling (current: " joined with cur joined with ")"), to_status: "", decision: ""}
+    end
+    give back record {ok: yes, status_code: 200, code: "", error: "", to_status: "scheduled", decision: "scheduled"}
+  end
+
+  if act is "publish" or act is "published"
+    if r is "author"
+      give back record {ok: no, status_code: 403, code: "FORBIDDEN_AUTHOR_PUBLISH", error: "Authors cannot publish entries; Editor or Admin approval is required", to_status: "", decision: ""}
+    end
+    if cur is not "draft" and cur is not "in_review" and cur is not "approved" and cur is not "scheduled"
+      give back record {ok: no, status_code: 422, code: "INVALID_TRANSITION", error: ("Cannot publish entry from status " joined with cur), to_status: "", decision: ""}
+    end
+    give back record {ok: yes, status_code: 200, code: "", error: "", to_status: "published", decision: "published"}
+  end
+
+  if act is "unpublish" or act is "draft"
+    if r is "author"
+      give back record {ok: no, status_code: 403, code: "FORBIDDEN_AUTHOR_UNPUBLISH", error: "Authors cannot unpublish live entries", to_status: "", decision: ""}
+    end
+    if cur is not "published" and cur is not "scheduled" and cur is not "approved"
+      give back record {ok: no, status_code: 422, code: "INVALID_TRANSITION", error: ("Cannot unpublish entry from status " joined with cur), to_status: "", decision: ""}
+    end
+    give back record {ok: yes, status_code: 200, code: "", error: "", to_status: "draft", decision: "unpublished"}
+  end
+
+  give back record {ok: no, status_code: 422, code: "UNSUPPORTED_ACTION", error: ("Unsupported workflow action: " joined with act), to_status: "", decision: ""}
+end
+
+make pe_split_lines using raw
+  set s to text.from using raw
+  if s is ""
+    give back []
+  end
+  set norm to text.replace using s, "\r\n", "\n"
+  give back text.split using norm, "\n"
+end
+
+make pe_diff_lines using text_a, text_b
+  set lines_a to pe_split_lines using text_a
+  set lines_b to pe_split_lines using text_b
+  set len_a to collections.length using lines_a
+  set len_b to collections.length using lines_b
+
+  set pref to 0
+  while pref is less than len_a and pref is less than len_b and ((lines_a at pref) is (lines_b at pref))
+    set pref to pref plus 1
+  end
+
+  set suf to 0
+  while (pref plus suf) is less than len_a and (pref plus suf) is less than len_b and ((lines_a at (len_a minus 1 minus suf)) is (lines_b at (len_b minus 1 minus suf)))
+    set suf to suf plus 1
+  end
+
+  set hunks to []
+  set la to 1
+  set lb to 1
+  set idx to 0
+  while idx is less than pref
+    set hunks to collections.append using hunks, {"op": "eq", "line_a": la, "line_a_str": (text.from using la), "line_b": lb, "line_b_str": (text.from using lb), "text": (lines_a at idx)}
+    set la to la plus 1
+    set lb to lb plus 1
+    set idx to idx plus 1
+  end
+
+  set end_a to len_a minus suf
+  set end_b to len_b minus suf
+  set i to pref
+  set j to pref
+  while i is less than end_a or j is less than end_b
+    if i is less than end_a and j is less than end_b and ((lines_a at i) is (lines_b at j))
+      set hunks to collections.append using hunks, {"op": "eq", "line_a": la, "line_a_str": (text.from using la), "line_b": lb, "line_b_str": (text.from using lb), "text": (lines_a at i)}
+      set i to i plus 1
+      set j to j plus 1
+      set la to la plus 1
+      set lb to lb plus 1
+    otherwise
+      set matched to no
+      set best_da to 0
+      set best_db to 0
+      set best_cost to 999
+      set da to 0
+      while da is less than 16 and (i plus da) is less than end_a
+        set db to 0
+        while db is less than 16 and (j plus db) is less than end_b
+          if (da plus db) is greater than 0 and (da plus db) is less than best_cost and ((lines_a at (i plus da)) is (lines_b at (j plus db)))
+            set matched to yes
+            set best_da to da
+            set best_db to db
+            set best_cost to da plus db
+          end
+          set db to db plus 1
+        end
+        set da to da plus 1
+      end
+
+      if matched
+        set k to 0
+        while k is less than best_da
+          set hunks to collections.append using hunks, {"op": "del", "line_a": la, "line_a_str": (text.from using la), "line_b": 0, "line_b_str": "0", "text": (lines_a at i)}
+          set i to i plus 1
+          set la to la plus 1
+          set k to k plus 1
+        end
+        set k2 to 0
+        while k2 is less than best_db
+          set hunks to collections.append using hunks, {"op": "add", "line_a": 0, "line_a_str": "0", "line_b": lb, "line_b_str": (text.from using lb), "text": (lines_b at j)}
+          set j to j plus 1
+          set lb to lb plus 1
+          set k2 to k2 plus 1
+        end
+      otherwise
+        if i is less than end_a
+          set hunks to collections.append using hunks, {"op": "del", "line_a": la, "line_a_str": (text.from using la), "line_b": 0, "line_b_str": "0", "text": (lines_a at i)}
+          set i to i plus 1
+          set la to la plus 1
+        end
+        if j is less than end_b
+          set hunks to collections.append using hunks, {"op": "add", "line_a": 0, "line_a_str": "0", "line_b": lb, "line_b_str": (text.from using lb), "text": (lines_b at j)}
+          set j to j plus 1
+          set lb to lb plus 1
+        end
+      end
+    end
+  end
+
+  set s_idx to 0
+  while s_idx is less than suf
+    set ai to end_a plus s_idx
+    set hunks to collections.append using hunks, {"op": "eq", "line_a": la, "line_a_str": (text.from using la), "line_b": lb, "line_b_str": (text.from using lb), "text": (lines_a at ai)}
+    set la to la plus 1
+    set lb to lb plus 1
+    set s_idx to s_idx plus 1
+  end
+
+  give back hunks
+end
+
+make pe_run_editorial_scheduler_sweep using stmts, force_run, worker_id
+  if not stmts.power_editorial_ready
+    give back record {ran: no, leased: 0, completed: 0, published_ids: [], unpublished_ids: [], contention_skips: 0}
+  end
+  if not force_run
+    try
+      set lim to cache.limit using stmts.cms_cache, "editorial:sweep", 1, 5000
+      if not lim.allowed
+        give back record {ran: no, leased: 0, completed: 0, published_ids: [], unpublished_ids: [], contention_skips: 0}
+      end
+    catch err
+    end
+  end
+
+  set now_rec to call dates.now_utc
+  set now_ms to now_rec.unix times 1000
+  set due_rows to data.query using stmts.power_editorial.sched_get, record {mode: "due", entry_id: 0, sv: "", now_ms: now_ms, limit_rows: 50}
+  set leased_cnt to 0
+  set comp_cnt to 0
+  set skip_cnt to 0
+  set pub_ids to []
+  set unpub_ids to []
+
+  for each cand in due_rows
+    set next_fence to cand.fence_token plus 1
+    set lease_won to no
+    set tx_l to data.begin using stmts.power_db
+    try
+      set lres to data.execute using stmts.power_editorial.sched_upd, record {mode: "lease", next_status: "leased", lease_owner: worker_id, lease_expires_at_ms: (now_ms plus 30000), last_error: "", updated_at_ms: now_ms, id: cand.id, expected_fence: cand.fence_token, now_ms: now_ms, entry_id: cand.entry_id, action: cand.action}, tx_l
+      call data.commit using tx_l
+      if lres.rows_affected is 1
+        set lease_won to yes
+      end
+    catch lerr
+      call data.rollback using tx_l
+    end
+
+    if not lease_won
+      set skip_cnt to skip_cnt plus 1
+    otherwise
+      set leased_cnt to leased_cnt plus 1
+      set entry_row to data.one using stmts.get_entry, record {lookup: "id", iv: cand.entry_id, sv: ""}
+      if entry_row is nothing
+        set tx_f to data.begin using stmts.power_db
+        try
+          call data.execute using stmts.power_editorial.sched_upd, record {mode: "finish", next_status: "failed", lease_owner: worker_id, lease_expires_at_ms: 0, last_error: "Entry no longer exists", updated_at_ms: now_ms, id: cand.id, expected_fence: next_fence, now_ms: now_ms, entry_id: cand.entry_id, action: cand.action}, tx_f
+          call data.commit using tx_f
+        catch ferr
+          call data.rollback using tx_f
+        end
+      otherwise
+        set target_status to "published"
+        set dec_name to "published"
+        set next_pub_at to entry_row.published_at
+        if cand.action is "publish"
+          if next_pub_at is nothing or next_pub_at is ""
+            set next_pub_at to now_rec.iso
+          end
+        otherwise
+          set target_status to "draft"
+          set dec_name to "unpublished"
+        end
+
+        set db_ok to no
+        set tx_e to data.begin using stmts.db
+        try
+          if target_status is "published"
+            call data.execute using stmts.delete_redirect, record {lookup: "old_path", sv: entry_row.full_path, iv: 0}, tx_e
+          end
+          call data.execute using stmts.update_entry, record {slug: entry_row.slug, full_path: entry_row.full_path, title: entry_row.title, status: target_status, body_html: entry_row.body_html, custom_fields_json: entry_row.custom_fields_json, meta_title: entry_row.meta_title, meta_description: entry_row.meta_description, published_at: next_pub_at, updated_at: now_rec.iso, id: entry_row.id}, tx_e
+          call data.commit using tx_e
+          set db_ok to yes
+        catch eerr
+          call data.rollback using tx_e
+        end
+
+        if db_ok
+          set updated_entry to data.one using stmts.get_entry, record {lookup: "id", iv: entry_row.id, sv: ""}
+          set tx_fin to data.begin using stmts.power_db
+          try
+            call data.execute using stmts.power_editorial.sched_upd, record {mode: "finish", next_status: "completed", lease_owner: worker_id, lease_expires_at_ms: 0, last_error: "", updated_at_ms: now_ms, id: cand.id, expected_fence: next_fence, now_ms: now_ms, entry_id: cand.entry_id, action: cand.action}, tx_fin
+            set r_id to "erev_" joined with (crypto.random_hex using 16)
+            call data.execute using stmts.power_editorial.rev_ins, record {id: r_id, entry_id: entry_row.id, reviewer_user_id: cand.created_by, author_user_id: entry_row.author_id, from_status: entry_row.status, to_status: target_status, decision: dec_name, field_anchor: "general", comment_text: ("Scheduled " joined with cand.action joined with " executed by " joined with worker_id), is_resolved: 1, created_at_ms: now_ms, updated_at_ms: now_ms}, tx_fin
+            call data.commit using tx_fin
+            set comp_cnt to comp_cnt plus 1
+            if cand.action is "publish"
+              set pub_ids to collections.append using pub_ids, entry_row.id
+            otherwise
+              set unpub_ids to collections.append using unpub_ids, entry_row.id
+            end
+          catch finerr
+            call data.rollback using tx_fin
+          end
+
+          if updated_entry is not nothing
+            call pe_snapshot_entry_revision using stmts, updated_entry, cand.created_by, ("Scheduled " joined with cand.action)
+          end
+          set active_theme to get_active_theme_context using stmts
+          set registry to build_active_hook_registry using active_theme
+          call runHook using stmts, registry, "content:after_publish", {"full_path": entry_row.full_path, "old_path": entry_row.full_path, "content_type_slug": entry_row.content_type_slug, "entry_id": entry_row.id}
+        end
+      end
+    end
+  end
+
+  give back record {ran: yes, leased: leased_cnt, completed: comp_cnt, published_ids: pub_ids, unpublished_ids: unpub_ids, contention_skips: skip_cnt}
+end
+
+route "GET" "/api/admin/editorial/queue" using req
+  set auth to hm_require_admin_api using stmts, req, "editorial:queue", no
+  if not auth.ok
+    give back auth.response
+  end
+  if not stmts.power_editorial_ready
+    give back server.json using 200, {"ok": yes, "schema_ready": no, "power_db_alias": stmts.power_db_alias, "power_db_dedicated": stmts.power_db_dedicated, "entries": [], "schedules": [], "kpis": {}, "error": stmts.power_editorial.err}
+  end
+
+  call pe_run_editorial_scheduler_sweep using stmts, no, "cms-auto"
+
+  set raw_entries to []
+  if auth.session.role is "author"
+    set raw_entries to data.query using stmts.get_entry, record {lookup: "author", iv: auth.session.user_id, sv: ""}
+  otherwise
+    set raw_entries to data.query using stmts.get_entry, record {lookup: "all", iv: 0, sv: ""}
+  end
+
+  set all_reviews to data.query using stmts.power_editorial.rev_get, record {mode: "all", entry_id: 0, sv: "", limit_rows: 1000}
+  set all_scheds to data.query using stmts.power_editorial.sched_get, record {mode: "all", entry_id: 0, sv: "", now_ms: 0, limit_rows: 500}
+
+  set k_in_review to 0
+  set k_approved to 0
+  set k_scheduled to 0
+  set k_published to 0
+  set k_draft to 0
+  set k_changes to 0
+
+  set out_entries to []
+  set allowed_entry_ids to {}
+  for each e in raw_entries
+    set eid_key to text.from using e.id
+    set allowed_entry_ids to collections.put using allowed_entry_ids, eid_key, yes
+    if e.status is "in_review"
+      set k_in_review to k_in_review plus 1
+    end
+    if e.status is "approved"
+      set k_approved to k_approved plus 1
+    end
+    if e.status is "scheduled"
+      set k_scheduled to k_scheduled plus 1
+    end
+    if e.status is "published"
+      set k_published to k_published plus 1
+    end
+    if e.status is "draft"
+      set k_draft to k_draft plus 1
+    end
+
+    set open_comments to 0
+    set total_comments to 0
+    set latest_decision to ""
+    set has_changes_req to no
+    for each rv in all_reviews
+      if rv.entry_id is e.id
+        set total_comments to total_comments plus 1
+        if rv.is_resolved is 0
+          set open_comments to open_comments plus 1
+        end
+        set latest_decision to rv.decision
+      end
+    end
+    if e.status is "draft" and (latest_decision is "changes_requested" or latest_decision is "rejected")
+      set k_changes to k_changes plus 1
+      set has_changes_req to yes
+    end
+
+    set next_sched to nothing
+    for each sc in all_scheds
+      if sc.entry_id is e.id and (sc.status is "pending" or sc.status is "leased")
+        if next_sched is nothing
+          set next_sched to pe_format_schedule_row using sc
+        end
+      end
+    end
+
+    set latest_rev to data.one using stmts.power_editorial.ver_get, record {mode: "entry", entry_id: e.id, sv: "", rev_num: 0, limit_rows: 1}
+    set rev_num to 0
+    if latest_rev is not nothing
+      set rev_num to latest_rev.revision_num
+    end
+
+    set out_entries to collections.append using out_entries, {"id": e.id, "id_str": eid_key, "content_type_slug": e.content_type_slug, "content_type_label": e.content_type_label, "slug": e.slug, "full_path": e.full_path, "title": e.title, "status": e.status, "author_id": e.author_id, "published_at": e.published_at, "updated_at": e.updated_at, "open_comments": open_comments, "open_comments_str": (text.from using open_comments), "total_reviews": total_comments, "total_reviews_str": (text.from using total_comments), "latest_decision": latest_decision, "changes_requested": has_changes_req, "latest_revision_num": rev_num, "latest_revision_num_str": (text.from using rev_num), "next_schedule": next_sched}
+  end
+
+  set out_scheds to []
+  for each sc in all_scheds
+    set skey to text.from using sc.entry_id
+    if auth.session.role is not "author" or (has_map_key using allowed_entry_ids, skey)
+      set out_scheds to collections.append using out_scheds, (pe_format_schedule_row using sc)
+    end
+  end
+
+  set kpis to {"in_review": k_in_review, "in_review_str": (text.from using k_in_review), "approved": k_approved, "approved_str": (text.from using k_approved), "scheduled": k_scheduled, "scheduled_str": (text.from using k_scheduled), "published": k_published, "published_str": (text.from using k_published), "draft": k_draft, "draft_str": (text.from using k_draft), "changes_requested": k_changes, "changes_requested_str": (text.from using k_changes)}
+  give back server.json using 200, {"ok": yes, "schema_ready": yes, "power_db_alias": stmts.power_db_alias, "power_db_dedicated": stmts.power_db_dedicated, "kpis": kpis, "entries": out_entries, "schedules": out_scheds}
+end
+
+route "POST" "/api/admin/editorial/scheduler/tick" using req
+  set auth to hm_require_admin_api using stmts, req, "editorial:approve", yes
+  if not auth.ok
+    give back auth.response
+  end
+  if not stmts.power_editorial_ready
+    give back ng_error using 503, "power_editorial_unavailable", stmts.power_editorial.err, ""
+  end
+  set worker_id to "manual:user:" joined with (text.from using auth.session.user_id)
+  try
+    set jres to ng_parse_json_body using req
+    if jres.ok and (is_record_value using jres.data) and (jres.data has "worker_id")
+      set w_in to text.trim using (text.from using (jres.data at "worker_id"))
+      if w_in is not ""
+        set worker_id to w_in
+      end
+    end
+  catch err
+  end
+  set res to pe_run_editorial_scheduler_sweep using stmts, yes, worker_id
+  give back server.json using 200, {"ok": yes, "worker_id": worker_id, "leased": res.leased, "leased_str": (text.from using res.leased), "completed": res.completed, "completed_str": (text.from using res.completed), "contention_skips": res.contention_skips, "published_ids": res.published_ids, "unpublished_ids": res.unpublished_ids}
+end
+
+route "POST" "/api/admin/entries/{id}/workflow" using req
+  set auth to hm_require_admin_api using stmts, req, "editorial:queue", yes
+  if not auth.ok
+    give back auth.response
+  end
+  if not stmts.power_editorial_ready
+    give back ng_error using 503, "power_editorial_unavailable", stmts.power_editorial.err, ""
+  end
+  set eid to 0
+  try
+    set eid to text.to_integer using req.params.id
+  catch err
+    give back ng_error using 400, "invalid_entry_id", "Entry ID must be an integer", "id"
+  end
+  set entry_row to data.one using stmts.get_entry, record {lookup: "id", iv: eid, sv: ""}
+  if entry_row is nothing
+    give back ng_error using 404, "entry_not_found", "Entry not found", "id"
+  end
+
+  set is_own to (entry_row.author_id is not nothing and entry_row.author_id is auth.session.user_id)
+  set jres to ng_parse_json_body using req
+  if not jres.ok or (not (is_record_value using jres.data))
+    give back ng_error using 400, "invalid_json", "Request body must be a JSON object", ""
+  end
+  set body to jres.data
+
+  set action to ""
+  if body has "action" and (body at "action") is not nothing
+    set action to text.trim using (text.from using (body at "action"))
+  otherwise
+    if body has "to_status" and (body at "to_status") is not nothing
+      set action to text.trim using (text.from using (body at "to_status"))
+    end
+  end
+  if action is ""
+    give back ng_error using 422, "ACTION_REQUIRED", "Workflow action or to_status is required", "action"
+  end
+
+  set eval_res to pe_evaluate_transition using auth.session.role, is_own, entry_row.status, action
+  if not eval_res.ok
+    give back ng_error using eval_res.status_code, eval_res.code, eval_res.error, "action"
+  end
+
+  set anchor to "general"
+  if body has "field_anchor" and (body at "field_anchor") is not nothing
+    set anch_chk to pe_valid_anchor using (body at "field_anchor")
+    if anch_chk is ""
+      give back ng_error using 422, "INVALID_FIELD_ANCHOR", "field_anchor must be general, title, body, seo_meta, slug, or custom_fields", "field_anchor"
+    end
+    set anchor to anch_chk
+  end
+
+  set comment_txt to ""
+  if body has "comment" and (body at "comment") is not nothing
+    set comment_txt to text.trim using (text.from using (body at "comment"))
+  end
+  if comment_txt is ""
+    set comment_txt to "Transitioned from " joined with entry_row.status joined with " to " joined with eval_res.to_status
+  end
+
+  set sched_for_ms to 0
+  if eval_res.to_status is "scheduled"
+    if not (body has "scheduled_for_ms")
+      give back ng_error using 422, "SCHEDULED_FOR_REQUIRED", "scheduled_for_ms (UTC epoch ms) is required when scheduling", "scheduled_for_ms"
+    end
+    set sres to ng_parse_strict_int64 using (body at "scheduled_for_ms"), "scheduled_for_ms"
+    if not sres.ok or sres.val is at most 0
+      give back ng_error using 422, "INVALID_SCHEDULED_FOR", "scheduled_for_ms must be a positive base-10 int64 UTC millisecond timestamp", "scheduled_for_ms"
+    end
+    set sched_for_ms to sres.val
+  end
+
+  set now_rec to call dates.now_utc
+  set now_ms to now_rec.unix times 1000
+  set next_pub_at to entry_row.published_at
+  if eval_res.to_status is "published" and (next_pub_at is nothing or next_pub_at is "")
+    set next_pub_at to now_rec.iso
+  end
+
+  set tx_db to data.begin using stmts.db
+  try
+    if eval_res.to_status is "published"
+      call data.execute using stmts.delete_redirect, record {lookup: "old_path", sv: entry_row.full_path, iv: 0}, tx_db
+    end
+    call data.execute using stmts.update_entry, record {slug: entry_row.slug, full_path: entry_row.full_path, title: entry_row.title, status: eval_res.to_status, body_html: entry_row.body_html, custom_fields_json: entry_row.custom_fields_json, meta_title: entry_row.meta_title, meta_description: entry_row.meta_description, published_at: next_pub_at, updated_at: now_rec.iso, id: eid}, tx_db
+    call data.commit using tx_db
+  catch dberr
+    call data.rollback using tx_db
+    give back ng_error using 500, "WORKFLOW_UPDATE_FAILED", dberr.message, ""
+  end
+
+  set rev_id to "erev_" joined with (crypto.random_hex using 16)
+  set sched_id to ""
+  set is_res_int to 1
+  if eval_res.decision is "changes_requested" or eval_res.decision is "submitted"
+    set is_res_int to 0
+  end
+
+  set tx_pw to data.begin using stmts.power_db
+  try
+    if eval_res.to_status is "published" or eval_res.to_status is "draft"
+      call data.execute using stmts.power_editorial.sched_upd, record {mode: "cancel_entry", next_status: "cancelled", lease_owner: "", lease_expires_at_ms: 0, last_error: "Superseded by manual workflow transition", updated_at_ms: now_ms, id: "", expected_fence: 0, now_ms: now_ms, entry_id: eid, action: "publish"}, tx_pw
+    end
+    if eval_res.to_status is "scheduled"
+      call data.execute using stmts.power_editorial.sched_upd, record {mode: "cancel_entry", next_status: "cancelled", lease_owner: "", lease_expires_at_ms: 0, last_error: "Replaced by newer publish schedule", updated_at_ms: now_ms, id: "", expected_fence: 0, now_ms: now_ms, entry_id: eid, action: "publish"}, tx_pw
+      set sched_id to "sched_" joined with (crypto.random_hex using 16)
+      call data.execute using stmts.power_editorial.sched_ins, record {id: sched_id, entry_id: eid, action: "publish", scheduled_for_ms: sched_for_ms, status: "pending", lease_owner: "", lease_expires_at_ms: 0, fence_token: 1, last_error: "", created_by: auth.session.user_id, created_at_ms: now_ms, updated_at_ms: now_ms}, tx_pw
+    end
+    call data.execute using stmts.power_editorial.rev_ins, record {id: rev_id, entry_id: eid, reviewer_user_id: auth.session.user_id, author_user_id: entry_row.author_id, from_status: entry_row.status, to_status: eval_res.to_status, decision: eval_res.decision, field_anchor: anchor, comment_text: comment_txt, is_resolved: is_res_int, created_at_ms: now_ms, updated_at_ms: now_ms}, tx_pw
+    call data.commit using tx_pw
+  catch pwerr
+    call data.rollback using tx_pw
+    give back ng_error using 500, "WORKFLOW_AUDIT_FAILED", pwerr.message, ""
+  end
+
+  set updated_entry to data.one using stmts.get_entry, record {lookup: "id", iv: eid, sv: ""}
+  set snap_rev to pe_snapshot_entry_revision using stmts, updated_entry, auth.session.user_id, ("Workflow: " joined with entry_row.status joined with " -> " joined with eval_res.to_status)
+  set active_theme to get_active_theme_context using stmts
+  set registry to build_active_hook_registry using active_theme
+  if eval_res.to_status is "published" or entry_row.status is "published"
+    call runHook using stmts, registry, "content:after_publish", {"full_path": entry_row.full_path, "old_path": entry_row.full_path, "content_type_slug": entry_row.content_type_slug, "entry_id": eid}
+  otherwise
+    call invalidate_route_caches using stmts, entry_row.full_path, entry_row.full_path, entry_row.content_type_slug
+  end
+
+  set saved_rev to data.one using stmts.power_editorial.rev_get, record {mode: "id", entry_id: eid, sv: rev_id, limit_rows: 1}
+  set out_sched to nothing
+  if sched_id is not ""
+    set srow to data.one using stmts.power_editorial.sched_get, record {mode: "id", entry_id: eid, sv: sched_id, now_ms: 0, limit_rows: 1}
+    if srow is not nothing
+      set out_sched to pe_format_schedule_row using srow
+    end
+  end
+  give back server.json using 200, {"ok": yes, "entry": updated_entry, "review": (pe_format_review_row using saved_rev), "schedule": out_sched, "revision": (pe_format_revision_row using snap_rev, no)}
+end
+
+route "GET" "/api/admin/entries/{id}/reviews" using req
+  set auth to hm_require_admin_api using stmts, req, "editorial:queue", no
+  if not auth.ok
+    give back auth.response
+  end
+  if not stmts.power_editorial_ready
+    give back ng_error using 503, "power_editorial_unavailable", stmts.power_editorial.err, ""
+  end
+  set eid to 0
+  try
+    set eid to text.to_integer using req.params.id
+  catch err
+    give back ng_error using 400, "invalid_entry_id", "Entry ID must be an integer", "id"
+  end
+  set entry_row to data.one using stmts.get_entry, record {lookup: "id", iv: eid, sv: ""}
+  if entry_row is nothing
+    give back ng_error using 404, "entry_not_found", "Entry not found", "id"
+  end
+  if auth.session.role is "author" and (entry_row.author_id is nothing or entry_row.author_id is not auth.session.user_id)
+    give back ng_error using 403, "FORBIDDEN_OTHER_ENTRY", "Authors may only view review threads on their own entries", "id"
+  end
+  set rows to data.query using stmts.power_editorial.rev_get, record {mode: "entry", entry_id: eid, sv: "", limit_rows: 500}
+  set out to []
+  for each r in rows
+    set out to collections.append using out, (pe_format_review_row using r)
+  end
+  give back server.json using 200, {"ok": yes, "entry_id": eid, "entry_id_str": (text.from using eid), "reviews": out}
+end
+
+route "POST" "/api/admin/entries/{id}/reviews" using req
+  set auth to hm_require_admin_api using stmts, req, "editorial:queue", yes
+  if not auth.ok
+    give back auth.response
+  end
+  if not stmts.power_editorial_ready
+    give back ng_error using 503, "power_editorial_unavailable", stmts.power_editorial.err, ""
+  end
+  set eid to 0
+  try
+    set eid to text.to_integer using req.params.id
+  catch err
+    give back ng_error using 400, "invalid_entry_id", "Entry ID must be an integer", "id"
+  end
+  set entry_row to data.one using stmts.get_entry, record {lookup: "id", iv: eid, sv: ""}
+  if entry_row is nothing
+    give back ng_error using 404, "entry_not_found", "Entry not found", "id"
+  end
+  if auth.session.role is "author" and (entry_row.author_id is nothing or entry_row.author_id is not auth.session.user_id)
+    give back ng_error using 403, "FORBIDDEN_OTHER_ENTRY", "Authors may only comment on their own entries", "id"
+  end
+  set jres to ng_parse_json_body using req
+  if not jres.ok or (not (is_record_value using jres.data))
+    give back ng_error using 400, "invalid_json", "Request body must be a JSON object", ""
+  end
+  set body to jres.data
+  set ctext to ""
+  if body has "comment_text" and (body at "comment_text") is not nothing
+    set ctext to text.trim using (text.from using (body at "comment_text"))
+  end
+  if ctext is "" and (body has "comment") and (body at "comment") is not nothing
+    set ctext to text.trim using (text.from using (body at "comment"))
+  end
+  if (text.length using ctext) is less than 1 or (text.length using ctext) is greater than 2000
+    give back ng_error using 422, "COMMENT_INVALID_LENGTH", "comment_text must be 1..2000 characters", "comment_text"
+  end
+  set anchor to "general"
+  if body has "field_anchor" and (body at "field_anchor") is not nothing
+    set anch_chk to pe_valid_anchor using (body at "field_anchor")
+    if anch_chk is ""
+      give back ng_error using 422, "INVALID_FIELD_ANCHOR", "Invalid field_anchor", "field_anchor"
+    end
+    set anchor to anch_chk
+  end
+
+  set now_ms to call ng_now_ms
+  set rev_id to "erev_" joined with (crypto.random_hex using 16)
+  set tx to data.begin using stmts.power_db
+  try
+    call data.execute using stmts.power_editorial.rev_ins, record {id: rev_id, entry_id: eid, reviewer_user_id: auth.session.user_id, author_user_id: entry_row.author_id, from_status: entry_row.status, to_status: entry_row.status, decision: "comment", field_anchor: anchor, comment_text: ctext, is_resolved: 0, created_at_ms: now_ms, updated_at_ms: now_ms}, tx
+    call data.commit using tx
+  catch tx_err
+    call data.rollback using tx
+    give back ng_error using 500, "COMMENT_SAVE_FAILED", tx_err.message, ""
+  end
+  set created to data.one using stmts.power_editorial.rev_get, record {mode: "id", entry_id: eid, sv: rev_id, limit_rows: 1}
+  give back server.json using 201, {"ok": yes, "review": (pe_format_review_row using created)}
+end
+
+route "PATCH" "/api/admin/entries/{id}/reviews/{review_id}" using req
+  set auth to hm_require_admin_api using stmts, req, "editorial:approve", yes
+  if not auth.ok
+    give back auth.response
+  end
+  if not stmts.power_editorial_ready
+    give back ng_error using 503, "power_editorial_unavailable", stmts.power_editorial.err, ""
+  end
+  set eid to 0
+  try
+    set eid to text.to_integer using req.params.id
+  catch err
+    give back ng_error using 400, "invalid_entry_id", "Entry ID must be an integer", "id"
+  end
+  set rid to text.trim using req.params.review_id
+  set existing to data.one using stmts.power_editorial.rev_get, record {mode: "id", entry_id: eid, sv: rid, limit_rows: 1}
+  if existing is nothing
+    give back ng_error using 404, "review_not_found", "Editorial review comment not found", "review_id"
+  end
+  set jres to ng_parse_json_body using req
+  if not jres.ok or (not (is_record_value using jres.data)) or (not (jres.data has "is_resolved"))
+    give back ng_error using 400, "invalid_json", "Request body must specify is_resolved", "is_resolved"
+  end
+  set res_int to 0
+  if hm_is_truthy using (jres.data at "is_resolved")
+    set res_int to 1
+  end
+  set now_ms to call ng_now_ms
+  set tx to data.begin using stmts.power_db
+  call data.execute using stmts.power_editorial.rev_upd, record {is_resolved: res_int, updated_at_ms: now_ms, id: rid, entry_id: eid}, tx
+  call data.commit using tx
+  set updated to data.one using stmts.power_editorial.rev_get, record {mode: "id", entry_id: eid, sv: rid, limit_rows: 1}
+  give back server.json using 200, {"ok": yes, "review": (pe_format_review_row using updated)}
+end
+
+route "GET" "/api/admin/entries/{id}/schedules" using req
+  set auth to hm_require_admin_api using stmts, req, "editorial:approve", no
+  if not auth.ok
+    give back auth.response
+  end
+  if not stmts.power_editorial_ready
+    give back ng_error using 503, "power_editorial_unavailable", stmts.power_editorial.err, ""
+  end
+  set eid to 0
+  try
+    set eid to text.to_integer using req.params.id
+  catch err
+    give back ng_error using 400, "invalid_entry_id", "Entry ID must be an integer", "id"
+  end
+  set entry_row to data.one using stmts.get_entry, record {lookup: "id", iv: eid, sv: ""}
+  if entry_row is nothing
+    give back ng_error using 404, "entry_not_found", "Entry not found", "id"
+  end
+  set rows to data.query using stmts.power_editorial.sched_get, record {mode: "entry", entry_id: eid, sv: "", now_ms: 0, limit_rows: 100}
+  set out to []
+  for each s in rows
+    set out to collections.append using out, (pe_format_schedule_row using s)
+  end
+  give back server.json using 200, {"ok": yes, "entry_id": eid, "schedules": out}
+end
+
+route "POST" "/api/admin/entries/{id}/schedules" using req
+  set auth to hm_require_admin_api using stmts, req, "editorial:approve", yes
+  if not auth.ok
+    give back auth.response
+  end
+  if not stmts.power_editorial_ready
+    give back ng_error using 503, "power_editorial_unavailable", stmts.power_editorial.err, ""
+  end
+  set eid to 0
+  try
+    set eid to text.to_integer using req.params.id
+  catch err
+    give back ng_error using 400, "invalid_entry_id", "Entry ID must be an integer", "id"
+  end
+  set entry_row to data.one using stmts.get_entry, record {lookup: "id", iv: eid, sv: ""}
+  if entry_row is nothing
+    give back ng_error using 404, "entry_not_found", "Entry not found", "id"
+  end
+  set jres to ng_parse_json_body using req
+  if not jres.ok or (not (is_record_value using jres.data))
+    give back ng_error using 400, "invalid_json", "Request body must be a JSON object", ""
+  end
+  set body to jres.data
+  set act to "publish"
+  if body has "action" and (body at "action") is not nothing
+    set act to text.lower using (text.trim using (text.from using (body at "action")))
+  end
+  if act is not "publish" and act is not "unpublish"
+    give back ng_error using 422, "INVALID_SCHEDULE_ACTION", "action must be publish or unpublish", "action"
+  end
+  if act is "publish" and entry_row.status is not "approved" and entry_row.status is not "scheduled"
+    give back ng_error using 422, "APPROVAL_REQUIRED_BEFORE_SCHEDULE", ("Entry must be approved before scheduling publish (current: " joined with entry_row.status joined with ")"), "action"
+  end
+  if act is "unpublish" and entry_row.status is not "published"
+    give back ng_error using 422, "PUBLISHED_REQUIRED_FOR_UNPUBLISH", "Only published entries can schedule unpublish", "action"
+  end
+  if not (body has "scheduled_for_ms")
+    give back ng_error using 422, "SCHEDULED_FOR_REQUIRED", "scheduled_for_ms is required", "scheduled_for_ms"
+  end
+  set sres to ng_parse_strict_int64 using (body at "scheduled_for_ms"), "scheduled_for_ms"
+  if not sres.ok or sres.val is at most 0
+    give back ng_error using 422, "INVALID_SCHEDULED_FOR", "scheduled_for_ms must be a positive int64 UTC ms timestamp", "scheduled_for_ms"
+  end
+  set sched_for_ms to sres.val
+
+  set now_rec to call dates.now_utc
+  set now_ms to now_rec.unix times 1000
+  set from_st to entry_row.status
+  if act is "publish" and entry_row.status is "approved"
+    set tx_e to data.begin using stmts.db
+    try
+      call data.execute using stmts.update_entry, record {slug: entry_row.slug, full_path: entry_row.full_path, title: entry_row.title, status: "scheduled", body_html: entry_row.body_html, custom_fields_json: entry_row.custom_fields_json, meta_title: entry_row.meta_title, meta_description: entry_row.meta_description, published_at: entry_row.published_at, updated_at: now_rec.iso, id: eid}, tx_e
+      call data.commit using tx_e
+    catch derr
+      call data.rollback using tx_e
+      give back ng_error using 500, "ENTRY_SCHEDULE_STATUS_FAILED", derr.message, ""
+    end
+  end
+
+  set sched_id to "sched_" joined with (crypto.random_hex using 16)
+  set rev_id to "erev_" joined with (crypto.random_hex using 16)
+  set tx_p to data.begin using stmts.power_db
+  try
+    call data.execute using stmts.power_editorial.sched_upd, record {mode: "cancel_entry", next_status: "cancelled", lease_owner: "", lease_expires_at_ms: 0, last_error: "Superseded by newer schedule", updated_at_ms: now_ms, id: "", expected_fence: 0, now_ms: now_ms, entry_id: eid, action: act}, tx_p
+    call data.execute using stmts.power_editorial.sched_ins, record {id: sched_id, entry_id: eid, action: act, scheduled_for_ms: sched_for_ms, status: "pending", lease_owner: "", lease_expires_at_ms: 0, fence_token: 1, last_error: "", created_by: auth.session.user_id, created_at_ms: now_ms, updated_at_ms: now_ms}, tx_p
+    if act is "publish"
+      call data.execute using stmts.power_editorial.rev_ins, record {id: rev_id, entry_id: eid, reviewer_user_id: auth.session.user_id, author_user_id: entry_row.author_id, from_status: from_st, to_status: "scheduled", decision: "scheduled", field_anchor: "general", comment_text: ("Scheduled publish for " joined with (text.from using sched_for_ms) joined with " ms"), is_resolved: 1, created_at_ms: now_ms, updated_at_ms: now_ms}, tx_p
+    end
+    call data.commit using tx_p
+  catch perr
+    call data.rollback using tx_p
+    give back ng_error using 500, "SCHEDULE_CREATE_FAILED", perr.message, ""
+  end
+
+  set created to data.one using stmts.power_editorial.sched_get, record {mode: "id", entry_id: eid, sv: sched_id, now_ms: 0, limit_rows: 1}
+  set refreshed to data.one using stmts.get_entry, record {lookup: "id", iv: eid, sv: ""}
+  give back server.json using 201, {"ok": yes, "schedule": (pe_format_schedule_row using created), "entry": refreshed}
+end
+
+route "DELETE" "/api/admin/entries/{id}/schedules/{sched_id}" using req
+  set auth to hm_require_admin_api using stmts, req, "editorial:approve", yes
+  if not auth.ok
+    give back auth.response
+  end
+  if not stmts.power_editorial_ready
+    give back ng_error using 503, "power_editorial_unavailable", stmts.power_editorial.err, ""
+  end
+  set eid to 0
+  try
+    set eid to text.to_integer using req.params.id
+  catch err
+    give back ng_error using 400, "invalid_entry_id", "Entry ID must be an integer", "id"
+  end
+  set sid to text.trim using req.params.sched_id
+  set now_ms to call ng_now_ms
+  set tx to data.begin using stmts.power_db
+  set res to data.execute using stmts.power_editorial.sched_upd, record {mode: "cancel", next_status: "cancelled", lease_owner: "", lease_expires_at_ms: 0, last_error: "Cancelled by editor", updated_at_ms: now_ms, id: sid, expected_fence: 0, now_ms: now_ms, entry_id: eid, action: ""}, tx
+  call data.commit using tx
+  if res.rows_affected is 0
+    give back ng_error using 404, "schedule_not_found", "Pending schedule not found", "sched_id"
+  end
+  give back server.json using 200, {"ok": yes, "cancelled": yes, "id": sid}
+end
+
+route "GET" "/api/admin/entries/{id}/revisions" using req
+  set auth to hm_require_admin_api using stmts, req, "editorial:queue", no
+  if not auth.ok
+    give back auth.response
+  end
+  if not stmts.power_editorial_ready
+    give back ng_error using 503, "power_editorial_unavailable", stmts.power_editorial.err, ""
+  end
+  set eid to 0
+  try
+    set eid to text.to_integer using req.params.id
+  catch err
+    give back ng_error using 400, "invalid_entry_id", "Entry ID must be an integer", "id"
+  end
+  set entry_row to data.one using stmts.get_entry, record {lookup: "id", iv: eid, sv: ""}
+  if entry_row is nothing
+    give back ng_error using 404, "entry_not_found", "Entry not found", "id"
+  end
+  if auth.session.role is "author" and (entry_row.author_id is nothing or entry_row.author_id is not auth.session.user_id)
+    give back ng_error using 403, "FORBIDDEN_OTHER_ENTRY", "Authors may only inspect revisions on their own entries", "id"
+  end
+  set rows to data.query using stmts.power_editorial.ver_get, record {mode: "entry", entry_id: eid, sv: "", rev_num: 0, limit_rows: 100}
+  set out to []
+  for each r in rows
+    set out to collections.append using out, (pe_format_revision_row using r, yes)
+  end
+  give back server.json using 200, {"ok": yes, "entry_id": eid, "entry_id_str": (text.from using eid), "revisions": out}
+end
+
+route "GET" "/api/admin/entries/{id}/revisions/diff" using req
+  set auth to hm_require_admin_api using stmts, req, "editorial:queue", no
+  if not auth.ok
+    give back auth.response
+  end
+  if not stmts.power_editorial_ready
+    give back ng_error using 503, "power_editorial_unavailable", stmts.power_editorial.err, ""
+  end
+  set eid to 0
+  try
+    set eid to text.to_integer using req.params.id
+  catch err
+    give back ng_error using 400, "invalid_entry_id", "Entry ID must be an integer", "id"
+  end
+  set entry_row to data.one using stmts.get_entry, record {lookup: "id", iv: eid, sv: ""}
+  if entry_row is nothing
+    give back ng_error using 404, "entry_not_found", "Entry not found", "id"
+  end
+  if auth.session.role is "author" and (entry_row.author_id is nothing or entry_row.author_id is not auth.session.user_id)
+    give back ng_error using 403, "FORBIDDEN_OTHER_ENTRY", "Authors may only diff revisions on their own entries", "id"
+  end
+
+  set all_revs to data.query using stmts.power_editorial.ver_get, record {mode: "entry", entry_id: eid, sv: "", rev_num: 0, limit_rows: 100}
+  if (collections.length using all_revs) is 0
+    give back ng_error using 404, "no_revisions", "No revisions recorded for this entry", "id"
+  end
+
+  set latest_rev to all_revs at 0
+  set to_num to latest_rev.revision_num
+  set from_num to to_num minus 1
+  if from_num is less than 1
+    set from_num to 1
+  end
+
+  if req.query has "to" and (text.trim using (text.from using (req.query at "to"))) is not ""
+    set tres to ng_parse_strict_int64 using (req.query at "to"), "to"
+    if not tres.ok or tres.val is less than 1
+      give back ng_error using 422, "INVALID_REV_NUM", "to must be a positive integer revision number", "to"
+    end
+    set to_num to tres.val
+  end
+  if req.query has "from" and (text.trim using (text.from using (req.query at "from"))) is not ""
+    set fres to ng_parse_strict_int64 using (req.query at "from"), "from"
+    if not fres.ok or fres.val is less than 1
+      give back ng_error using 422, "INVALID_REV_NUM", "from must be a positive integer revision number", "from"
+    end
+    set from_num to fres.val
+  end
+
+  set rev_a to data.one using stmts.power_editorial.ver_get, record {mode: "num", entry_id: eid, sv: "", rev_num: from_num, limit_rows: 1}
+  set rev_b to data.one using stmts.power_editorial.ver_get, record {mode: "num", entry_id: eid, sv: "", rev_num: to_num, limit_rows: 1}
+  if rev_a is nothing or rev_b is nothing
+    give back ng_error using 404, "revision_not_found", "Requested revision number not found", "from"
+  end
+
+  set field_specs to [["title", "Title", rev_a.title, rev_b.title], ["slug", "Slug", rev_a.slug, rev_b.slug], ["meta_title", "SEO Meta Title", rev_a.meta_title, rev_b.meta_title], ["meta_description", "SEO Meta Description", rev_a.meta_description, rev_b.meta_description], ["custom_fields_json", "Custom Fields JSON", rev_a.custom_fields_json, rev_b.custom_fields_json], ["body_html", "Body Content", rev_a.body_html, rev_b.body_html]]
+  set fields_out to []
+  set added_total to 0
+  set deleted_total to 0
+  set unchanged_total to 0
+  for each sp in field_specs
+    set f_key to sp at 0
+    set f_lbl to sp at 1
+    set val_a to sp at 2
+    set val_b to sp at 3
+    set hunks to pe_diff_lines using val_a, val_b
+    for each hk in hunks
+      set op to hk at "op"
+      if op is "add"
+        set added_total to added_total plus 1
+      end
+      if op is "del"
+        set deleted_total to deleted_total plus 1
+      end
+      if op is "eq"
+        set unchanged_total to unchanged_total plus 1
+      end
+    end
+    set fields_out to collections.append using fields_out, {"field": f_key, "label": f_lbl, "changed": (val_a is not val_b), "hunks": hunks}
+  end
+
+  give back server.json using 200, {"ok": yes, "entry_id": eid, "entry_id_str": (text.from using eid), "from_revision": from_num, "from_revision_str": (text.from using from_num), "to_revision": to_num, "to_revision_str": (text.from using to_num), "added_lines": added_total, "added_lines_str": (text.from using added_total), "deleted_lines": deleted_total, "deleted_lines_str": (text.from using deleted_total), "unchanged_lines": unchanged_total, "unchanged_lines_str": (text.from using unchanged_total), "fields": fields_out}
+end
+
+route "POST" "/api/admin/entries/{id}/revisions/{rev_id}/restore" using req
+  set auth to hm_require_admin_api using stmts, req, "editorial:approve", yes
+  if not auth.ok
+    give back auth.response
+  end
+  if not stmts.power_editorial_ready
+    give back ng_error using 503, "power_editorial_unavailable", stmts.power_editorial.err, ""
+  end
+  set eid to 0
+  try
+    set eid to text.to_integer using req.params.id
+  catch err
+    give back ng_error using 400, "invalid_entry_id", "Entry ID must be an integer", "id"
+  end
+  set entry_row to data.one using stmts.get_entry, record {lookup: "id", iv: eid, sv: ""}
+  if entry_row is nothing
+    give back ng_error using 404, "entry_not_found", "Entry not found", "id"
+  end
+  set rid to text.trim using req.params.rev_id
+  set target_rev to data.one using stmts.power_editorial.ver_get, record {mode: "id", entry_id: eid, sv: rid, rev_num: 0, limit_rows: 1}
+  if target_rev is nothing
+    give back ng_error using 404, "revision_not_found", "Revision not found", "rev_id"
+  end
+
+  set now_rec to call dates.now_utc
+  set now_ms to now_rec.unix times 1000
+  set tx_db to data.begin using stmts.db
+  try
+    call data.execute using stmts.update_entry, record {slug: entry_row.slug, full_path: entry_row.full_path, title: target_rev.title, status: entry_row.status, body_html: target_rev.body_html, custom_fields_json: target_rev.custom_fields_json, meta_title: target_rev.meta_title, meta_description: target_rev.meta_description, published_at: entry_row.published_at, updated_at: now_rec.iso, id: eid}, tx_db
+    call data.commit using tx_db
+  catch dberr
+    call data.rollback using tx_db
+    give back ng_error using 500, "RESTORE_FAILED", dberr.message, ""
+  end
+
+  set updated_entry to data.one using stmts.get_entry, record {lookup: "id", iv: eid, sv: ""}
+  set sum_txt to "Restored from revision #" joined with (text.from using target_rev.revision_num)
+  set new_rev to pe_snapshot_entry_revision using stmts, updated_entry, auth.session.user_id, sum_txt
+
+  set audit_id to "erev_" joined with (crypto.random_hex using 16)
+  set tx_pw to data.begin using stmts.power_db
+  try
+    call data.execute using stmts.power_editorial.rev_ins, record {id: audit_id, entry_id: eid, reviewer_user_id: auth.session.user_id, author_user_id: entry_row.author_id, from_status: entry_row.status, to_status: entry_row.status, decision: "restored", field_anchor: "general", comment_text: sum_txt, is_resolved: 1, created_at_ms: now_ms, updated_at_ms: now_ms}, tx_pw
+    call data.commit using tx_pw
+  catch pwerr
+    call data.rollback using tx_pw
+  end
+
+  set active_theme to get_active_theme_context using stmts
+  set registry to build_active_hook_registry using active_theme
+  if entry_row.status is "published"
+    call runHook using stmts, registry, "content:after_publish", {"full_path": entry_row.full_path, "old_path": entry_row.full_path, "content_type_slug": entry_row.content_type_slug, "entry_id": eid}
+  otherwise
+    call invalidate_route_caches using stmts, entry_row.full_path, entry_row.full_path, entry_row.content_type_slug
+  end
+
+  give back server.json using 200, {"ok": yes, "entry": updated_entry, "restored_from_revision": target_rev.revision_num, "revision": (pe_format_revision_row using new_rev, yes)}
+end
+
 route "GET" "/api/{rest}" using req
   give back server.json using 404, record {error: "Unknown API endpoint", path: req.path}
 end
@@ -17145,6 +18229,7 @@ route "GET" "/search" using req
 end
 
 route "GET" "/" using req
+  call pe_run_editorial_scheduler_sweep using stmts, no, "cms-auto"
   set settings to get_site_settings_map using stmts
   set home_id_raw to settings at "home_entry_id"
   if home_id_raw is not ""

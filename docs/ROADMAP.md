@@ -171,10 +171,10 @@ Scope:
 
 ---
 
-# GrabLab CMS Power Suite (`v1.8.0` – `v1.12.0`)
+# GrabLab CMS Power Suite (`v1.8.0` – `v1.13.0`)
 
 > **Mandatory 2026 Visual UI Standard (Shopify Polaris + Wix Studio Aesthetic — Zero `<div>` Soup):**  
-> All Milestone `5A`–`5E` admin interfaces reject legacy 2010s WordPress-style dense screens in favor of pure semantic HTML5 (`<header>`, `<nav>`, `<main>`, `<section>`, `<article>`, `<aside>`, `<dialog>`, `<fieldset>`, `<progress>`): **Elevated Bento Cards & Hairline Surfaces** (`1px` borders, `10px–12px` radii, `20px–28px` whitespace, Light + Dark WCAG AA/AAA), **3-Pane Wix Studio Visual Builders** (Left palette, Center live preview canvas, Right `<aside>` inspector for `5A`, `5D`, and `5E`), and **Shopify Polaris `<dialog>`/`<aside>` Slide-Over Drawers** paired with color-coded status pills (`Published`, `Scheduled`, `Approved`, `In Review`, `Draft`) and `tabular-nums` alignment (`divCount === 0`, `innerHTMLWriteCount === 0`, zero inline `style=""`, single-source `createElementNS` SVG icons).
+> All Milestone `5A`–`5F` admin interfaces reject legacy 2010s WordPress-style dense screens in favor of pure semantic HTML5 (`<header>`, `<nav>`, `<main>`, `<section>`, `<article>`, `<aside>`, `<dialog>`, `<fieldset>`, `<progress>`): **Elevated Bento Cards & Hairline Surfaces** (`1px` borders, `10px–12px` radii, `20px–28px` whitespace, Light + Dark WCAG AA/AAA), **3-Pane Wix Studio Visual Builders** (Left palette, Center live preview canvas, Right `<aside>` inspector for `5A`, `5D`, `5E`, and `5F`), and **Shopify Polaris `<dialog>`/`<aside>` Slide-Over Drawers** paired with color-coded status pills (`Published`, `Scheduled`, `Approved`, `In Review`, `Draft`) and `tabular-nums` alignment (`divCount === 0`, `innerHTMLWriteCount === 0`, zero inline `style=""`, single-source `createElementNS` SVG icons).
 
 ---
 
@@ -191,7 +191,7 @@ Scope:
 
 ## `v1.9.0` — Milestone 5B: Multi-Role Editorial & Approval Workflows
 
-**Status:** Approved — Queued After `v1.8.0` ([`specifications/GRABLAB-POWER-SUITE-SPEC-001.md`](../specifications/GRABLAB-POWER-SUITE-SPEC-001.md); Backwards-Compatible `MINOR`)
+**Status:** Implemented & Verified in Working Tree — Awaiting Owner Visual Approval ([`specifications/GRABLAB-POWER-SUITE-SPEC-001.md`](../specifications/GRABLAB-POWER-SUITE-SPEC-001.md); Backwards-Compatible `MINOR`)
 
 Scope:
 - **Reversible Migration `009` (`cms_editorial_reviews`, `cms_entry_schedules`, `cms_entry_revisions`):** `TEXT` + `BIGINT` schema with `.down.sql` rollbacks across SQLite, PostgreSQL 18, and MariaDB.
@@ -231,3 +231,15 @@ Scope:
 - **Side-by-Side Locale Switcher & `hreflang` Engine:** Root default locale (`en`) + prefixed active locales (`/:locale/:slug`), automatic `<html lang dir>`, canonical + reciprocal `<link rel="alternate" hreflang="...">` tags, and translation drift pills (`Needs Update`).
 - **Automated `/sitemap.xml`, `/robots.txt` & 3-Pane SEO Studio (`/admin/seo`):** Dynamic XML sitemap with `xhtml:link` alternates (paginated `> 5,000` URLs), editable `/robots.txt`, live Google Search card preview with `<progress>` length meters (`tabular-nums`), and XSS-safe JSON-LD schema builders (`Article`, `Product`, `Book`, `FAQ`).
 - **1-Click Safe GrabLab Updater (`/admin/updates`):** Admin-only release checker against `urbanspress/grablab-cms.stable` verifying `SHA256SUMS.txt`, creating an automatic `SHA-256` + `.down.sql` pre-update snapshot, and supporting 1-click rollback.
+
+---
+
+## `v1.13.0` — Milestone 5F: Google Docs-Style Studio Post Editor, Gutenberg-Style GrexBuilder Block Inserter, RankMath Live Grader & Demographic-Aware Grex AI Writing Co-Pilot
+
+**Status:** Draft / Queued After `v1.12.0` ([`specifications/GRABLAB-POWER-SUITE-SPEC-001.md`](../specifications/GRABLAB-POWER-SUITE-SPEC-001.md); Backwards-Compatible `MINOR`)
+
+Scope:
+- **Reversible Migration `013` (`cms_post_blocks`, `cms_editor_goals`, `cms_ai_copilot_snapshots`):** `TEXT` + `BIGINT` schema with `.down.sql` rollbacks across SQLite, PostgreSQL 18, and MariaDB on the isolated `power_db` statement pool (`<= 12` statements).
+- **Distraction-Free Google Docs-Style Semantic Post Canvas & GrexBuilder Block Inserter (`/admin/entries/:id/studio`):** Pure semantic HTML5 canvas (`<article>`, `<section>`, `<header>`, `<blockquote>`, `<figure>`, `divCount === 0`, `innerHTMLWriteCount === 0`, zero inline `style=""`) with sticky toolbar and keyboard-navigable `/` slash-command & `+` Gutenberg-style block inserter for **custom GrexBuilder blocks**, Global Synced `<grab-component>` blocks (`v1.6.0`), Visual Query Loops (`v1.6.0`), and Forms (`5A`).
+- **Right-Hand Studio Inspector:** Featured Image card (wired to Smart Media Vault `5C` focal-point + WCAG alt-text gate), Dynamic Data Tags (`{author.name}`, `{product.price_cents}`, `{entry.published_date}`), and live clickable Post Structure Outline.
+- **RankMath-Style Live `0–100` Meter & Demographic-Aware Grex AI Writing Co-Pilot:** Exact `int64` scoring across Title/Hook, Flesch-Kincaid Readability, On-Page SEO/Links, and CTA Goal Alignment (`0–25` each), paired with a Title + Goal + Target Reader Demographic setup card, section-by-section contextual suggestions (offline Ollama `qwen4` + deterministic playbook fallback), and 1-click Undo / `SHA-256` snapshots.
